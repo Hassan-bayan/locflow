@@ -43,7 +43,7 @@ pipeline {
         stage('Docker Compose Build and Start') {
             steps {
                 script {
-                    dir('/var/jenkins_home/workspace/backend-superrabbit') {
+                    dir('/var/jenkins_home/workspace/backend-superrabbit/') {
                         sh 'docker-compose up --build -d --no-recreate --no-deps nestjs-app postgres'
                     }
                 }
