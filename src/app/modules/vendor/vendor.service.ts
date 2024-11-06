@@ -1,0 +1,151 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { CreateVendorDto } from './dtos/create-vendor.dto';
+import { UpdateVendorDto } from './dtos/update-vendor.dto';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { VendorRepository } from './repositories/vendor.repository';
+import { Sequelize } from 'sequelize-typescript';
+
+import { UserRepository } from '../user/repositories/user.repository';
+import { UserEntity } from '../user/entities/user.entity';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { ContactTypeEnum } from '../setting/contact/enums/contact-type.enum';
+import { ContactRepository } from '../setting/contact/contact.repository';
+import { BaseService } from 'src/app/shared/classes/base-service';
+
+@Injectable()
+export class VendorService extends BaseService {
+  constructor(
+    private readonly vendorRepository: VendorRepository,
+    private readonly contactRepository: ContactRepository,
+    private readonly userRepository: UserRepository,
+    private readonly sequelize: Sequelize,
+  ) {
+    super(vendorRepository);
+  }
+
+  async create(currentUser: CurrentUserDto, createVendorDto: CreateVendorDto) {
+    return this.sequelize.transaction(async () => {
+      const { tenantId } = currentUser;
+
+      const newUser = new UserEntity();
+      Object.assign(newUser, createVendorDto);
+      const { id } = await this.userRepository.create({
+        tenantId,
+        ...newUser.get({ plain: true }),
+      });
+      const vendor = await this.vendorRepository.create({
+        ...createVendorDto,
+        tenantId,
+        userId: id,
+      });
+      return vendor;
+    });
+  }
+
+  async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {
+    const { tenantId } = currentUser;
+    paginationDto.filters.push({ field: 'tenantId', value: tenantId });
+    const vendors = await this.vendorRepository.findAllBy(paginationDto);
+    return vendors;
+  }
+
+  async findOne(currentUser: CurrentUserDto, id: number) {
+    const { tenantId } = currentUser;
+    const vendor = await this.vendorRepository.findOneBy({
+      id,
+      tenantId,
+    });
+
+    if (!vendor) {
+      throw new NotFoundException('Vendor not found');
+    }
+    return vendor;
+  }
+
+  async findOneByUuId(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+    const vendor = await this.vendorRepository.findOneBy({
+      uuid,
+      tenantId,
+    });
+
+    if (!vendor) {
+      throw new NotFoundException('Vendor not found');
+    }
+    return vendor;
+  }
+
+  async findVendorByUuId(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+    const vendor = await this.vendorRepository.vendorDetails({
+      uuid,
+      tenantId,
+    });
+    if (!vendor) {
+      throw new NotFoundException('Vendor not found');
+    }
+    return vendor;
+  }
+
+  async listVendorContact(
+    currentUser: CurrentUserDto,
+    vendorId: number,
+    paginationDto: PaginationDto,
+  ) {
+    const { tenantId } = currentUser;
+    paginationDto.filters.push(
+      { field: 'tenantId', value: tenantId },
+      { field: 'contactId', value: vendorId },
+      { field: 'contactType', value: ContactTypeEnum.VENDOR },
+    );
+
+    const contacts = await this.contactRepository.findAllBy(paginationDto);
+
+    return contacts;
+  }
+
+  async update(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    updateVendorDto: UpdateVendorDto,
+  ) {
+    return await this.sequelize.transaction(async () => {
+      const { tenantId } = currentUser;
+      const vendor = await this.vendorRepository.findOneBy(
+        { uuid, tenantId },
+        { tracking: true },
+      );
+
+      if (!vendor) {
+        throw new NotFoundException('Vendor not found');
+      }
+
+      const user = await this.userRepository.findOneBy(
+        {
+          id: vendor.userId,
+        },
+        { tracking: true },
+      );
+      Object.assign(user, updateVendorDto);
+      await this.userRepository.save(user);
+
+      Object.assign(vendor, updateVendorDto);
+      return await this.vendorRepository.save(vendor);
+    });
+  }
+
+  async getListPriceList(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+
+    const data = await this.vendorRepository.getVendorPriceList({
+      tenantId,
+      uuid,
+    });
+
+    if (!data) {
+      throw new NotFoundException('Vendor not found');
+    }
+
+    return data;
+  }
+}

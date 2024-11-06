@@ -1,0 +1,49 @@
+import { Injectable } from '@nestjs/common';
+import { ClientEntity } from '../entities/client.entity';
+import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { InjectModel } from '@nestjs/sequelize';
+import { Attributes, WhereOptions } from 'sequelize';
+
+@Injectable()
+export class ClientRepository extends BaseRepository<ClientEntity> {
+  constructor(
+    @InjectModel(ClientEntity)
+    private readonly clientModel: typeof ClientEntity,
+  ) {
+    super(clientModel);
+  }
+
+  async findClientDetails(filters: WhereOptions<Attributes<ClientEntity>>) {
+    const client = await this.clientModel.findOne({
+      where: filters,
+      include: [
+        { association: 'accountManager' },
+        { association: 'currency' },
+        { association: 'country' },
+        { association: 'contacts' },
+      ],
+    });
+
+    return client?.get({ plain: true }) ?? null;
+  }
+
+  async getClientPersons(
+    filters: WhereOptions<Attributes<ClientEntity>>,
+  ): Promise<ClientEntity> {
+    const client = await this.clientModel.findOne({
+      where: filters,
+      include: [
+        {
+          association: 'accountManager',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+        {
+          association: 'salesPerson',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+      ],
+      attributes: [],
+    });
+    return client?.get({ plain: true }) ?? null;
+  }
+}

@@ -1,0 +1,122 @@
+import {
+  BelongsTo,
+  BelongsToMany,
+  Column,
+  DataType,
+  ForeignKey,
+  Table,
+  BeforeUpdate,
+  BeforeCreate,
+} from 'sequelize-typescript';
+import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { Gender } from 'src/app/shared/enums/gender.enum';
+import { RoleEntity } from './role.entity';
+import { PermissionEntity } from './permission.entity';
+import { TenantEntity } from '../../tenant/entities/tenant.entity';
+import { hashPasswordUtil } from 'src/app/shared/utils/hash.util';
+
+@Table({
+  tableName: 'users',
+  modelName: 'users',
+  indexes: [
+    {
+      type: 'UNIQUE',
+      fields: ['email', 'tenantId'],
+    },
+    {
+      fields: ['tenantId'],
+    },
+  ],
+})
+export class UserEntity extends BaseEntity {
+  @Column({
+    allowNull: false,
+  })
+  firstName: string;
+
+  @Column({
+    allowNull: false,
+  })
+  lastName: string;
+
+  @Column({
+    allowNull: false,
+  })
+  email: string;
+
+  @Column({
+    allowNull: true,
+  })
+  password?: string;
+
+  @Column({
+    allowNull: true,
+    defaultValue: null,
+    type: DataType.DATE,
+  })
+  emailVerifiedAt?: Date;
+
+  @Column({ defaultValue: true })
+  active: boolean;
+
+  @Column({
+    allowNull: true,
+    type: DataType.ENUM,
+    values: Object.values(Gender),
+    defaultValue: null,
+  })
+  gender: Gender;
+
+  @Column({ allowNull: true })
+  address: string;
+
+  @Column({ allowNull: true })
+  phone?: string;
+
+  @Column({
+    allowNull: true,
+  })
+  skypeId?: string;
+
+  @ForeignKey(() => RoleEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  roleId: number;
+
+  @BelongsTo(() => RoleEntity, {
+    foreignKey: 'roleId',
+    onDelete: 'SET NULL',
+  })
+  role?: RoleEntity;
+
+  @ForeignKey(() => TenantEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  tenantId?: number;
+
+  @BelongsTo(() => TenantEntity, {
+    foreignKey: 'tenantId',
+    onDelete: 'CASCADE',
+  })
+  tenant?: TenantEntity;
+
+  @BelongsToMany(
+    () => PermissionEntity,
+    'users_permissions',
+    'userId',
+    'permissionId',
+  )
+  permissions?: PermissionEntity[];
+
+  @BeforeCreate
+  @BeforeUpdate
+  static async hashPassword(instance: UserEntity) {
+    if (instance.changed('password') && instance.password !== null) {
+      instance.password = await hashPasswordUtil(instance.password);
+    }
+  }
+}

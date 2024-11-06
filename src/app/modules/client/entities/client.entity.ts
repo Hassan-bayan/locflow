@@ -1,0 +1,148 @@
+import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
+import {
+  BelongsTo,
+  Column,
+  DataType,
+  ForeignKey,
+  HasMany,
+  Table,
+} from 'sequelize-typescript';
+import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { UserEntity } from '../../user/entities/user.entity';
+import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
+import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
+import { SourceEnum } from '../enums/source.enum';
+import { ClientOfficeEntity } from './client-office.entity';
+
+@Table({
+  tableName: 'clients',
+  modelName: 'clients',
+  indexes: [
+    {
+      type: 'UNIQUE',
+      fields: ['name', 'tenantId'],
+    },
+    {
+      fields: ['tenantId'],
+    },
+  ],
+})
+export class ClientEntity extends BaseEntity {
+  @Column({
+    allowNull: false,
+  })
+  name: string;
+
+  @Column({
+    allowNull: true,
+  })
+  email: string;
+
+  @Column({
+    allowNull: true,
+  })
+  contactNumber: string;
+
+  @Column({
+    allowNull: true,
+  })
+  taxNo: string;
+
+  @Column({
+    allowNull: true,
+  })
+  taxNo2: string;
+
+  @Column({ defaultValue: true })
+  individual: boolean;
+
+  @ForeignKey(() => LookupEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  countryId: number;
+
+  @Column({
+    allowNull: true,
+  })
+  state: string;
+
+  @ForeignKey(() => CurrencyEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  currencyId: number;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  accountManagerId: number;
+
+  @Column({
+    allowNull: true,
+    type: DataType.ENUM,
+    values: Object.values(SourceEnum),
+  })
+  source: SourceEnum;
+
+  @BelongsTo(() => LookupEntity, {
+    foreignKey: 'countryId',
+    constraints: false,
+    as: 'country',
+    onDelete: 'SET NULL',
+  })
+  country?: LookupEntity;
+
+  @BelongsTo(() => CurrencyEntity, {
+    foreignKey: 'currencyId',
+    onDelete: 'SET NULL',
+  })
+  currency?: CurrencyEntity;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'accountManagerId',
+    onDelete: 'SET NULL',
+  })
+  accountManager?: UserEntity;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  salesPersonId?: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'salesPersonId',
+    onDelete: 'SET NULL',
+  })
+  salesPerson?: UserEntity;
+
+  @ForeignKey(() => TenantEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  tenantId: number;
+
+  @BelongsTo(() => TenantEntity, {
+    foreignKey: 'tenantId',
+    onDelete: 'CASCADE',
+  })
+  tenant: TenantEntity;
+
+  @Column({
+    type: DataType.TEXT,
+    allowNull: true,
+  })
+  note?: string;
+
+  @HasMany(() => ClientOfficeEntity, {
+    foreignKey: 'clientId',
+  })
+  contacts: ClientOfficeEntity[];
+}

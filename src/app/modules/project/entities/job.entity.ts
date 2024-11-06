@@ -1,0 +1,131 @@
+import {
+  BelongsTo,
+  Column,
+  DataType,
+  ForeignKey,
+  HasMany,
+  Table,
+} from 'sequelize-typescript';
+import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { TenantEntity } from '../../tenant/entities/tenant.entity';
+import { LanguageEntity } from '../../setting/language/entities/language.entity';
+import { ProjectEntity } from './project.entity';
+import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
+import { ServiceEntity } from '../../setting/service/entities/service.entity';
+import { TaskEntity } from './task.entity';
+
+@Table({
+  tableName: 'jobs',
+  modelName: 'jobs',
+  indexes: [
+    {
+      fields: ['tenantId', 'projectId', 'name'],
+    },
+    {
+      fields: ['tenantId'],
+    },
+  ],
+})
+export class JobEntity extends BaseEntity {
+  @Column({
+    allowNull: false,
+  })
+  name: string;
+
+  @Column({
+    type: DataType.DATE,
+  })
+  startDate?: Date;
+
+  @Column({
+    type: DataType.DATE,
+  })
+  endDate?: Date;
+
+  @ForeignKey(() => TenantEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  tenantId: number;
+
+  @BelongsTo(() => TenantEntity, {
+    foreignKey: 'tenantId',
+    onDelete: 'CASCADE',
+  })
+  tenant: TenantEntity;
+
+  @ForeignKey(() => ServiceEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  serviceId: number;
+
+  @BelongsTo(() => ServiceEntity, {
+    foreignKey: 'serviceId',
+    onDelete: 'CASCADE',
+  })
+  service: ServiceEntity;
+
+  @ForeignKey(() => LanguageEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  sourceLanguageId: number;
+
+  @ForeignKey(() => LanguageEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  targetLanguageId: number;
+
+  @BelongsTo(() => LanguageEntity, {
+    foreignKey: 'targetLanguageId',
+  })
+  targetLanguages: LanguageEntity;
+
+  @BelongsTo(() => LanguageEntity, {
+    foreignKey: 'sourceLanguageId',
+  })
+  sourceLanguage: LanguageEntity;
+
+  @ForeignKey(() => ProjectEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  projectId: number;
+
+  @BelongsTo(() => ProjectEntity, {
+    foreignKey: 'projectId',
+  })
+  project: ProjectEntity;
+
+  @ForeignKey(() => CalculationUnitEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  calculationUnitId: number;
+
+  @BelongsTo(() => CalculationUnitEntity, {
+    foreignKey: 'calculationUnitId',
+  })
+  calculationUnit: CalculationUnitEntity;
+
+  @HasMany(() => TaskEntity)
+  tasks: TaskEntity[];
+
+  @Column({
+    allowNull: false,
+  })
+  workQuantity: number;
+
+  @Column({
+    type: DataType.TEXT,
+  })
+  jobInstructions?: string;
+}

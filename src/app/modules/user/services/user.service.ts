@@ -1,0 +1,208 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { UserEntity } from '../entities/user.entity';
+import { UserRepository } from '../repositories/user.repository';
+import { CreateUserDto } from '../dtos/create-user.dto';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { UpdateUserDto } from '../dtos/update-user.dto';
+import { RoleRepository } from '../repositories/role.repository';
+import { PermissionRepository } from '../repositories/permission.repository';
+import { AssignRoleDto } from '../dtos/assign-role.dto';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { Sequelize } from 'sequelize-typescript';
+import { BaseService } from 'src/app/shared/classes/base-service';
+
+@Injectable()
+export class UserService extends BaseService {
+  constructor(
+    private readonly sequelize: Sequelize,
+    private readonly userRepository: UserRepository,
+    private readonly roleRepository: RoleRepository,
+    private readonly permissionRepository: PermissionRepository,
+  ) {
+    super(userRepository);
+  }
+
+  async findAllUsers(user: CurrentUserDto, paginationDto: PaginationDto) {
+    const { tenantId } = user;
+    paginationDto.filters.push({
+      field: 'tenantId',
+      value: tenantId,
+    });
+    const users = await this.userRepository.findAllBy(paginationDto, {
+      exclude: ['password'],
+    });
+    return users;
+  }
+
+  async createUser(currentUser: CurrentUserDto, createUserDto: CreateUserDto) {
+    return await this.sequelize.transaction(async () => {
+      const { tenantId } = currentUser;
+
+      const roles = {
+        role: createUserDto.role,
+        permissions: createUserDto.permissions,
+      };
+
+      const newUser = new UserEntity();
+      Object.assign(newUser, createUserDto);
+      if (tenantId) {
+        newUser.tenantId = tenantId;
+      }
+
+      const createdUser = await this.userRepository.create(
+        newUser.get({ plain: true }),
+      );
+
+      await this.assignRoleToUser(currentUser, createdUser, roles);
+    });
+  }
+
+  async findUserByEmail(email: string) {
+    const user = await this.userRepository.findByEmail(email, {
+      exclude: ['password'],
+    });
+    if (!user) {
+      throw new NotFoundException();
+    }
+    return user;
+  }
+
+  async getUserRolesAndPermissions(currentUser: CurrentUserDto, id: number) {
+    const { tenantId } = currentUser;
+
+    const query = {
+      id,
+    };
+    if (tenantId) {
+      query['tenantId'] = tenantId;
+    }
+    const user = await this.userRepository.getUserRolePermissions(query);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return user;
+  }
+
+  async getUserPermissions(userId: number, currUser: CurrentUserDto) {
+    const user = await this.getUserRolesAndPermissions(currUser, userId);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    const permissions = [];
+    user?.permissions?.forEach((opt) => {
+      permissions.push(opt.name);
+    });
+    user?.role?.permissions?.forEach((opt) => {
+      permissions.push(opt.name);
+    });
+
+    return permissions;
+  }
+
+  async assignPermissionsToUser(
+    user: CurrentUserDto,
+    userId: number,
+    assignRoleDto: AssignRoleDto,
+  ) {
+    const { role, permissions } = assignRoleDto;
+    const { tenantId } = user;
+
+    const checkuser = await this.userRepository.findOneBy(
+      {
+        id: userId,
+        tenantId,
+      },
+      { tracking: true },
+    );
+
+    if (!checkuser) {
+      throw new NotFoundException('User not found');
+    }
+
+    const checkRoles = await this.roleRepository.findOneBy({
+      name: role,
+      tenantId,
+    });
+
+    if (!checkRoles) {
+      throw new NotFoundException('Role not found');
+    }
+
+    if (permissions?.length > 0) {
+      const checkPermissions =
+        await this.permissionRepository.findPermissionsByName(permissions);
+
+      if (checkPermissions.length !== permissions.length) {
+        throw new NotFoundException('One or more permissions not found');
+      }
+
+      await this.userRepository.setUserPermissions(checkuser, checkPermissions);
+    }
+
+    checkuser.roleId = checkRoles.id;
+    return await this.userRepository.save(checkuser);
+  }
+
+  async assignRoleToUser(
+    user: CurrentUserDto,
+    createdUser: UserEntity,
+    assignRoleDto: AssignRoleDto,
+  ) {
+    const { role, permissions } = assignRoleDto;
+    const { tenantId } = user;
+
+    const checkRoles = await this.roleRepository.findOneBy({
+      name: role,
+      tenantId,
+    });
+
+    if (!checkRoles) {
+      throw new NotFoundException('Role not found');
+    }
+
+    if (permissions?.length > 0) {
+      const checkPermissions =
+        await this.permissionRepository.findPermissionsByName(permissions);
+
+      if (checkPermissions.length !== permissions.length) {
+        throw new NotFoundException('One or more permissions not found');
+      }
+
+      await this.userRepository.setUserPermissions(
+        createdUser,
+        checkPermissions,
+      );
+    }
+
+    createdUser.roleId = checkRoles.id;
+    return await this.userRepository.save(createdUser);
+  }
+
+  async updateUser(
+    user: CurrentUserDto,
+    id: number,
+    updateUserDto: UpdateUserDto,
+  ): Promise<UserEntity> {
+    return await this.sequelize.transaction(async () => {
+      const { tenantId } = user;
+      const query = { id };
+
+      if (tenantId) {
+        query['tenantId'] = tenantId;
+      }
+
+      const checkuser = await this.userRepository.findOneBy(query, {
+        tracking: true,
+      });
+      if (!checkuser) {
+        throw new NotFoundException('User not found');
+      }
+
+      Object.assign(checkuser, updateUserDto);
+      const updatedUser = await this.userRepository.save(checkuser);
+      delete updatedUser.password;
+      return updatedUser;
+    });
+  }
+}

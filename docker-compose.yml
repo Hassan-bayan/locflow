@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  nestjs-app:
+    build: 
+      context: /root/backend-superrabbit/backend/
+      dockerfile: Dockerfile
+    image: mohamedryad/nestjs-app:v1
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+    env_file:
+      - /root/backend-superrabbit/backend/.env
+    container_name: nestjs_app_container
+    networks:
+      - rasberry-development_rasberry_network
+    restart: always
+
+  postgres:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: superabbit_staging
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/init-db.sh
+    container_name: postgres_container
+    networks:
+      - rasberry-development_rasberry_network
+    restart: always
+
+  jenkins:
+    build: 
+      context: ./custom-image/
+      dockerfile: Dockerfile
+    image: mohamedryad/jenkins-custom:v1
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - jenkins_home:/var/jenkins_home
+      - /usr/local/bin/docker-compose:/usr/local/bin/docker-compose
+    container_name: jenkins_container
+    networks:
+      - rasberry-development_rasberry_network
+    restart: always
+
+volumes:
+  postgres-data:
+  jenkins_home:
+
+networks:
+  rasberry-development_rasberry_network:
+

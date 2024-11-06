@@ -1,0 +1,188 @@
+import {
+  Attributes,
+  FindOptions,
+  Model,
+  ModelStatic,
+  Transaction,
+  WhereOptions,
+} from 'sequelize';
+import { ExtendPaginationDto } from '../dtos/extend-pagination.dto';
+import { PaginationDto } from '../dtos/pagination.dto';
+import { Op } from 'sequelize';
+import { MakeNullishOptional } from 'sequelize/types/utils';
+import { QueryOptionDto } from '../dtos/query-option.dto';
+
+export abstract class BaseRepository<T extends Model> {
+  constructor(private model: ModelStatic<T>) {}
+
+  async findAllBy(
+    paginationDto: PaginationDto,
+    extendPaginationDto: ExtendPaginationDto = {
+      relations: [],
+      select: [],
+      exclude: [],
+      softDelete: false,
+      groupBy: [],
+    },
+  ) {
+    const { page, limit, search, searchBy, orderBy, order, filters } =
+      paginationDto;
+    const { softDelete, relations, select, exclude } = extendPaginationDto;
+
+    const offset = (page - 1) * limit;
+    const queryBuilder = {
+      where: {},
+      limit,
+      offset,
+      paranoid: !softDelete,
+      include: [],
+      attributes: null,
+    };
+
+    // Apply search filter
+    if (search) {
+      queryBuilder.where[searchBy] = { [Op.iLike]: `%${search}%` };
+    }
+
+    if (select && select.length) {
+      queryBuilder.attributes = select;
+    }
+
+    if (exclude && exclude.length) {
+      const include = queryBuilder.attributes;
+      queryBuilder.attributes = {};
+      queryBuilder.attributes['include'] = include;
+      queryBuilder.attributes['exclude'] = exclude;
+    }
+
+    if (relations && relations.length > 0) {
+      relations.forEach((opt) => queryBuilder.include.push(opt));
+    }
+
+    // Apply filters
+    if (filters && filters.length > 0) {
+      filters.map((opt) => {
+        queryBuilder.where[opt.field] = opt.value;
+      });
+    }
+
+    // Apply order by and direction
+    if (orderBy) {
+      queryBuilder['order'] = [[orderBy, order || 'ASC']];
+    }
+
+    const totalCount = await this.model.count({
+      where: queryBuilder.where,
+      paranoid: !softDelete,
+    });
+
+    const result = await this.model.findAll(queryBuilder);
+    const totalPage = Math.ceil(totalCount / limit);
+
+    return {
+      data: result ?? [],
+      totalCount,
+      totalPage,
+    };
+  }
+
+  async findAll(findOptions: FindOptions = {}) {
+    return this.model.findAll(findOptions);
+  }
+
+  async create(entity: MakeNullishOptional<T>, options?: { transaction?: Transaction }) {
+    return await this.model.create(entity, options);
+  }
+
+  async bulkCreate(entities: Array<any>, options?: { transaction?: Transaction }) {
+    return await this.model.bulkCreate(entities, options); // Pass options here
+  }
+  
+
+  async findOneBy(
+    filters: WhereOptions<Attributes<T>>,
+    queryOption: QueryOptionDto = {
+      tracking: false,
+      include: [],
+      exclude: [],
+      relations: null,
+      softDelete: false,
+    },
+  ) {
+    const { exclude, include, tracking, relations, softDelete } = queryOption;
+
+    const entity = await this.model.findOne({
+      where: filters,
+      include: relations,
+      attributes: {
+        include,
+        exclude,
+      },
+      paranoid: !softDelete,
+    });
+
+    if (tracking) {
+      return entity;
+    }
+
+    return entity ? entity.get({ plain: true }) : null;
+  }
+
+  async findOneById(id: number) {
+    return await this.model.findByPk(id);
+  }
+
+  async findOne(
+    filters: WhereOptions<Attributes<T>>,
+    findOptions: FindOptions<Attributes<T>> = {},
+  ) {
+    return this.model.findOne({
+      where: filters,
+      ...findOptions,
+    });
+  }
+
+  async update(
+    filter: WhereOptions<Attributes<T>>,
+    entity: Partial<Attributes<T>>,
+  ) {
+    const updateEntity = await this.model.update(entity, {
+      returning: true,
+      where: filter,
+    });
+    return updateEntity[1][0];
+  }
+
+  async delete(filters: WhereOptions<Attributes<T>>): Promise<number> {
+    return await this.model.destroy({
+      where: filters,
+    });
+  }
+
+  async forceDelete(filters: WhereOptions<Attributes<T>>) {
+    const entity = await this.model.destroy({
+      where: filters,
+      force: true,
+    });
+    return entity;
+  }
+
+  async restore(filters: WhereOptions<Attributes<T>>) {
+    await this.model.restore({
+      where: filters,
+    });
+  }
+
+  async save(entity: T) {
+    const newEntity = await entity.save();
+    return newEntity?.get({ plain: true });
+  }
+
+  async deleteEntity(entity: T) {
+    await entity.destroy();
+  }
+
+  async count(filters: WhereOptions<Attributes<T>> = {}): Promise<number> {
+    return this.model.count({ where: filters });
+  }
+}

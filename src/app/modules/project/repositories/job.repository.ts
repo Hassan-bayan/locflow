@@ -1,0 +1,55 @@
+import { Injectable } from '@nestjs/common';
+import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { InjectModel } from '@nestjs/sequelize';
+import { JobEntity } from '../entities/job.entity';
+import { Attributes, WhereOptions } from 'sequelize';
+
+@Injectable()
+export class JobRepository extends BaseRepository<JobEntity> {
+  constructor(
+    @InjectModel(JobEntity)
+    private readonly jobModel: typeof JobEntity,
+  ) {
+    super(jobModel);
+  }
+
+  async findJobDetails(
+    filters: WhereOptions<Attributes<JobEntity>>,
+  ): Promise<JobEntity> {
+    const job = await this.jobModel.findOne({
+      where: filters,
+      include: [
+        { association: 'service', attributes: ['id', 'name'] },
+        { association: 'sourceLanguage', attributes: ['id', 'name', 'symbol'] },
+        {
+          association: 'targetLanguages',
+          attributes: ['id', 'name', 'symbol'],
+        },
+        { association: 'calculationUnit', attributes: ['id', 'name'] },
+      ],
+    });
+
+    return job?.get({ plain: true }) ?? null;
+  }
+
+  async findJobsByProjectId(id: number): Promise<JobEntity[]> {
+    const jobs = await this.jobModel.findAll({
+      where: {
+        id,
+      },
+      // include: [
+      //   { association: 'service', attributes: ['id', 'name'] },
+      //   { association: 'calculationUnit', attributes: ['id', 'name'] },
+      //   {
+      //     association: 'sourceLanguage',
+      //     attributes: ['id', 'name', 'symbol'],
+      //   },
+      //   {
+      //     association: 'targetLanguages',
+      //     attributes: ['id', 'name', 'symbol'],
+      //   },
+      // ],
+    });
+    return jobs;
+  }
+}

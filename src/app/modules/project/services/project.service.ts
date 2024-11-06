@@ -1,0 +1,326 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { ProjectRepository } from '../repositories/project.repository';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { CreateProjectDto } from '../dto/create-project.dto';
+import { Sequelize } from 'sequelize-typescript';
+import { LookupService } from 'src/app/modules/setting/lookup/lookup.service';
+import { UserService } from 'src/app/modules/user/services/user.service';
+import { LookupTypeEnum } from 'src/app/modules/setting/lookup/enums/lookup.enum';
+import { ClientService } from 'src/app/modules/client/services/client.service';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { UpdateProjectDto } from '../dto/update-project.dto';
+import { UpdateProjectPeopleDto } from '../dto/update-project-people.dto';
+import { BaseService } from 'src/app/shared/classes/base-service';
+import { FolderService } from 'src/app/modules/file-manager/services/folder.service';
+import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
+import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
+import { JobRepository } from '../repositories/job.repository';
+import { TaskRepository } from '../repositories/task.repository';
+
+@Injectable()
+export class ProjectService extends BaseService {
+  constructor(
+    private readonly projectRepository: ProjectRepository,
+    private readonly jobRepository: JobRepository,
+    private readonly taskRepository: TaskRepository,
+    private readonly lookupService: LookupService,
+    private readonly userService: UserService,
+    private readonly clientService: ClientService,
+    private readonly folderService: FolderService,
+    private readonly sequelize: Sequelize,
+  ) {
+    super(projectRepository);
+  }
+
+  private async validateProject(
+    currentUser: CurrentUserDto,
+    createProjectDto: CreateProjectDto | UpdateProjectDto,
+  ) {
+    // check client if exists
+    if (createProjectDto.clientId) {
+      await this.clientService.findOneById(
+        currentUser,
+        createProjectDto.clientId,
+      );
+    }
+
+    // check language
+    // if (createProjectDto.sourceLanguageId) {
+    //   await this.languageService.findOneById(
+    //     currentUser,
+    //     createProjectDto.sourceLanguageId,
+    //   );
+    // }
+
+    if (createProjectDto.primaryPMId) {
+      await this.userService.findOneById(
+        currentUser,
+        createProjectDto.primaryPMId,
+      );
+    }
+    // check specialization
+    if (createProjectDto.specializationId) {
+      await this.lookupService.findLookupBy(
+        currentUser,
+        createProjectDto.specializationId,
+        LookupTypeEnum.SPECIALIZATION,
+      );
+    }
+
+    if (createProjectDto.accountId) {
+      await this.lookupService.findLookupBy(
+        currentUser,
+        createProjectDto.accountId,
+        LookupTypeEnum.ACCOUNT,
+      );
+    }
+
+    if (createProjectDto.secondaryPMId) {
+      await this.userService.findOneById(
+        currentUser,
+        createProjectDto.secondaryPMId,
+      );
+    }
+  }
+
+  async createProject(
+    currentUser: CurrentUserDto,
+    createProjectDto: CreateProjectDto,
+  ) {
+    return await this.sequelize.transaction(async () => {
+      await this.validateProject(currentUser, createProjectDto);
+      const { tenantId, userId } = currentUser;
+
+      const project = await this.projectRepository.create({
+        ...createProjectDto,
+        tenantId,
+        createdById: userId,
+      });
+      await this.createProjectFolder(currentUser, project.id, project.name);
+
+      return project;
+    });
+  }
+
+  async createNestedProject(
+    currentUser: CurrentUserDto,
+    createProjectDto: CreateNestedProjectDto,
+  ) {
+    const transaction = await this.sequelize.transaction();
+  
+    try {
+      const { tenantId, userId } = currentUser;
+  
+      const { jobs, ...projectData } = createProjectDto;
+  
+      const project = await this.projectRepository.create(
+        {
+          ...projectData,
+          tenantId,
+          createdById: userId,
+        },
+        { transaction }
+      );
+  
+      if (jobs && jobs.length > 0) {
+        await Promise.all(
+          jobs.map(async (job) => {
+            const { tasks, targetLanguageIds, ...jobData } = job;
+  
+            const jobEntities = targetLanguageIds.map((targetLanguageId) => ({
+              ...jobData,
+              tenantId,
+              targetLanguageId,
+              projectId: project.id,
+            }));
+  
+            const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
+  
+            if (tasks && tasks.length > 0) {
+              await Promise.all(
+                createdJobs.map((jobEntity) => {
+                  const taskEntities = tasks.map((task) => ({
+                    ...task,
+                    tenantId,
+                    jobId: jobEntity.id,
+                  }));
+                  return this.taskRepository.bulkCreate(taskEntities, { transaction });
+                })
+              );
+            }
+          })
+        );
+      }
+  
+      await this.createProjectFolder(currentUser, project.id, project.name);
+  
+      await transaction.commit();
+      return project;
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
+  }
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
+  async createProjectFromTools(createProjectToolDto: CreateProjectToolDto) {
+    const { dueDate, projectName, description } = createProjectToolDto;
+    const client = await this.clientService.findClientByNameOrCreate(
+      { tenantId: 1 },
+      createProjectToolDto.clientName,
+      {
+        name: createProjectToolDto.clientName,
+        email: createProjectToolDto.clientEmail,
+        individual: true,
+      },
+    );
+
+    const project = await this.projectRepository.create({
+      name: projectName,
+      tenantId: 1,
+      createdById: 2,
+      deadline: dueDate,
+      description,
+      clientId: client.id,
+      primaryPMId: 2,
+    });
+    await this.createProjectFolder({ tenantId: 1 }, project.id, project.name);
+
+    return project;
+  }
+
+  async findAllProject(
+    currentUser: CurrentUserDto,
+    paginationDto: PaginationDto,
+  ) {
+    const { tenantId } = currentUser;
+    paginationDto.filters.push({ field: 'tenantId', value: tenantId });
+    const projects = await this.projectRepository.findAllBy(paginationDto, {
+      relations: [
+        { association: 'client', attributes: ['id', 'name'] },
+        {
+          association: 'primaryPM',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+      ],
+    });
+
+    return projects;
+  }
+
+  async updateProject(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    updateProjectDto: UpdateProjectDto,
+  ) {
+    return await this.sequelize.transaction(async () => {
+      await this.validateProject(currentUser, updateProjectDto);
+      const { tenantId, userId } = currentUser;
+      const checkIfExists = await this.projectRepository.findOneBy(
+        { uuid, tenantId },
+        { tracking: true },
+      );
+      if (!checkIfExists) {
+        throw new NotFoundException('Project not found');
+      }
+      Object.assign(checkIfExists, {
+        ...updateProjectDto,
+        updatedById: userId,
+      });
+      return await this.projectRepository.save(checkIfExists);
+    });
+  }
+
+  async findProjectByUuid(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+    const project = await this.projectRepository.projectDetails({
+      uuid,
+      tenantId,
+    });
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+
+    return project;
+  }
+
+  async listProjectJobs(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+    const project = await this.projectRepository.getProjectJobs({
+      uuid,
+      tenantId,
+    });
+
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+
+    return project;
+  }
+
+  async updateProjectPeople(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    updateProjectPeopleDto: UpdateProjectPeopleDto,
+  ) {
+    const { tenantId } = currentUser;
+    const project = await this.projectRepository.findOneBy(
+      {
+        uuid,
+        tenantId,
+      },
+      { tracking: true },
+    );
+
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+    if (updateProjectPeopleDto.accountManagerId) {
+      await this.userService.findOneById(
+        currentUser,
+        updateProjectPeopleDto.accountManagerId,
+      );
+    }
+
+    if (updateProjectPeopleDto.salesPersonId) {
+      await this.userService.findOneById(
+        currentUser,
+        updateProjectPeopleDto.salesPersonId,
+      );
+    }
+
+    Object.assign(project, updateProjectPeopleDto);
+
+    return await this.projectRepository.save(project);
+  }
+
+  private async createProjectFolder(
+    currentUser: CurrentUserDto,
+    projectId: number,
+    projectName: string,
+  ) {
+    await this.folderService.createFolder(currentUser, {
+      name: projectName,
+      referenceType: 'project',
+      referenceId: projectId,
+    });
+
+    // await this.folderService.createFolder(currentUser, {
+    //   name: 'In',
+    //   parentId: rootFolder.id,
+    // });
+
+    // await this.folderService.createFolder(currentUser, {
+    //   name: 'Out',
+    //   parentId: rootFolder.id,
+    // });
+  }
+}

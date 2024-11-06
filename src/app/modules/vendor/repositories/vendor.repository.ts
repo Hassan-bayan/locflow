@@ -1,0 +1,115 @@
+import { Injectable } from '@nestjs/common';
+import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { InjectModel } from '@nestjs/sequelize';
+import { VendorEntity } from '../entities/vendor.entity';
+import { Attributes, WhereOptions } from 'sequelize';
+
+@Injectable()
+export class VendorRepository extends BaseRepository<VendorEntity> {
+  constructor(
+    @InjectModel(VendorEntity)
+    private readonly vendorModel: typeof VendorEntity,
+  ) {
+    super(vendorModel);
+  }
+
+  async listVendorEdu(filters: WhereOptions<Attributes<VendorEntity>>) {
+    const vendor = await this.vendorModel.findOne({
+      where: filters,
+      include: [{ association: 'education' }],
+    });
+
+    return vendor?.get({ plain: true }) ?? null;
+  }
+
+  async listVendorField(filters: WhereOptions<Attributes<VendorEntity>>) {
+    const vendor = await this.vendorModel.findOne({
+      where: filters,
+      include: [{ association: 'field' }],
+    });
+
+    return vendor?.get({ plain: true }) ?? null;
+  }
+
+  async vendorDetails(
+    filters: WhereOptions<Attributes<VendorEntity>>,
+  ): Promise<VendorEntity> {
+    const vendor = await this.vendorModel.findOne({
+      where: filters,
+      include: [
+        {
+          association: 'priceList',
+          attributes: ['id', 'name', 'uuid'],
+          include: [
+            {
+              association: 'priceRate',
+              attributes: ['id', 'unitPrice', 'uuid'],
+              include: [
+                {
+                  association: 'workUnit',
+                  attributes: ['id', 'name'],
+                },
+                {
+                  association: 'sourceLanguage',
+                  attributes: ['id', 'name'],
+                },
+                {
+                  association: 'targetLanguage',
+                  attributes: ['id', 'name'],
+                },
+                {
+                  association: 'service',
+                  attributes: ['id', 'name'],
+                },
+                {
+                  association: 'specialization',
+                  attributes: ['id', 'name'],
+                },
+                {
+                  association: 'accounts',
+                  attributes: ['id', 'name'],
+                },
+              ],
+            },
+            {
+              association: 'currency',
+              attributes: ['id', 'name', 'symbol'],
+            },
+          ],
+        },
+      ],
+    });
+
+    return vendor?.get({ plain: true }) ?? null;
+  }
+
+  async getVendorPriceList(filters: WhereOptions<VendorEntity>) {
+    const data = await this.vendorModel.findOne({
+      where: filters,
+      attributes: ['id', 'uuid', 'name'],
+      include: [
+        {
+          association: 'priceList',
+          attributes: ['name'],
+          include: [
+            { association: 'currency', attributes: ['name', 'symbol'] },
+            {
+              association: 'priceRate',
+              attributes: ['unitPrice'],
+              include: [
+                { association: 'workUnit', attributes: ['name'] },
+                { association: 'sourceLanguage', attributes: ['name'] },
+                { association: 'targetLanguage', attributes: ['name'] },
+                { association: 'service', attributes: ['name'] },
+                { association: 'specialization', attributes: ['name'] },
+                { association: 'accounts', attributes: ['name'] },
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    return data;
+  }
+}

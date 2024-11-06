@@ -1,0 +1,42 @@
+'use strict';
+
+/** @type {import('sequelize-cli').Migration} */
+module.exports = {
+  async up(queryInterface, Sequelize) {
+    const countResult = await queryInterface.sequelize.query(
+      `SELECT COUNT(*) AS count FROM "jobs"`,
+    );
+    const rowCount = countResult[0][0].count;
+    if (rowCount < 1) {
+      const projects = await queryInterface.sequelize.query(
+        `SELECT id FROM "projects"`,
+        { type: queryInterface.sequelize.QueryTypes.SELECT },
+      );
+
+      const projectIds = projects.map((project) => project.id);
+
+      const jobs = Array.from({ length: 20 }, (_, index) => ({
+        uuid: Sequelize.literal('uuid_generate_v4()'),
+        name: `Job${index + 1}`,
+        startDate: '2024-05-23',
+        endDate: '2024-05-30',
+        projectId: projectIds[index % projectIds.length],
+        targetLanguageId: 2,
+        sourceLanguageId: 1,
+        tenantId: 1,
+        calculationUnitId: 1,
+        workQuantity: 50,
+        serviceId: 1,
+        jobInstructions: `Instructions for Job${index + 1}`,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+
+      await queryInterface.bulkInsert('jobs', jobs, {});
+    }
+  },
+
+  async down(queryInterface, Sequelize) {
+    await queryInterface.bulkDelete('jobs', null, {});
+  },
+};

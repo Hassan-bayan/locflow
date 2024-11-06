@@ -1,0 +1,45 @@
+import { forwardRef, Module } from '@nestjs/common';
+import { VendorService } from './vendor.service';
+import { VendorController } from './vendor.controller';
+import { SequelizeModule } from '@nestjs/sequelize';
+import { VendorEntity } from './entities/vendor.entity';
+import { VendorRepository } from './repositories/vendor.repository';
+import { UserModule } from '../user/user.module';
+import { ContactModule } from '../setting/contact/contact.module';
+import { TestCertificateEntity } from './entities/test-certificate.entity';
+import { TestCertificateRepository } from './repositories/test-certificate.repository';
+import { EducationEntity } from './entities/education.entity';
+import { EducationRepository } from './repositories/education.repository';
+import { FieldEntity } from './entities/field.entity';
+import { FieldRepository } from './repositories/field.repository';
+import { EducationService } from './services/education.service';
+import { FieldService } from './services/field.service';
+import { LookupModule } from '../setting/lookup/lookup.module';
+import { EducationController } from './controllers/education.controller';
+import { FieldController } from './controllers/field.controller';
+
+@Module({
+  imports: [
+    SequelizeModule.forFeature([
+      VendorEntity,
+      TestCertificateEntity,
+      EducationEntity,
+      FieldEntity,
+    ]),
+    UserModule,
+    forwardRef(() => ContactModule),
+    LookupModule,
+  ],
+  controllers: [VendorController, EducationController, FieldController],
+  providers: [
+    VendorService,
+    VendorRepository,
+    TestCertificateRepository,
+    EducationRepository,
+    FieldRepository,
+    EducationService,
+    FieldService,
+  ],
+  exports: [VendorService, VendorRepository],
+})
+export class VendorModule {}

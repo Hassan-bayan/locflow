@@ -1,0 +1,202 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { CreateClientDto } from '../dto/create-client.dto';
+import { UpdateClientDto } from '../dto/update-client.dto';
+import { ClientRepository } from '../repositories/client.repository';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { UpdateClientSettingDto } from '../dto/update-client-setting.dto';
+import { UserService } from '../../user/services/user.service';
+import { CurrencyService } from '../../setting/currency/currency.service';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { LookupService } from '../../setting/lookup/lookup.service';
+import { LookupTypeEnum } from '../../setting/lookup/enums/lookup.enum';
+import { ContactRepository } from '../../setting/contact/contact.repository';
+import { ContactTypeEnum } from '../../setting/contact/enums/contact-type.enum';
+import { BaseService } from 'src/app/shared/classes/base-service';
+import { ClientOfficeRepository } from '../repositories/client-office.repository';
+
+@Injectable()
+export class ClientService extends BaseService {
+  constructor(
+    private readonly clientRepository: ClientRepository,
+    private readonly contactRepository: ContactRepository,
+    private readonly lookupService: LookupService,
+    private readonly userService: UserService,
+    private readonly currencyService: CurrencyService,
+    private readonly clientOfficeRepository: ClientOfficeRepository,
+  ) {
+    super(clientRepository);
+  }
+
+  async create(user: CurrentUserDto, createClientDto: CreateClientDto) {
+    const { tenantId } = user;
+    const checkIfExsits = await this.clientRepository.findOneBy({
+      tenantId,
+      name: createClientDto.name,
+    });
+
+    if (checkIfExsits) {
+      throw new BadRequestException(`Name already exists.`);
+    }
+
+    if (createClientDto.countryId) {
+      await this.lookupService.findLookupBy(
+        user,
+        createClientDto.countryId,
+        LookupTypeEnum.COUNTRY,
+      );
+    }
+
+    const currency = await this.currencyService.findOneBy({
+      field: 'default',
+      value: true,
+    });
+
+    const client = await this.clientRepository.create({
+      ...createClientDto,
+      tenantId,
+      currencyId: currency.id,
+    });
+
+    await this.clientOfficeRepository.create({
+      name: 'Main office',
+      countryId: createClientDto?.countryId,
+      tenantId: tenantId,
+      clientId: client.id,
+    });
+    return client;
+  }
+
+  async findOneDetails(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+    const client = await this.clientRepository.findClientDetails({
+      uuid,
+      tenantId,
+    });
+
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    return client;
+  }
+
+  async listClientContact(
+    currentUser: CurrentUserDto,
+    clientId: number,
+    paginationDto: PaginationDto,
+  ) {
+    const { tenantId } = currentUser;
+    paginationDto.filters.push(
+      { field: 'tenantId', value: tenantId },
+      { field: 'contactId', value: clientId },
+      { field: 'contactType', value: ContactTypeEnum.CLIENT },
+    );
+
+    const contacts = await this.contactRepository.findAllBy(paginationDto);
+
+    return contacts;
+  }
+
+  async findClientByNameOrCreate(
+    currentUser: CurrentUserDto,
+    name: string,
+    createClientDto: CreateClientDto,
+  ) {
+    const { tenantId } = currentUser;
+    const client = await this.clientRepository.findOneBy({
+      name,
+      tenantId,
+    });
+
+    if (!client) {
+      return await this.create(currentUser, createClientDto);
+    }
+
+    return client;
+  }
+
+  async clientPerson(currentUser: CurrentUserDto, clientUuid: string) {
+    const { tenantId } = currentUser;
+    const persons = await this.clientRepository.getClientPersons({
+      tenantId,
+      uuid: clientUuid,
+    });
+
+    if (!persons) {
+      throw new NotFoundException('Client not found');
+    }
+    return persons;
+  }
+
+  async update(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    updateClientDto: UpdateClientDto,
+  ) {
+    const { tenantId } = currentUser;
+    const client = await this.clientRepository.findOneBy(
+      { uuid, tenantId },
+      { tracking: true },
+    );
+
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    if (updateClientDto.countryId) {
+      await this.lookupService.findLookupBy(
+        currentUser,
+        updateClientDto.countryId,
+        LookupTypeEnum.COUNTRY,
+      );
+    }
+
+    Object.assign(client, updateClientDto);
+    return await this.clientRepository.save(client);
+  }
+
+  async updateClientSetting(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    updateClientSettingDto: UpdateClientSettingDto,
+  ) {
+    const { tenantId } = currentUser;
+    const client = await this.clientRepository.findOneBy(
+      { uuid, tenantId },
+      { tracking: true },
+    );
+
+    if (!client) {
+      throw new NotFoundException('Client not found');
+    }
+
+    if (updateClientSettingDto.accountManagerId) {
+      await this.userService.findOneById(
+        currentUser,
+        updateClientSettingDto.accountManagerId,
+      );
+    }
+
+    if (updateClientSettingDto.salesPersonId) {
+      await this.userService.findOneById(
+        currentUser,
+        updateClientSettingDto.salesPersonId,
+      );
+    }
+
+    if (updateClientSettingDto.currencyId) {
+      await this.currencyService.findOneById(
+        currentUser,
+        updateClientSettingDto.currencyId,
+      );
+    }
+
+    Object.assign(client, updateClientSettingDto);
+
+    return await this.clientRepository.save(client);
+  }
+}

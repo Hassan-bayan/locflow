@@ -1,0 +1,167 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { BaseService } from 'src/app/shared/classes/base-service';
+import { ClientOfficeRepository } from '../repositories/client-office.repository';
+import { UpdateClientOfficeDto } from '../dto/update-client-office.dto';
+import { UserService } from '../../user/services/user.service';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { LookupService } from '../../setting/lookup/lookup.service';
+import { LookupTypeEnum } from '../../setting/lookup/enums/lookup.enum';
+import { CurrencyService } from '../../setting/currency/currency.service';
+import { CreateClientOfficeDto } from '../dto/create-client-office.dto';
+import { ClientService } from './client.service';
+
+@Injectable()
+export class ClientOfficeService extends BaseService {
+  constructor(
+    private readonly clientOfficeRepository: ClientOfficeRepository,
+    private readonly userService: UserService,
+    private readonly lookupService: LookupService,
+    private readonly currencyService: CurrencyService,
+    private readonly clientService: ClientService,
+  ) {
+    super(clientOfficeRepository);
+  }
+
+  private async validate(
+    currentUser: CurrentUserDto,
+    clientOfficeDto: UpdateClientOfficeDto,
+  ) {
+    if (clientOfficeDto.accountManagerId) {
+      await this.userService.findOneById(
+        currentUser,
+        clientOfficeDto.accountManagerId,
+      );
+    }
+
+    if (clientOfficeDto.countryId) {
+      await this.lookupService.findLookupBy(
+        currentUser,
+        clientOfficeDto.countryId,
+        LookupTypeEnum.COUNTRY,
+      );
+    }
+
+    if (clientOfficeDto.currencyId) {
+      await this.currencyService.findOneById(
+        currentUser,
+        clientOfficeDto.currencyId,
+      );
+    }
+
+    if (clientOfficeDto.clientId) {
+      await this.clientService.findOneById(
+        currentUser,
+        clientOfficeDto.clientId,
+      );
+    }
+  }
+
+  async create(
+    currentUser: CurrentUserDto,
+    createClientOfficeDto: CreateClientOfficeDto,
+  ) {
+    const { tenantId } = currentUser;
+    const checkClient = await this.clientOfficeRepository.findOneBy({
+      tenantId,
+      clientId: createClientOfficeDto.clientId,
+      name: createClientOfficeDto.name,
+    });
+
+    if (checkClient) {
+      throw new BadRequestException('Name already exists');
+    }
+
+    await this.validate(currentUser, createClientOfficeDto);
+
+    return await this.clientOfficeRepository.create({
+      tenantId,
+      ...createClientOfficeDto,
+    });
+  }
+
+  async update(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    updateClientOfficeDto: UpdateClientOfficeDto,
+  ) {
+    const { tenantId } = currentUser;
+
+    const checkClient = await this.clientOfficeRepository.findOneBy(
+      {
+        uuid,
+        tenantId,
+      },
+      { tracking: true },
+    );
+    if (!checkClient) {
+      throw new NotFoundException('Client office not found');
+    }
+
+    await this.validate(currentUser, updateClientOfficeDto);
+
+    Object.assign(checkClient, updateClientOfficeDto);
+
+    return await this.clientOfficeRepository.save(checkClient);
+  }
+
+  async findAllClientOfficeByClientId(
+    currentUser: CurrentUserDto,
+    clientId: number,
+  ) {
+    const { tenantId } = currentUser;
+    const client = await this.clientOfficeRepository.findAll({
+      where: {
+        clientId,
+        tenantId,
+      },
+      attributes: ['id', 'uuid', 'name', 'address'],
+    });
+
+    return client;
+  }
+
+  async findOneByUUid(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+
+    const data = await this.clientOfficeRepository.findOneBy(
+      {
+        uuid,
+        tenantId,
+      },
+      {
+        relations: [
+          { association: 'currency', attributes: ['name', 'symbol'] },
+          { association: 'country', attributes: ['name'] },
+          {
+            association: 'accountManager',
+            attributes: ['firstName', 'lastName'],
+          },
+        ],
+      },
+    );
+
+    if (!data) {
+      throw new NotFoundException('Client office not found');
+    }
+    return data;
+  }
+
+  async getListPriceList(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+
+    const data = await this.clientOfficeRepository.getClientOfficePriceList({
+      tenantId,
+      uuid,
+    });
+
+    if (!data) {
+      throw new NotFoundException('Client Office not found');
+    }
+
+    return data;
+  }
+}

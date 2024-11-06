@@ -1,0 +1,82 @@
+import {
+  Controller,
+  Post,
+  Body,
+  Put,
+  Param,
+  Delete,
+  Get,
+} from '@nestjs/common';
+import { GetUser } from 'src/app/shared/decorators/user.decorator';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { JobService } from '../services/jobs.service';
+import { CreateJobDto } from '../dto/create-job.dto';
+import { UpdateJobDto } from '../dto/update-job.dto';
+import { Public } from 'src/app/shared/decorators/public.decorator';
+import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
+
+@Controller('jobs')
+export class JobController {
+  constructor(private readonly jobService: JobService) {}
+
+  @Post()
+  async create(
+    @GetUser() user: CurrentUserDto,
+    @Body() createJobDto: CreateJobDto,
+  ) {
+    return await this.jobService.createJob(user, createJobDto);
+  }
+
+  @Public()
+  @Post('tools')
+  async createFromTools(@Body() createProjectToolDto: CreateProjectToolDto) {
+    return await this.jobService.createJobFromTool(null, createProjectToolDto);
+  }
+
+  @Get(':uuid')
+  async findOne(@GetUser() user: CurrentUserDto, @Param('uuid') uuid: string) {
+    return await this.jobService.findJobDetails(user, uuid);
+  }
+
+  @Get(':uuid/tasks')
+  async listJobTasks(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return await this.jobService.listJobTasks(user, uuid);
+  }
+
+  @Put(':uuid')
+  async update(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() updateJobDto: UpdateJobDto,
+  ) {
+    return await this.jobService.updateJob(user, uuid, updateJobDto);
+  }
+
+  @Delete(':uuid')
+  async delete(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return await this.jobService.delete(user, uuid);
+  }
+
+  @Put(':uuid/restore')
+  async restore(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    const res = await this.jobService.restore(user, uuid);
+    return res;
+  }
+
+  @Delete(':uuid/force-delete')
+  async forceDelete(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    await this.jobService.forceDelete(user, uuid);
+  }
+}
