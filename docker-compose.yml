@@ -3,7 +3,7 @@ version: '3.8'
 services:
   nestjs-app:
     build: 
-      context: /root/backend-superrabbit/backend/
+      context: .
       dockerfile: Dockerfile
     image: mohamedryad/nestjs-app:v1
     ports:
@@ -11,7 +11,7 @@ services:
     depends_on:
       - postgres
     env_file:
-      - /root/backend-superrabbit/backend/.env
+      - .env
     container_name: nestjs_app_container
     networks:
       - rasberry-development_rasberry_network
