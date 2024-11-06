@@ -43,7 +43,7 @@ pipeline {
         stage('Docker Compose Build and Start') {
             steps {
                 script {
-                    dir('/var/jenkins_home/workspace/backend-superabbit-autiomation/') {
+                    dir('/var/jenkins_home/workspace/backend-superrabbit') {
                         sh 'docker-compose up --build -d --no-recreate --no-deps nestjs-app postgres'
                     }
                 }
@@ -56,7 +56,7 @@ pipeline {
                     withCredentials([usernamePassword(credentialsId: 'dockerhub', passwordVariable: 'DOCKERHUB_PASSWORD', usernameVariable: 'DOCKERHUB_USERNAME')]) {
                         sh 'echo $DOCKERHUB_PASSWORD | docker login -u $DOCKERHUB_USERNAME --password-stdin'
                         
-                        dir('/var/jenkins_home/workspace/backend-superabbit-autiomation/') {
+                        dir('/var/jenkins_home/workspace/backend-superrabbit') {
                             sh 'docker-compose push'
                         }
                     }
