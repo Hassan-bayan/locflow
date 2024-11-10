@@ -41,7 +41,7 @@ export abstract class BaseService {
     }
     const data = await this.repository.findOneBy(query);
     if (!data) {
-      throw new NotFoundException();
+      throw new NotFoundException('Item not found');
     }
     return data;
   }

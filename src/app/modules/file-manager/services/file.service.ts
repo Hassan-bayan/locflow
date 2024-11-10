@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  HttpException,
   Injectable,
   NotFoundException,
   StreamableFile,
@@ -89,6 +90,9 @@ export class FileService extends BaseService {
         tenantId,
       });
     } catch (error) {
+      if (error instanceof HttpException) {
+        throw error;
+      }
       throw new NotFoundException('Failed to access resource');
     }
   }
