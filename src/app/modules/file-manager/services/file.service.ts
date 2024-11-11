@@ -59,42 +59,33 @@ export class FileService extends BaseService {
     currentUser: CurrentUserDto,
     uploadFileFromUrl: UploadFileFromUrl,
   ) {
-    try {
-      const { folderId, url } = uploadFileFromUrl;
-      const { userId, tenantId } = currentUser;
-      const response = await axios({
-        url,
-        method: 'GET',
-        responseType: 'stream',
-      });
-      const folder = await this.folderService.findOneById(
-        currentUser,
-        folderId,
-      );
-      const fileName = `${Date.now()}_${basename(url).trim()}`;
-      const folderPath = await this.checkFolderExists(folder.path);
-      const filePath = join(folderPath, fileName);
+    const { folderId, url } = uploadFileFromUrl;
+    const { userId, tenantId } = currentUser;
+    const response = await axios({
+      url,
+      method: 'GET',
+      responseType: 'stream',
+    });
 
-      await pipelineAsync(response.data, createWriteStream(filePath));
+    const folder = await this.folderService.findOneById(currentUser, folderId);
+    const fileName = `${Date.now()}_${basename(url).trim()}`;
+    const folderPath = await this.checkFolderExists(folder.path);
+    const filePath = join(folderPath, fileName);
 
-      const { size } = await fs.stat(filePath);
+    await pipelineAsync(response.data, createWriteStream(filePath));
 
-      const mimeType = response.headers['content-type'];
+    const { size } = await fs.stat(filePath);
 
-      return await this.fileRepository.create({
-        mimeType,
-        size,
-        createdById: userId,
-        name: fileName,
-        folderId,
-        tenantId,
-      });
-    } catch (error) {
-      if (error instanceof HttpException) {
-        throw error;
-      }
-      throw new NotFoundException('Failed to access resource');
-    }
+    const mimeType = response.headers['content-type'];
+
+    return await this.fileRepository.create({
+      mimeType,
+      size,
+      createdById: userId,
+      name: fileName,
+      folderId,
+      tenantId,
+    });
   }
 
   async uploadFiles(
