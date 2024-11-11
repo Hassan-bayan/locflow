@@ -8,13 +8,21 @@ pipeline {
             }
         }
         
-        stage('Stop and Remove Containers') {
+        stage('Stop and Remove All Containers Using the Volume') {
             steps {
                 script {
-                    def containersToExclude = ['nestjs_app_container', 'postgres_container']
-                    containersToExclude.each { container ->
-                        sh "docker stop $container || true"
-                        sh "docker rm $container || true"
+                    // List all containers to ensure everything is stopped and removed
+                    def containersUsingVolume = sh(
+                        script: "docker ps -aq --filter volume=backend-superrabbit_jenkins_home",
+                        returnStdout: true
+                    ).trim().split("\n")
+                    
+                    // Stop and remove all containers using the volume
+                    containersUsingVolume.each { container ->
+                        if (container) { // check to avoid empty string errors
+                            sh "docker stop ${container} || true"
+                            sh "docker rm ${container} || true"
+                        }
                     }
                 }
             }
@@ -40,6 +48,14 @@ pipeline {
             }
         }
 
+        stage('Remove Unused Networks') {
+            steps {
+                script {
+                    sh 'docker network prune -f || true'
+                }
+            }
+        }
+
         stage('Docker Compose Build and Start') {
             steps {
                 script {
@@ -50,7 +66,7 @@ pipeline {
             }
         }
 
-        stage('push Docker Images with Docker-Compose') {
+        stage('Push Docker Images with Docker-Compose') {
             steps {
                 script {
                     withCredentials([usernamePassword(credentialsId: 'dockerhub', passwordVariable: 'DOCKERHUB_PASSWORD', usernameVariable: 'DOCKERHUB_USERNAME')]) {
@@ -65,3 +81,4 @@ pipeline {
         }
     }
 }
+
