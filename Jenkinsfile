@@ -34,7 +34,7 @@ pipeline {
         stage('Remove Docker Volume') {
             steps {
                 script {
-                    def volumeToRemove = 'backend-superabbit-autiomation_postgres-data'
+                    def volumeToRemove = 'backend-superrabbit_jenkins_home'
                     sh "docker volume rm $volumeToRemove || true"
                 }
             }
