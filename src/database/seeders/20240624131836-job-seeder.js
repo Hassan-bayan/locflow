@@ -8,6 +8,7 @@ module.exports = {
     );
     const rowCount = countResult[0][0].count;
     if (rowCount < 1) {
+      
       const projects = await queryInterface.sequelize.query(
         `SELECT id FROM "projects"`,
         { type: queryInterface.sequelize.QueryTypes.SELECT },
@@ -18,8 +19,8 @@ module.exports = {
       const jobs = Array.from({ length: 20 }, (_, index) => ({
         uuid: Sequelize.literal('uuid_generate_v4()'),
         name: `Job${index + 1}`,
-        startDate: '2024-05-23',
-        endDate: '2024-05-30',
+        startDate: new Date(),
+        endDate: new Date(new Date().setDate(new Date().getDate() + 8)),
         projectId: projectIds[index % projectIds.length],
         targetLanguageId: 2,
         sourceLanguageId: 1,

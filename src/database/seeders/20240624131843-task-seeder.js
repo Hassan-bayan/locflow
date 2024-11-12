@@ -8,25 +8,28 @@ module.exports = {
     );
     const rowCount = countResult[0][0].count;
     if (rowCount < 1) {
-      await queryInterface.bulkInsert(
-        'tasks',
-        [
-          {
-            uuid: Sequelize.literal('uuid_generate_v4()'),
-            name: 'T1',
-            jobId: 1,
-            calculationUnitId: 1,
-            startDate: '2024-05-23 10:54:54.933',
-            endDate: '2024-05-25 10:54:54.933',
-            vendorId: 1,
-            workQuantity: 50,
-            description: '',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        ],
-        {},
+      const jobs = await queryInterface.sequelize.query(
+        `SELECT id FROM "jobs"`,
+        { type: queryInterface.sequelize.QueryTypes.SELECT },
       );
+
+      const jobIds = jobs.map((job) => job.id);
+
+      const tasks = Array.from({ length: 20 }, (_, index) => ({
+        uuid: Sequelize.literal('uuid_generate_v4()'),
+        name: `Task${index + 1}`,
+        jobId: jobIds[index % jobIds.length],
+        calculationUnitId: 1,
+        startDate: new Date(),
+        endDate: new Date(new Date().setDate(new Date().getDate() + 6)),
+        vendorId: 1,
+        workQuantity: 50,
+        description: '',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      }));
+
+      await queryInterface.bulkInsert('tasks', tasks, {});
     }
   },
 

@@ -15,6 +15,7 @@ import { ClientEntity } from '../../client/entities/client.entity';
 import { ProjectStatusEnum } from '../enums/project-status.enum';
 import { JobEntity } from './job.entity';
 import { FolderEntity } from '../../file-manager/entities/folder.entity';
+import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 
 @Table({
   tableName: 'projects',
@@ -35,18 +36,18 @@ export class ProjectEntity extends BaseEntity {
   })
   name: string;
 
-  @ForeignKey(() => ClientEntity)
+  @ForeignKey(() => ClientOfficeEntity)
   @Column({
     allowNull: true,
     type: DataType.BIGINT,
   })
-  clientId: number;
+  clientOfficeId: number;
 
-  @BelongsTo(() => ClientEntity, {
-    foreignKey: 'clientId',
+  @BelongsTo(() => ClientOfficeEntity, {
+    foreignKey: 'clientOfficeId',
     onDelete: 'SET NULL',
   })
-  client: ClientEntity;
+  clientOffice: ClientOfficeEntity;
 
   @ForeignKey(() => TenantEntity)
   @Column({

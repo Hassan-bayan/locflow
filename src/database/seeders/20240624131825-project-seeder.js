@@ -14,12 +14,12 @@ module.exports = {
         return {
           uuid: Sequelize.literal('uuid_generate_v4()'),
           name: `Project${index + 1}`,
-          clientId: 1,
+          clientOfficeId: 1,
           specializationId: 2,
           tenantId: 1,
           primaryPMId: 2,
-          startDate: '2024-05-23 10:54:54.933',
-          deadline: '2025-06-24 10:54:54.933',
+          startDate: new Date(),
+          deadline: new Date(new Date().setDate(new Date().getDate() + 10)),
           createdAt: new Date(),
           updatedAt: new Date(),
         };

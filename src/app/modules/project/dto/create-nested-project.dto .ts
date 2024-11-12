@@ -39,7 +39,7 @@ export class CreateNestedProjectDto {
   @ApiProperty()
   @IsNotEmpty()
   @IsNumber()
-  readonly clientId: number;
+  readonly clientOfficeId: number;
 
   @ApiProperty()
   @IsOptional()
