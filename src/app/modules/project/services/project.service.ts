@@ -122,7 +122,7 @@ export class ProjectService extends BaseService {
         { transaction }
       );
   
-      if (jobs && jobs.length > 0) {
+    if (jobs && jobs.length > 0) {
         await Promise.all(
           jobs.map(async (job) => {
             const { tasks, targetLanguageIds, ...jobData } = job;
@@ -189,7 +189,7 @@ export class ProjectService extends BaseService {
       createdById: 2,
       deadline: dueDate,
       description,
-      clientId: client.id,
+      clientOfficeId: client.id,
       primaryPMId: 2,
     });
     await this.createProjectFolder({ tenantId: 1 }, project.id, project.name);

@@ -28,11 +28,11 @@ module.exports = {
         allowNull: false,
         type: Sequelize.STRING,
       },
-      clientId: {
+      clientOfficeId: {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'clients', // name of the ClientEntity table
+          model: 'client_offices',
           key: 'id',
         },
         onDelete: 'SET NULL',
