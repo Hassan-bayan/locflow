@@ -39,9 +39,10 @@ export abstract class BaseService {
     if (tenantId) {
       query['tenantId'] = tenantId;
     }
+
     const data = await this.repository.findOneBy(query);
     if (!data) {
-      throw new NotFoundException('Item not found');
+      throw new NotFoundException(`${this.repository.entityName} Not Found`);
     }
     return data;
   }
@@ -58,7 +59,7 @@ export abstract class BaseService {
     });
 
     if (!result) {
-      throw new NotFoundException();
+      throw new NotFoundException(`${this.repository.entityName} Not Found`);
     }
   }
 
@@ -74,7 +75,7 @@ export abstract class BaseService {
     });
 
     if (!lookup) {
-      throw new NotFoundException();
+      throw new NotFoundException(`${this.repository.entityName} Not Found`);
     }
   }
 
