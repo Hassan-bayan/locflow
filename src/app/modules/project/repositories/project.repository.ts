@@ -20,22 +20,16 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
       where: filters,
       include: [
         {
-          association: 'client',
+          association: 'clientOffice',
           attributes: ['id', 'name'],
           include: [
             {
-              association: 'contacts',
-              attributes:['id', 'name'],
+              association: 'priceList',
+              attributes: ['id', 'name'],
               include: [
                 {
-                  association: 'priceList',
-                  attributes: ['id', 'name'],
-                  include: [
-                    {
-                      association: 'currency',
-                      attributes: ['name', 'symbol'],
-                    }
-                  ]
+                  association: 'currency',
+                  attributes: ['name', 'symbol'],
                 }
               ]
             }
