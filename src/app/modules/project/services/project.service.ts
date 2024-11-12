@@ -205,7 +205,7 @@ export class ProjectService extends BaseService {
     paginationDto.filters.push({ field: 'tenantId', value: tenantId });
     const projects = await this.projectRepository.findAllBy(paginationDto, {
       relations: [
-        { association: 'client', attributes: ['id', 'name'] },
+        { association: 'clientOffice', attributes: ['id', 'name'] },
         {
           association: 'primaryPM',
           attributes: ['id', 'firstName', 'lastName', 'email'],
