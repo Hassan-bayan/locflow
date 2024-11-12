@@ -11,9 +11,14 @@ import { PaginationDto } from '../dtos/pagination.dto';
 import { Op } from 'sequelize';
 import { MakeNullishOptional } from 'sequelize/types/utils';
 import { QueryOptionDto } from '../dtos/query-option.dto';
+import { singular } from 'pluralize';
 
 export abstract class BaseRepository<T extends Model> {
-  constructor(private model: ModelStatic<T>) {}
+  public readonly entityName: string;
+  constructor(private model: ModelStatic<T>) {
+    this.entityName =
+      model.name.charAt(0).toUpperCase() + singular(model.name).slice(1);
+  }
 
   async findAllBy(
     paginationDto: PaginationDto,
@@ -90,14 +95,19 @@ export abstract class BaseRepository<T extends Model> {
     return this.model.findAll(findOptions);
   }
 
-  async create(entity: MakeNullishOptional<T>, options?: { transaction?: Transaction }) {
+  async create(
+    entity: MakeNullishOptional<T>,
+    options?: { transaction?: Transaction },
+  ) {
     return await this.model.create(entity, options);
   }
 
-  async bulkCreate(entities: Array<any>, options?: { transaction?: Transaction }) {
+  async bulkCreate(
+    entities: Array<any>,
+    options?: { transaction?: Transaction },
+  ) {
     return await this.model.bulkCreate(entities, options); // Pass options here
   }
-  
 
   async findOneBy(
     filters: WhereOptions<Attributes<T>>,
