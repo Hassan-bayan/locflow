@@ -18,6 +18,7 @@ module.exports = {
           specializationId: 2,
           tenantId: 1,
           primaryPMId: 2,
+          accountId: 1,
           startDate: new Date(),
           deadline: new Date(new Date().setDate(new Date().getDate() + 10)),
           createdAt: new Date(),
