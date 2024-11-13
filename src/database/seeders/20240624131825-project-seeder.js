@@ -8,13 +8,21 @@ module.exports = {
     );
     const rowCount = countResult[0][0].count;
     if (rowCount < 1) {
-      // Generate 300 records
+      const clientOffices = await queryInterface.sequelize.query(
+        `SELECT id FROM "client_offices"`,
+        { type: queryInterface.sequelize.QueryTypes.SELECT },
+      );
+
+      const clientOfficeIds = clientOffices.map(
+        (clientOffice) => clientOffice.id,
+      );
+
       const folders = [];
       const projects = Array.from({ length: 20 }, (_, index) => {
         return {
           uuid: Sequelize.literal('uuid_generate_v4()'),
           name: `Project${index + 1}`,
-          clientOfficeId: 1,
+          clientOfficeId: clientOfficeIds[index % clientOfficeIds.length],
           specializationId: 2,
           tenantId: 1,
           primaryPMId: 2,
