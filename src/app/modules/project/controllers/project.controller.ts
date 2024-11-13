@@ -16,6 +16,7 @@ import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { UpdateProjectDto } from '../dto/update-project.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
 import { ApiTags } from '@nestjs/swagger';
+import { UpdateNestedProjectDto } from '../dto/update-nested-project.dto';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -66,7 +67,7 @@ export class ProjectController {
   async update(
     @GetUser() user: CurrentUserDto,
     @Param('uuid') uuid: string,
-    @Body() updateProjectDto: UpdateProjectDto,
+    @Body() updateProjectDto: UpdateNestedProjectDto,
   ) {
     return await this.projectService.updateProject(
       user,
