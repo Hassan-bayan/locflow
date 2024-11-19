@@ -21,6 +21,16 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
         { association: 'currency' },
         { association: 'country' },
         { association: 'contacts' },
+        { 
+          association: 'addOnes',  
+          attributes: ['id', 'attrName'],
+          include: [
+            {
+              association: 'attrValues',
+              attributes: ['id','attrValue']
+            }
+          ]
+        },
       ],
     });
 

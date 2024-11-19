@@ -17,6 +17,8 @@ import { ContactRepository } from '../../setting/contact/contact.repository';
 import { ContactTypeEnum } from '../../setting/contact/enums/contact-type.enum';
 import { BaseService } from 'src/app/shared/classes/base-service';
 import { ClientOfficeRepository } from '../repositories/client-office.repository';
+import { EntityName } from '../../../../app/shared/enums/entity-name.enum';
+import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -27,6 +29,7 @@ export class ClientService extends BaseService {
     private readonly userService: UserService,
     private readonly currencyService: CurrencyService,
     private readonly clientOfficeRepository: ClientOfficeRepository,
+    private readonly addOnesService: AddOnesService,
   ) {
     super(clientRepository);
   }
@@ -67,6 +70,13 @@ export class ClientService extends BaseService {
       tenantId: tenantId,
       clientId: client.id,
     });
+
+    await this.addOnesService.createAddOnes(
+      client.id,
+      EntityName.Client,
+      createClientDto.addOnes,
+    );
+
     return client;
   }
 

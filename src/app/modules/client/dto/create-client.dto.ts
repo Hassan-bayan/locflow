@@ -1,13 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
+  IsArray,
   IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  ValidateNested,
 } from 'class-validator';
 import { SourceEnum } from '../enums/source.enum';
+import { Type } from 'class-transformer';
+import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
 
 export class CreateClientDto {
   @ApiProperty({
@@ -113,4 +117,18 @@ export class CreateClientDto {
   @IsString()
   @IsOptional()
   contactNumber?: string;
+
+  @ApiProperty({
+    type: Array,
+    required: false,
+    description: 'Additional AddOnes',
+    example: [
+      { entityType: 'client', attrName: 'customField1', entityId: 1 },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AddOnesDto)
+  addOnes?: AddOnesDto[];
 }
