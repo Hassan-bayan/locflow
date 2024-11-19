@@ -156,11 +156,13 @@ export class ProjectService extends BaseService {
 
       await this.createProjectFolder(currentUser, project.id, project.name);
 
-      await this.addOnesService.createAddOnes(
-        project.id,
-        EntityName.Project,
-        createProjectDto.addOnes,
-      );
+      if (createProjectDto.addOnes?.length) {
+        await this.addOnesService.createAddOnes(
+          project.id,
+          EntityName.Project,
+          createProjectDto.addOnes,
+        );
+      }
 
       await transaction.commit();
       return project;
@@ -169,15 +171,6 @@ export class ProjectService extends BaseService {
       throw error;
     }
   }
-  
-  
-  
-  
-  
-  
-  
-  
-  
 
   async createProjectFromTools(createProjectToolDto: CreateProjectToolDto) {
     const { dueDate, projectName, description } = createProjectToolDto;
