@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { ProjectEntity } from './entities/project.entity';
 import { ProjectRepository } from './repositories/project.repository';
@@ -20,6 +20,8 @@ import { VendorModule } from '../vendor/vendor.module';
 import { TaskController } from './controllers/task.controller';
 import { TaskService } from './services/task.service';
 import { FileManagerModule } from '../file-manager/file-manager.module';
+import { AddOnesService } from '../../../app/shared/utils/addOnesService';
+import { AddOnesEntity } from '../../../app/shared/entities/addOnes.entity';
 
 @Module({
   imports: [
@@ -41,7 +43,13 @@ import { FileManagerModule } from '../file-manager/file-manager.module';
     JobRepository,
     TaskRepository,
     TaskService,
+    AddOnesService
   ],
   exports: [ProjectService, JobService],
 })
-export class ProjectModule {}
+export class ProjectModule implements OnModuleInit {
+  onModuleInit() {
+    ProjectEntity.associate();
+    AddOnesEntity.associate();
+  }
+}

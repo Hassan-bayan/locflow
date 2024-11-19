@@ -16,6 +16,8 @@ import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
 import { JobRepository } from '../repositories/job.repository';
 import { TaskRepository } from '../repositories/task.repository';
+import { EntityName } from '../../../../app/shared/enums/entity-name.enum';
+import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -28,6 +30,7 @@ export class ProjectService extends BaseService {
     private readonly clientService: ClientService,
     private readonly folderService: FolderService,
     private readonly sequelize: Sequelize,
+    private readonly addOnesService: AddOnesService,
   ) {
     super(projectRepository);
   }
@@ -107,35 +110,34 @@ export class ProjectService extends BaseService {
     createProjectDto: CreateNestedProjectDto,
   ) {
     const transaction = await this.sequelize.transaction();
-  
+
     try {
       const { tenantId, userId } = currentUser;
-  
       const { jobs, ...projectData } = createProjectDto;
-  
+
       const project = await this.projectRepository.create(
         {
           ...projectData,
           tenantId,
           createdById: userId,
         },
-        { transaction }
+        { transaction },
       );
-  
-    if (jobs && jobs.length > 0) {
+
+      if (jobs && jobs.length > 0) {
         await Promise.all(
           jobs.map(async (job) => {
             const { tasks, targetLanguageIds, ...jobData } = job;
-  
+
             const jobEntities = targetLanguageIds.map((targetLanguageId) => ({
               ...jobData,
               tenantId,
               targetLanguageId,
               projectId: project.id,
             }));
-  
+
             const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
-  
+
             if (tasks && tasks.length > 0) {
               await Promise.all(
                 createdJobs.map((jobEntity) => {
@@ -145,15 +147,21 @@ export class ProjectService extends BaseService {
                     jobId: jobEntity.id,
                   }));
                   return this.taskRepository.bulkCreate(taskEntities, { transaction });
-                })
+                }),
               );
             }
-          })
+          }),
         );
       }
-  
+
       await this.createProjectFolder(currentUser, project.id, project.name);
-  
+
+      await this.addOnesService.createAddOnes(
+        project.id,
+        EntityName.Project,
+        createProjectDto.addOnes,
+      );
+
       await transaction.commit();
       return project;
     } catch (error) {

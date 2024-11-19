@@ -16,6 +16,7 @@ import { ProjectStatusEnum } from '../enums/project-status.enum';
 import { JobEntity } from './job.entity';
 import { FolderEntity } from '../../file-manager/entities/folder.entity';
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
+import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 
 @Table({
   tableName: 'projects',
@@ -215,4 +216,15 @@ export class ProjectEntity extends BaseEntity {
     },
   })
   attachments: FolderEntity;
+
+  static associate() {
+    ProjectEntity.hasMany(AddOnesEntity, {
+      foreignKey: 'entityId',
+      sourceKey: 'id',
+      as: 'addOnes',
+      scope: {
+        entityName: 'Project',
+      },
+    });
+  }
 }

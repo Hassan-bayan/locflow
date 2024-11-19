@@ -48,6 +48,16 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
           attributes: ['id', 'firstName', 'lastName', 'email'],
         },
         { association: 'attachments' },
+        { 
+          association: 'addOnes',  
+          attributes: ['id', 'attrName'],
+          include: [
+            {
+              association: 'attrValues',
+              attributes: ['id','attrValue']
+            }
+          ]
+        },
       ],
     });
     return project?.get({ plain: true }) ?? null;

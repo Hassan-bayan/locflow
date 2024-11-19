@@ -13,6 +13,7 @@ import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfter
 import { CreateJobDto } from './create-job.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatNestedJobDto } from './create-nested-jobs.dto ';
+import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
 
 export class CreateNestedProjectDto {
 
@@ -80,4 +81,18 @@ export class CreateNestedProjectDto {
   @ValidateNested({ each: true })
   @Type(() => CreatNestedJobDto)
   readonly jobs?: CreatNestedJobDto[];
+
+  @ApiProperty({
+    type: Array,
+    required: false,
+    description: 'Additional AddOnes',
+    example: [
+      { entityType: 'client', attrName: 'customField1', entityId: 1 },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AddOnesDto)
+  addOnes?: AddOnesDto[];
 }

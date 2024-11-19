@@ -13,6 +13,7 @@ import { CurrencyEntity } from '../../setting/currency/entities/currency.entity'
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { SourceEnum } from '../enums/source.enum';
 import { ClientOfficeEntity } from './client-office.entity';
+import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 
 @Table({
   tableName: 'clients',
@@ -145,4 +146,15 @@ export class ClientEntity extends BaseEntity {
     foreignKey: 'clientId',
   })
   contacts: ClientOfficeEntity[];
+
+  static associate() {
+    ClientEntity.hasMany(AddOnesEntity, {
+      foreignKey: 'entityId',
+      sourceKey: 'id',
+      as: 'addOnes',
+      scope: {
+        entityName: 'Client',
+      },
+    });
+  }
 }
