@@ -36,15 +36,16 @@ export class ClientService extends BaseService {
 
   async create(user: CurrentUserDto, createClientDto: CreateClientDto) {
     const { tenantId } = user;
+  
     const checkIfExsits = await this.clientRepository.findOneBy({
       tenantId,
       name: createClientDto.name,
     });
-
+  
     if (checkIfExsits) {
       throw new BadRequestException(`Name already exists.`);
     }
-
+  
     if (createClientDto.countryId) {
       await this.lookupService.findLookupBy(
         user,
@@ -52,33 +53,49 @@ export class ClientService extends BaseService {
         LookupTypeEnum.COUNTRY,
       );
     }
-
+  
     const currency = await this.currencyService.findOneBy({
       field: 'default',
       value: true,
     });
-
+  
     const client = await this.clientRepository.create({
       ...createClientDto,
       tenantId,
       currencyId: currency.id,
     });
-
-    await this.clientOfficeRepository.create({
-      name: 'Main office',
-      countryId: createClientDto?.countryId,
-      tenantId: tenantId,
-      clientId: client.id,
-    });
-
-    await this.addOnesService.createAddOnes(
-      client.id,
-      EntityName.Client,
-      createClientDto.addOnes,
-    );
-
+  
+    if (createClientDto.clientOffices?.length) {
+      await Promise.all(
+        createClientDto.clientOffices.map(office =>
+          this.clientOfficeRepository.create({
+            ...office,
+            tenantId: tenantId,
+            clientId: client.id,
+          })
+        )
+      );
+    } else {
+      await this.clientOfficeRepository.create({
+        name: 'Main Office',
+        countryId: createClientDto?.countryId,
+        tenantId: tenantId,
+        clientId: client.id,
+        default: true,
+      });
+    }
+  
+    if (createClientDto.addOnes?.length) {
+      await this.addOnesService.createAddOnes(
+        client.id,
+        EntityName.Client,
+        createClientDto.addOnes,
+      );
+    }
+  
     return client;
   }
+  
 
   async findOneDetails(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;

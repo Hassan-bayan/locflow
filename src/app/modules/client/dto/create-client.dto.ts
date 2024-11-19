@@ -12,6 +12,8 @@ import {
 import { SourceEnum } from '../enums/source.enum';
 import { Type } from 'class-transformer';
 import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
+import { CreateClientOfficeDto } from './create-client-office.dto';
+import { CreateNestedClientOfficeDto } from './create-nested-client-office.dto';
 
 export class CreateClientDto {
   @ApiProperty({
@@ -43,16 +45,6 @@ export class CreateClientDto {
   @IsOptional()
   @IsNumber()
   countryId?: number;
-
-  // @ApiProperty({
-  //   type: Number,
-  //   required: false,
-  //   description: 'Currency',
-  //   example: 1,
-  // })
-  // @IsOptional()
-  // @IsNumber()
-  // currencyId?: number;
 
   @ApiProperty({
     type: String,
@@ -131,4 +123,24 @@ export class CreateClientDto {
   @ValidateNested({ each: true })
   @Type(() => AddOnesDto)
   addOnes?: AddOnesDto[];
+
+  @ApiProperty({
+    type: Array,
+    required: false,
+    description: 'Client Offices',
+    example: [
+      {
+        name: 'Main Office',
+        countryId: 1,
+        address: '123 Street Name',
+        default: true,
+      },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateNestedClientOfficeDto)
+  clientOffices?: CreateNestedClientOfficeDto[];
+  
 }
