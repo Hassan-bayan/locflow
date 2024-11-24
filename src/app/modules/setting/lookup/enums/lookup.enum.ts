@@ -6,4 +6,5 @@ export enum LookupTypeEnum {
   STATE = 'state',
   FIELDSTUDY = 'fields_study',
   SPECIALIZATION = 'specialization',
+  TOOL = 'tool',
 }

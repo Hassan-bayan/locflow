@@ -4,6 +4,7 @@ import { UserEntity } from '../../user/entities/user.entity';
 import { VendorTypeEnum } from '../enums/vendor-type.enum';
 import {
   BelongsTo,
+  BelongsToMany,
   Column,
   DataType,
   ForeignKey,
@@ -15,6 +16,7 @@ import { EducationEntity } from './education.entity';
 import { FieldEntity } from './field.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-type.enum';
+import { VendorToolEntity } from './vendor-tool.entity';
 
 @Table({
   tableName: 'vendors',
@@ -102,4 +104,7 @@ export class VendorEntity extends BaseEntity {
     },
   })
   priceList: PriceListEntity[];
+
+  @BelongsToMany(() => LookupEntity, () => VendorToolEntity)
+  tools: LookupEntity[];
 }

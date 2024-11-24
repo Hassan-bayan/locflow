@@ -11,6 +11,14 @@ export class LookupRepository extends BaseRepository<LookupEntity> {
     super(lookupModel);
   }
 
+  async findLookupsByIn(filters: WhereOptions<Attributes<LookupEntity>>) {
+    const lookups = await this.lookupModel.findAll({
+      where: filters,
+      raw: true,
+    });
+    return lookups;
+  }
+
   async getListLookups(filters: WhereOptions<Attributes<LookupEntity>> = null) {
     const lookups = await this.lookupModel.findAll({
       where: filters,

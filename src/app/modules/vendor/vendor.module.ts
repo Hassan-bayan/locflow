@@ -17,6 +17,10 @@ import { FieldService } from './services/field.service';
 import { LookupModule } from '../setting/lookup/lookup.module';
 import { EducationController } from './controllers/education.controller';
 import { FieldController } from './controllers/field.controller';
+import { VendorToolController } from './controllers/vendor-tool.controller';
+import { VendorToolRepository } from './repositories/vendor-tool.repository';
+import { VendorToolService } from './services/vendor-tool.service';
+import { VendorToolEntity } from './entities/vendor-tool.entity';
 
 @Module({
   imports: [
@@ -25,12 +29,18 @@ import { FieldController } from './controllers/field.controller';
       TestCertificateEntity,
       EducationEntity,
       FieldEntity,
+      VendorToolEntity,
     ]),
     UserModule,
     forwardRef(() => ContactModule),
     LookupModule,
   ],
-  controllers: [VendorController, EducationController, FieldController],
+  controllers: [
+    VendorController,
+    EducationController,
+    FieldController,
+    VendorToolController,
+  ],
   providers: [
     VendorService,
     VendorRepository,
@@ -39,6 +49,8 @@ import { FieldController } from './controllers/field.controller';
     FieldRepository,
     EducationService,
     FieldService,
+    VendorToolRepository,
+    VendorToolService,
   ],
   exports: [VendorService, VendorRepository],
 })
