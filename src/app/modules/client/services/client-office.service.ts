@@ -64,7 +64,7 @@ export class ClientOfficeService extends BaseService {
     currentUser: CurrentUserDto,
     createClientOfficeDto: CreateClientOfficeDto,
   ) {
-    const { tenantId } = currentUser;
+    const { tenantId,userId } = currentUser;
     const checkClient = await this.clientOfficeRepository.findOneBy({
       tenantId,
       clientId: createClientOfficeDto.clientId,
@@ -80,6 +80,7 @@ export class ClientOfficeService extends BaseService {
     return await this.clientOfficeRepository.create({
       tenantId,
       ...createClientOfficeDto,
+      createdById: userId
     });
   }
 
@@ -88,7 +89,7 @@ export class ClientOfficeService extends BaseService {
     uuid: string,
     updateClientOfficeDto: UpdateClientOfficeDto,
   ) {
-    const { tenantId } = currentUser;
+    const { tenantId,userId } = currentUser;
 
     const checkClient = await this.clientOfficeRepository.findOneBy(
       {
@@ -105,7 +106,7 @@ export class ClientOfficeService extends BaseService {
 
     Object.assign(checkClient, updateClientOfficeDto);
 
-    return await this.clientOfficeRepository.save(checkClient);
+    return await this.clientOfficeRepository.save({...checkClient, updatedById: userId});
   }
 
   async findAllClientOfficeByClientId(

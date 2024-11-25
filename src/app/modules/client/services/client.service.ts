@@ -37,7 +37,7 @@ export class ClientService extends BaseService {
   }
 
   async create(user: CurrentUserDto, createClientDto: CreateClientDto) {
-    const { tenantId } = user;
+    const { tenantId ,userId} = user;
   
     const checkIfExsits = await this.clientRepository.findOneBy({
       tenantId,
@@ -65,6 +65,7 @@ export class ClientService extends BaseService {
       ...createClientDto,
       tenantId,
       currencyId: currency.id,
+      createdById: userId
     });
   
     if (createClientDto.clientOffices?.length) {
@@ -166,7 +167,7 @@ export class ClientService extends BaseService {
     uuid: string,
     updateClientDto: UpdateClientDto,
   ) {
-    const { tenantId } = currentUser;
+    const { tenantId,userId } = currentUser;
     const client = await this.clientRepository.findOneBy(
       { uuid, tenantId },
       { tracking: true },
@@ -185,7 +186,7 @@ export class ClientService extends BaseService {
     }
 
     Object.assign(client, updateClientDto);
-    return await this.clientRepository.save(client);
+    return await this.clientRepository.save({...client,updatedById: userId});
   }
 
   async updateClientSetting(
@@ -193,7 +194,7 @@ export class ClientService extends BaseService {
     uuid: string,
     updateClientSettingDto: UpdateClientSettingDto,
   ) {
-    const { tenantId } = currentUser;
+    const { tenantId, userId } = currentUser;
     const client = await this.clientRepository.findOneBy(
       { uuid, tenantId },
       { tracking: true },
@@ -225,7 +226,6 @@ export class ClientService extends BaseService {
     }
 
     Object.assign(client, updateClientSettingDto);
-
-    return await this.clientRepository.save(client);
+    return await this.clientRepository.save({...client,updatedById: userId});
   }
 }
