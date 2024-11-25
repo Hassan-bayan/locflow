@@ -14,6 +14,7 @@ import { CreateJobDto } from './create-job.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatNestedJobDto } from './create-nested-jobs.dto ';
 import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
+import { CustomFieldValueDto } from '../../custom-fields/dto/custom-field.dto';
 
 export class CreateNestedProjectDto {
 
@@ -95,4 +96,19 @@ export class CreateNestedProjectDto {
   @ValidateNested({ each: true })
   @Type(() => AddOnesDto)
   addOnes?: AddOnesDto[];
+
+  @ApiProperty({
+    type: Array,
+    required: false,
+    description: 'Custom Field Values',
+    example: [
+      { attrValue: 'Value1', customFieldId: 1 },
+      { attrValue: 'Value2', customFieldId: 2 },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CustomFieldValueDto)
+  customFieldValues?: CustomFieldValueDto[];
 }

@@ -15,6 +15,8 @@ import { ClientOfficeController } from './controllers/client-office.controller';
 import { AddOnesEntity } from '../../../app/shared/entities/addOnes.entity';
 import { AddOnesService } from '../../../app/shared/utils/addOnesService';
 import { AttrValuesEntity } from '../../../app/shared/entities/attributeValues.entity';
+import { CustomFieldsService } from '../custom-fields/custom-fields.service';
+import { CustomFieldsModule } from '../custom-fields/custom-fields.module';
 
 @Module({
   imports: [
@@ -27,6 +29,7 @@ import { AttrValuesEntity } from '../../../app/shared/entities/attributeValues.e
     LookupModule,
     UserModule,
     CurrencyModule,
+    CustomFieldsModule,
     forwardRef(() => ContactModule),
   ],
   controllers: [ClientController, ClientOfficeController],
@@ -36,6 +39,7 @@ import { AttrValuesEntity } from '../../../app/shared/entities/attributeValues.e
     ClientOfficeRepository,
     ClientOfficeService,
     AddOnesService,
+    CustomFieldsService,
   ],
   exports: [
     ClientService,

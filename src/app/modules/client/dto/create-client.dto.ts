@@ -12,8 +12,8 @@ import {
 import { SourceEnum } from '../enums/source.enum';
 import { Type } from 'class-transformer';
 import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
-import { CreateClientOfficeDto } from './create-client-office.dto';
 import { CreateNestedClientOfficeDto } from './create-nested-client-office.dto';
+import { CustomFieldValueDto } from '../../custom-fields/dto/custom-field.dto';
 
 export class CreateClientDto {
   @ApiProperty({
@@ -142,5 +142,20 @@ export class CreateClientDto {
   @ValidateNested({ each: true })
   @Type(() => CreateNestedClientOfficeDto)
   clientOffices?: CreateNestedClientOfficeDto[];
+
+  @ApiProperty({
+    type: Array,
+    required: false,
+    description: 'Custom Field Values',
+    example: [
+      { attrValue: 'Value1', customFieldId: 1 },
+      { attrValue: 'Value2', customFieldId: 2 },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CustomFieldValueDto)
+  customFieldValues?: CustomFieldValueDto[];
   
 }
