@@ -128,4 +128,32 @@ export class ClientOfficeEntity extends BaseEntity {
     },
   })
   priceList: PriceListEntity[];
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  createdById: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'createdById',
+    as: 'createdBy',
+    onDelete: 'SET NULL',
+  })
+  createdBy: UserEntity;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  updatedById?: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'updatedById',
+    as: 'updatedBy',
+    onDelete: 'SET NULL',
+  })
+  updatedBy?: UserEntity;
 }
