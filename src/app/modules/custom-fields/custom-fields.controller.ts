@@ -39,6 +39,7 @@ export class CustomFieldsController {
     }
     return await this.customFieldsService.findCustomFieldsForModel(modelName);
   }
+  
 
 
   @Get(':id')
