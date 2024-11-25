@@ -30,6 +30,7 @@ export class CustomFieldEntity extends BaseEntity {
         as: 'customFieldValues',
     })
     customFieldValues: CustomFieldValueEntity[];
+    
 
     static associate() {
 
