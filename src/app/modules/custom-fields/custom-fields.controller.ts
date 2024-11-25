@@ -29,6 +29,7 @@ export class CustomFieldsController {
     }
     return await this.customFieldsService.findAllCustomFields(modelName);
   }
+  
 
   @Get(':id')
   findOne(@Param('id') id: string) {

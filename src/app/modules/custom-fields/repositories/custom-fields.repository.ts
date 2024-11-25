@@ -9,7 +9,5 @@ export class CustomFieldsRepository extends BaseRepository<CustomFieldEntity> {
     private readonly customFieldModel: typeof CustomFieldEntity,
   ) {
     super(customFieldModel);
-  }
-
-  
+  }  
 }
