@@ -17,6 +17,7 @@ import { JobEntity } from './job.entity';
 import { FolderEntity } from '../../file-manager/entities/folder.entity';
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
+import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
 
 @Table({
   tableName: 'projects',
@@ -225,6 +226,17 @@ export class ProjectEntity extends BaseEntity {
       scope: {
         entityName: 'Project',
       },
+    });
+
+    ProjectEntity.hasMany(CustomFieldValueEntity, {
+      foreignKey: 'entityId',
+      as: 'customFieldValues',
+    });
+
+    CustomFieldValueEntity.belongsTo(ProjectEntity, {
+      foreignKey: 'entityId',
+      targetKey: 'id',
+      as: 'project',
     });
   }
 }

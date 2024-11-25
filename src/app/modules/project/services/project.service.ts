@@ -18,6 +18,8 @@ import { JobRepository } from '../repositories/job.repository';
 import { TaskRepository } from '../repositories/task.repository';
 import { EntityName } from '../../../../app/shared/enums/entity-name.enum';
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
+import { CustomFieldsService } from '../../custom-fields/custom-fields.service';
+import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -31,6 +33,7 @@ export class ProjectService extends BaseService {
     private readonly folderService: FolderService,
     private readonly sequelize: Sequelize,
     private readonly addOnesService: AddOnesService,
+    private readonly customFieldsService: CustomFieldsService,
   ) {
     super(projectRepository);
   }
@@ -156,12 +159,12 @@ export class ProjectService extends BaseService {
 
       await this.createProjectFolder(currentUser, project.id, project.name);
 
-      if (createProjectDto.addOnes?.length) {
-        await this.addOnesService.createAddOnes(
-          project.id,
-          EntityName.Project,
-          createProjectDto.addOnes,
-        );
+      if (createProjectDto.customFieldValues?.length) {
+        await this.customFieldsService.createCustomField({
+          customFieldValues: createProjectDto.customFieldValues,
+          entityId: project.id,
+          model: CustomFieldValueEntity,
+        });
       }
 
       await transaction.commit();

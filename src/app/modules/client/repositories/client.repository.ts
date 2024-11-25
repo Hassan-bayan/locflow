@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { ClientEntity } from '../entities/client.entity';
 import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
-import { Attributes, WhereOptions } from 'sequelize';
+import { Attributes, Sequelize, WhereOptions } from 'sequelize';
+import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
+import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
 
 @Injectable()
 export class ClientRepository extends BaseRepository<ClientEntity> {
@@ -15,27 +17,44 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
 
   async findClientDetails(filters: WhereOptions<Attributes<ClientEntity>>) {
     const client = await this.clientModel.findOne({
-      where: filters,
-      include: [
-        { association: 'accountManager' },
-        { association: 'currency' },
-        { association: 'country' },
-        { association: 'contacts' },
-        { 
-          association: 'addOnes',  
-          attributes: ['id', 'attrName'],
-          include: [
+        where: filters,
+        include: [
+            { association: 'accountManager' },
+            { association: 'currency' },
+            { association: 'country' },
+            { association: 'contacts' },
             {
-              association: 'attrValues',
-              attributes: ['id','attrValue']
-            }
-          ]
-        },
-      ],
+                association: 'addOnes',
+                attributes: ['id', 'attrName'],
+                include: [
+                    {
+                        association: 'attrValues',
+                        attributes: ['id', 'attrValue'],
+                    },
+                ],
+            },
+            {
+                model: CustomFieldValueEntity,
+                as: 'customFieldValues',
+                required: false,
+                include: [
+                    {
+                        model: CustomFieldEntity,
+                        as: 'customField',
+                        where: {
+                            modelName: 'Client',
+                        },
+                        required: false,
+                        attributes: ['name', 'dataType'],
+                    },
+                ],
+                attributes: ['attrValue'],
+            },
+        ],
     });
 
     return client?.get({ plain: true }) ?? null;
-  }
+}
 
   async getClientPersons(
     filters: WhereOptions<Attributes<ClientEntity>>,

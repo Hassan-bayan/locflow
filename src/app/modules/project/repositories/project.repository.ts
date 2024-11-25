@@ -3,6 +3,8 @@ import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { ProjectEntity } from '../entities/project.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import { Attributes, WhereOptions } from 'sequelize';
+import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
+import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
 
 @Injectable()
 export class ProjectRepository extends BaseRepository<ProjectEntity> {
@@ -58,6 +60,23 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
             }
           ]
         },
+        {
+          model: CustomFieldValueEntity,
+          as: 'customFieldValues',
+          required: false,
+          include: [
+              {
+                  model: CustomFieldEntity,
+                  as: 'customField',
+                  where: {
+                      modelName: 'Client',
+                  },
+                  required: false,
+                  attributes: ['name', 'dataType'],
+              },
+          ],
+          attributes: ['attrValue'],
+      },
       ],
     });
     return project?.get({ plain: true }) ?? null;

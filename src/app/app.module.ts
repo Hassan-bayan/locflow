@@ -19,6 +19,7 @@ import { DbModule } from './shared/config/db/db.module';
 import { FileManagerModule } from './modules/file-manager/file-manager.module';
 import { FinanceModule } from './modules/finance/finance.module';
 import { HttpLoggerMiddleware } from './shared/middlewares/http-logger.middleware';
+import { CustomFieldsModule } from './modules/custom-fields/custom-fields.module';
 
 @Module({
   imports: [
@@ -44,6 +45,7 @@ import { HttpLoggerMiddleware } from './shared/middlewares/http-logger.middlewar
     QuotationModule,
     FileManagerModule,
     FinanceModule,
+    CustomFieldsModule
   ],
   providers: [
     {
