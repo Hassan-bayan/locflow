@@ -4,9 +4,11 @@ import { UpdateCustomFieldDto } from './dto/update-custom-field.dto';
 import { BaseService } from '../../../app/shared/classes/base-service';
 import { CustomFieldsRepository } from './repositories/custom-fields.repository';
 import { CustomFieldEntity } from '../../../app/shared/entities/customFields.entity';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()
 export class CustomFieldsService extends BaseService{
+  
   constructor(private readonly customFieldsRepository: CustomFieldsRepository) {
     super(customFieldsRepository);
   }
@@ -24,6 +26,10 @@ export class CustomFieldsService extends BaseService{
     return await this.customFieldsRepository.create(createCustomFieldDto)
 
   };
+
+  async findAllCustomField(paginationDto: PaginationDto) {
+    return await this.customFieldsRepository.findAllBy(paginationDto)
+  }
 
   async createCustomField({
     customFieldValues,
@@ -47,7 +53,7 @@ export class CustomFieldsService extends BaseService{
     }
   }
 
-  async findAllCustomFields(modelName?: string): Promise<CustomFieldEntity[]> {
+  async findCustomFieldsForModel(modelName?: string): Promise<CustomFieldEntity[]> {
     return CustomFieldEntity.findAll({
       where: modelName ? { modelName } : undefined,
     });
