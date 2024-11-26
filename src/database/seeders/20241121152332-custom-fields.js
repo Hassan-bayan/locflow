@@ -6,21 +6,21 @@ module.exports = {
     await queryInterface.bulkInsert('custom-field', [
       {
         name: 'Document',
-        dataType: 'string',
+        dataType: 'String',
         modelName: 'Project',
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
         name: 'Birthdate',
-        dataType: 'number',
+        dataType: 'Number',
         modelName: 'Client',
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
         name: 'Contact Person',
-        dataType: 'boolean',
+        dataType: 'Boolean',
         modelName: 'ClientOffice',
         createdAt: new Date(),
         updatedAt: new Date(),
