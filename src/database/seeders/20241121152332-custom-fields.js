@@ -13,13 +13,13 @@ module.exports = {
       },
       {
         name: 'Birthdate',
-        dataType: 'Number',
+        dataType: 'Date',
         modelName: 'Client',
         createdAt: new Date(),
         updatedAt: new Date(),
       },
       {
-        name: 'Contact Person',
+        name: 'Reachable',
         dataType: 'Boolean',
         modelName: 'ClientOffice',
         createdAt: new Date(),
