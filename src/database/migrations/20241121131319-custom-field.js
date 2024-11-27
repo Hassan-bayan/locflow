@@ -32,15 +32,11 @@ module.exports = {
         type: Sequelize.STRING,
       },
 
-      // modelId: {
-      //   type: Sequelize.BIGINT,
-      //   allowNull: false,
-      //   references: {
-      //     model: 'models',
-      //     key: 'id',
-      //   },
-      //   onDelete: 'CASCADE',
-      // },
+      isSearchable: {
+        defaultValue: true,
+        type: Sequelize.BOOLEAN,
+      },
+
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,

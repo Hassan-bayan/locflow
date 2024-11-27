@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsIn } from 'class-validator';
+import { IsNotEmpty, IsString, IsIn, IsOptional, IsBoolean } from 'class-validator';
 
 export class CreateCustomFieldDto {
 
@@ -35,4 +35,13 @@ export class CreateCustomFieldDto {
         message: 'modelName must be one of the following: Project, Client, or ClientOffice',
     })
     modelName: string;
+
+    @ApiProperty({
+        type: Boolean,
+        required: false,
+        description: 'Indicates if the field is searchable',
+    })
+    @IsOptional()
+    @IsBoolean()
+    isSearchable?: boolean;
 }
