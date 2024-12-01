@@ -31,11 +31,13 @@ pipeline {
             }
         }
 
-        stage('Remove Docker Volume') {
+        stage('Remove Docker Volumes') {
             steps {
                 script {
-                    def volumeToRemove = 'backend-superrabbit_jenkins_home'
-                    sh "docker volume rm $volumeToRemove || true"
+                    def volumesToRemove = ['backend-superrabbit_jenkins_home', 'backend-superrabbit_postgres-data']
+                    volumesToRemove.each { volume ->
+                        sh "docker volume rm $volume || true"
+                    }
                 }
             }
         }
@@ -50,7 +52,7 @@ pipeline {
             }
         }
 
-        stage('push Docker Images with Docker-Compose') {
+        stage('Push Docker Images with Docker-Compose') {
             steps {
                 script {
                     withCredentials([usernamePassword(credentialsId: 'dockerhub', passwordVariable: 'DOCKERHUB_PASSWORD', usernameVariable: 'DOCKERHUB_USERNAME')]) {
@@ -65,3 +67,4 @@ pipeline {
         }
     }
 }
+
