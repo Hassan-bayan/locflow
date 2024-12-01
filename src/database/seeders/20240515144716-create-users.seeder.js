@@ -72,7 +72,7 @@ module.exports = {
             email: 'pm@pm.com',
             password: hashSync('123456', salt),
             gender: 'male',
-            roleId: 3, // Assign correct roleId for PM
+            roleId: 3,
             tenantId: 1,
           },
         ],
