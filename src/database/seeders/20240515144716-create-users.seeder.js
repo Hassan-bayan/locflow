@@ -4,10 +4,11 @@ const { genSaltSync, hashSync } = require('bcrypt');
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.sequelize.query(`TRUNCATE TABLE "users";`);
-    await queryInterface.sequelize.query(
-      `TRUNCATE TABLE "users" RESTART IDENTITY;`,
-    );
+
+    // await queryInterface.sequelize.query(`TRUNCATE TABLE "users";`);
+    // await queryInterface.sequelize.query(
+    //   `TRUNCATE TABLE "users" RESTART IDENTITY;`,
+    // );
 
     const count = await queryInterface.sequelize.query(
       `SELECT COUNT(*) AS count FROM "users"`,
