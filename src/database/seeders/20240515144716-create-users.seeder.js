@@ -4,6 +4,11 @@ const { genSaltSync, hashSync } = require('bcrypt');
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
+    await queryInterface.sequelize.query(`TRUNCATE TABLE "users";`);
+    await queryInterface.sequelize.query(
+      `TRUNCATE TABLE "users" RESTART IDENTITY;`,
+    );
+
     const count = await queryInterface.sequelize.query(
       `SELECT COUNT(*) AS count FROM "users"`,
     );
@@ -67,7 +72,7 @@ module.exports = {
             email: 'pm@pm.com',
             password: hashSync('123456', salt),
             gender: 'male',
-            roleId: 3, // Assign correct roleId for PM
+            roleId: 3,
             tenantId: 1,
           },
         ],

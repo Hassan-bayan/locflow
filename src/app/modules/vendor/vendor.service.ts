@@ -25,7 +25,7 @@ export class VendorService extends BaseService {
 
   async create(currentUser: CurrentUserDto, createVendorDto: CreateVendorDto) {
     return this.sequelize.transaction(async () => {
-      const { tenantId } = currentUser;
+      const { tenantId, userId } = currentUser;
 
       const newUser = new UserEntity();
       Object.assign(newUser, createVendorDto);
@@ -37,6 +37,7 @@ export class VendorService extends BaseService {
         ...createVendorDto,
         tenantId,
         userId: id,
+        createdById: userId,
       });
       return vendor;
     });
@@ -109,8 +110,8 @@ export class VendorService extends BaseService {
     uuid: string,
     updateVendorDto: UpdateVendorDto,
   ) {
-    return await this.sequelize.transaction(async () => {
-      const { tenantId } = currentUser;
+    return await this.sequelize.transaction(async (transaction) => {
+      const { tenantId,userId } = currentUser;
       const vendor = await this.vendorRepository.findOneBy(
         { uuid, tenantId },
         { tracking: true },
@@ -127,10 +128,12 @@ export class VendorService extends BaseService {
         { tracking: true },
       );
       Object.assign(user, updateVendorDto);
-      await this.userRepository.save(user);
+      await user.save({ transaction }); 
 
-      Object.assign(vendor, updateVendorDto);
-      return await this.vendorRepository.save(vendor);
+      Object.assign(vendor, updateVendorDto, { updatedById: userId });
+      await vendor.save({ transaction });
+
+      return vendor;
     });
   }
 

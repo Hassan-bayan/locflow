@@ -43,7 +43,13 @@ export class TaskService extends BaseService {
     return await this.sequelize.transaction(async () => {
       await this.validateTask(currentUser, createTaskDto);
 
-      return await this.taskRepository.create(createTaskDto);
+      const { userId } = currentUser;
+
+      return await this.taskRepository.create({
+        ...createTaskDto,
+        createdById: userId
+      });
+
     });
   }
 
@@ -83,6 +89,7 @@ export class TaskService extends BaseService {
     updateTaskDto: UpdateTaskDto,
   ) {
     return await this.sequelize.transaction(async () => {
+      const { userId }= currentUser;
       const checkTask = await this.taskRepository.findOneBy(
         {
           uuid,
@@ -95,7 +102,8 @@ export class TaskService extends BaseService {
       await this.validateTask(currentUser, updateTaskDto);
       Object.assign(checkTask, updateTaskDto);
 
-      return await this.taskRepository.save(checkTask);
+      return await this.taskRepository.save({...checkTask,updatedById: userId});
+
     });
   }
 

@@ -25,6 +25,11 @@ export class CustomFieldEntity extends BaseEntity {
     })
     modelName: string;
 
+    @Column({
+        defaultValue: true,
+    })
+    isSearchable: boolean;
+
     @HasMany(() => CustomFieldValueEntity, {
         foreignKey: 'customFieldId',
         as: 'customFieldValues',

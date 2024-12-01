@@ -13,6 +13,8 @@ import { ProjectEntity } from './project.entity';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { ServiceEntity } from '../../setting/service/entities/service.entity';
 import { TaskEntity } from './task.entity';
+import { UserEntity } from "../../user/entities/user.entity";
+
 
 @Table({
   tableName: 'jobs',
@@ -128,4 +130,33 @@ export class JobEntity extends BaseEntity {
     type: DataType.TEXT,
   })
   jobInstructions?: string;
+
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  createdById: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'createdById',
+    as: 'createdBy',
+    onDelete: 'SET NULL',
+  })
+  createdBy: UserEntity;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  updatedById?: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'updatedById',
+    as: 'updatedBy',
+    onDelete: 'SET NULL',
+  })
+  updatedBy?: UserEntity;
 }

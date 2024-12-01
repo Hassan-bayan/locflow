@@ -106,6 +106,24 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: true,
       },
+      createdById: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        references: {
+          model: 'users', // name of the UserEntity table
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
+      updatedById: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        references: {
+          model: 'users', // name of the UserEntity table
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,

@@ -1,6 +1,10 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
+    await queryInterface.sequelize.query(`TRUNCATE TABLE "roles";`);
+    await queryInterface.sequelize.query(
+      `TRUNCATE TABLE "roles" RESTART IDENTITY;`,
+    );
     // Check if there are any existing roles in the database
     const count = await queryInterface.sequelize.query(
       `SELECT COUNT(*) AS count FROM "roles"`,

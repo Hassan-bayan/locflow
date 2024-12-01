@@ -9,6 +9,7 @@ import { BaseEntity } from 'src/app/shared/classes/base-entity';
 import { JobEntity } from './job.entity';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
+import { UserEntity } from "../../user/entities/user.entity";
 
 @Table({
   tableName: 'tasks',
@@ -81,4 +82,32 @@ export class TaskEntity extends BaseEntity {
     allowNull: false,
   })
   workQuantity: number;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  createdById: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'createdById',
+    as: 'createdBy',
+    onDelete: 'SET NULL',
+  })
+  createdBy: UserEntity;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  updatedById?: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'updatedById',
+    as: 'updatedBy',
+    onDelete: 'SET NULL',
+  })
+  updatedBy?: UserEntity;
 }

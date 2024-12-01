@@ -2,6 +2,10 @@
 
 module.exports = {
   async up(queryInterface, Sequelize) {
+    await queryInterface.sequelize.query(`TRUNCATE TABLE "tenants";`);
+    await queryInterface.sequelize.query(
+      `TRUNCATE TABLE "tenants" RESTART IDENTITY;`,
+    );
     const countResult = await queryInterface.sequelize.query(
       `SELECT COUNT(*) AS count FROM "tenants"`,
     );

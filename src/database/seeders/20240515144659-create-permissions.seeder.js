@@ -3,6 +3,10 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
+    await queryInterface.sequelize.query(`TRUNCATE TABLE "permissions";`);
+    await queryInterface.sequelize.query(
+      `TRUNCATE TABLE "permissions" RESTART IDENTITY;`,
+    );
     const count = await queryInterface.sequelize.query(
       `SELECT COUNT(*) AS count FROM "permissions"`,
     );

@@ -84,7 +84,7 @@ export class JobService extends BaseService {
 
   async createJob(currentUser: CurrentUserDto, createJobDto: CreateJobDto) {
     return await this.sequelize.transaction(async () => {
-      const { tenantId } = currentUser;
+      const { tenantId,userId } = currentUser;
       //   validate job
       await this.validateJob(currentUser, createJobDto);
       const checkProject = await this.projectService.findOneById(
@@ -120,6 +120,7 @@ export class JobService extends BaseService {
           ...createJobDto,
           targetLanguageId: opt,
           tenantId,
+          createdById: userId,
         });
       });
       return await this.jobRepository.bulkCreate(jobs);
@@ -159,7 +160,7 @@ export class JobService extends BaseService {
     updateJobDto: UpdateJobDto,
   ) {
     return await this.sequelize.transaction(async () => {
-      const { tenantId } = currentUser;
+      const { tenantId , userId} = currentUser;
       const checkJob = await this.jobRepository.findOneBy(
         {
           tenantId,
@@ -174,7 +175,7 @@ export class JobService extends BaseService {
       await this.validateJob(currentUser, updateJobDto);
 
       Object.assign(checkJob, updateJobDto);
-      return await this.jobRepository.save(checkJob);
+      return await this.jobRepository.save({...checkJob,updatedById: userId});
     });
   }
 
