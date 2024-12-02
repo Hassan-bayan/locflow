@@ -30,12 +30,12 @@ export class CustomFieldsController {
   @ApiQuery({
     name: 'modelName',
     required: false,
-    description: 'Filter custom fields by model name (e.g., Project, Client, ClientOffice)',
-    enum: ['Project', 'Client', 'ClientOffice'],
+    description: 'Filter custom fields by model name (e.g., Project, Client, ClientOffice , Vendor)',
+    enum: ['Project', 'Client', 'ClientOffice', 'Vendor'],
   })
   async findCustomFieldsForModel(@Query('modelName') modelName?: string) {
-    if (modelName && !['Project', 'Client', 'ClientOffice'].includes(modelName)) {
-      throw new Error('modelName must be one of the following: Project, Client, or ClientOffice');
+    if (modelName && !['Project', 'Client', 'ClientOffice', 'Vendor'].includes(modelName)) {
+      throw new Error('modelName must be one of the following: Project, Client, ClientOffice, or Vendor');
     }
     return await this.customFieldsService.findCustomFieldsForModel(modelName);
   }

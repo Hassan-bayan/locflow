@@ -1,4 +1,4 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { forwardRef, Module, OnModuleInit } from '@nestjs/common';
 import { VendorService } from './vendor.service';
 import { VendorController } from './vendor.controller';
 import { SequelizeModule } from '@nestjs/sequelize';
@@ -21,6 +21,9 @@ import { VendorToolController } from './controllers/vendor-tool.controller';
 import { VendorToolRepository } from './repositories/vendor-tool.repository';
 import { VendorToolService } from './services/vendor-tool.service';
 import { VendorToolEntity } from './entities/vendor-tool.entity';
+import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
+import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
+import { CustomFieldsRepository } from '../setting/custom-fields/repositories/custom-fields.repository';
 
 @Module({
   imports: [
@@ -31,6 +34,7 @@ import { VendorToolEntity } from './entities/vendor-tool.entity';
       FieldEntity,
       VendorToolEntity,
     ]),
+    CustomFieldsModule,
     UserModule,
     forwardRef(() => ContactModule),
     LookupModule,
@@ -51,7 +55,12 @@ import { VendorToolEntity } from './entities/vendor-tool.entity';
     FieldService,
     VendorToolRepository,
     VendorToolService,
+    CustomFieldsService,
   ],
   exports: [VendorService, VendorRepository],
 })
-export class VendorModule {}
+export class VendorModule implements OnModuleInit{
+  onModuleInit() {
+    VendorEntity.associate();
+  }
+}

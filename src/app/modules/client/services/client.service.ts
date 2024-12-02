@@ -18,8 +18,8 @@ import { ContactTypeEnum } from '../../setting/contact/enums/contact-type.enum';
 import { BaseService } from 'src/app/shared/classes/base-service';
 import { ClientOfficeRepository } from '../repositories/client-office.repository';
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
-import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
-import { CustomFieldsService } from '../../custom-fields/custom-fields.service';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
+import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
 
 @Injectable()
 export class ClientService extends BaseService {

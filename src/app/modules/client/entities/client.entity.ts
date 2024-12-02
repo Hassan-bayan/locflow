@@ -14,7 +14,7 @@ import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { SourceEnum } from '../enums/source.enum';
 import { ClientOfficeEntity } from './client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
-import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 
 @Table({
   tableName: 'clients',

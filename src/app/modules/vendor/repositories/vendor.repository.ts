@@ -3,6 +3,8 @@ import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { VendorEntity } from '../entities/vendor.entity';
 import { Attributes, WhereOptions } from 'sequelize';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
+import { CustomFieldEntity } from 'src/app/shared/entities/customFields.entity';
 
 @Injectable()
 export class VendorRepository extends BaseRepository<VendorEntity> {
@@ -37,6 +39,23 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
     const vendor = await this.vendorModel.findOne({
       where: filters,
       include: [
+        {
+          model: CustomFieldValueEntity,
+          as: 'customFieldValues',
+          required: false,
+          include: [
+              {
+                  model: CustomFieldEntity,
+                  as: 'customField',
+                  where: {
+                      modelName: 'Vendor',
+                  },
+                  required: false,
+                  attributes: ['name', 'dataType'],
+              },
+          ],
+          attributes: ['attrValue'],
+      },
         {
           association: 'priceList',
           attributes: ['id', 'name', 'uuid'],

@@ -31,8 +31,8 @@ export class CreateCustomFieldDto {
     })
     @IsNotEmpty()
     @IsString()
-    @IsIn(['Project', 'Client', 'ClientOffice'], {
-        message: 'modelName must be one of the following: Project, Client, or ClientOffice',
+    @IsIn(['Project', 'Client', 'ClientOffice', 'Vendor'], {
+        message: 'modelName must be one of the following: Project, Client, ClientOffice or Vendor',
     })
     modelName: string;
 

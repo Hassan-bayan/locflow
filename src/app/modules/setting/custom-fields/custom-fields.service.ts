@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { CreateCustomFieldDto } from './dto/create-custom-field.dto';
 import { UpdateCustomFieldDto } from './dto/update-custom-field.dto';
-import { BaseService } from '../../../app/shared/classes/base-service';
+import { BaseService } from '../../../shared/classes/base-service';
 import { CustomFieldsRepository } from './repositories/custom-fields.repository';
-import { CustomFieldEntity } from '../../../app/shared/entities/customFields.entity';
+import { CustomFieldEntity } from '../../../shared/entities/customFields.entity';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()

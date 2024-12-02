@@ -13,7 +13,7 @@ import { SourceEnum } from '../enums/source.enum';
 import { Type } from 'class-transformer';
 import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
 import { CreateNestedClientOfficeDto } from './create-nested-client-office.dto';
-import { CustomFieldValueDto } from '../../custom-fields/dto/custom-field.dto';
+import { CustomFieldValueDto } from '../../setting/custom-fields/dto/custom-field.dto';
 
 export class CreateClientDto {
   @ApiProperty({

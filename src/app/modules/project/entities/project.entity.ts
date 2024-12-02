@@ -17,7 +17,7 @@ import { JobEntity } from './job.entity';
 import { FolderEntity } from '../../file-manager/entities/folder.entity';
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
-import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 
 @Table({
   tableName: 'projects',

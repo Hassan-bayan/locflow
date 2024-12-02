@@ -7,6 +7,7 @@ import { LanguageModule } from './language/language.module';
 import { ContactModule } from './contact/contact.module';
 import { LookupModule } from './lookup/lookup.module';
 import { ServiceModule } from './service/service.module';
+import { CustomFieldsModule } from './custom-fields/custom-fields.module';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { ServiceModule } from './service/service.module';
     ContactModule,
     LookupModule,
     ServiceModule,
+    CustomFieldsModule
   ],
   providers: [],
   controllers: [],

@@ -15,8 +15,8 @@ import { ClientOfficeController } from './controllers/client-office.controller';
 import { AddOnesEntity } from '../../../app/shared/entities/addOnes.entity';
 import { AddOnesService } from '../../../app/shared/utils/addOnesService';
 import { AttrValuesEntity } from '../../../app/shared/entities/attributeValues.entity';
-import { CustomFieldsService } from '../custom-fields/custom-fields.service';
-import { CustomFieldsModule } from '../custom-fields/custom-fields.module';
+import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
+import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
 
 @Module({
   imports: [

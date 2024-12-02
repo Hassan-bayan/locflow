@@ -18,8 +18,8 @@ import { JobRepository } from '../repositories/job.repository';
 import { TaskRepository } from '../repositories/task.repository';
 import { EntityName } from '../../../../app/shared/enums/entity-name.enum';
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
-import { CustomFieldsService } from '../../custom-fields/custom-fields.service';
-import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
+import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 
 @Injectable()
 export class ProjectService extends BaseService {

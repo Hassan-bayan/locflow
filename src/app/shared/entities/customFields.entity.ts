@@ -1,6 +1,6 @@
 import { Column, HasMany, Table } from "sequelize-typescript";
 import { BaseEntity } from "../classes/base-entity";
-import { CustomFieldValueEntity } from "../../../app/modules/custom-fields/entities/custom-field-value.entity";
+import { CustomFieldValueEntity } from "../../modules/setting/custom-fields/entities/custom-field-value.entity";
 
 
 @Table({

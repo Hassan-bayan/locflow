@@ -4,7 +4,7 @@ import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { Attributes, Sequelize, WhereOptions } from 'sequelize';
 import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
-import { CustomFieldValueEntity } from '../../custom-fields/entities/custom-field-value.entity';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 
 @Injectable()
 export class ClientRepository extends BaseRepository<ClientEntity> {

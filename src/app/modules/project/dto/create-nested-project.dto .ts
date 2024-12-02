@@ -14,7 +14,7 @@ import { CreateJobDto } from './create-job.dto';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatNestedJobDto } from './create-nested-jobs.dto ';
 import { AddOnesDto } from '../../../../app/shared/dtos/add-ones.dto';
-import { CustomFieldValueDto } from '../../custom-fields/dto/custom-field.dto';
+import { CustomFieldValueDto } from '../../setting/custom-fields/dto/custom-field.dto';
 
 export class CreateNestedProjectDto {
 

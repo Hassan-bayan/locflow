@@ -17,6 +17,7 @@ import { FieldEntity } from './field.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-type.enum';
 import { VendorToolEntity } from './vendor-tool.entity';
+import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 
 @Table({
   tableName: 'vendors',
@@ -136,4 +137,19 @@ export class VendorEntity extends BaseEntity {
   })
   updatedBy?: UserEntity;
 
+  
+  static associate() {
+    
+
+    VendorEntity.hasMany(CustomFieldValueEntity, {
+      foreignKey: 'entityId',
+      as: 'customFieldValues',
+    });
+
+    CustomFieldValueEntity.belongsTo(VendorEntity, {
+      foreignKey: 'entityId',
+      targetKey: 'id',
+      as: 'vendor',
+    });
+  }
 }

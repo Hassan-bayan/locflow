@@ -11,6 +11,8 @@ import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { ContactTypeEnum } from '../setting/contact/enums/contact-type.enum';
 import { ContactRepository } from '../setting/contact/contact.repository';
 import { BaseService } from 'src/app/shared/classes/base-service';
+import { CustomFieldValueEntity } from '../setting/custom-fields/entities/custom-field-value.entity';
+import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
 
 @Injectable()
 export class VendorService extends BaseService {
@@ -19,6 +21,7 @@ export class VendorService extends BaseService {
     private readonly contactRepository: ContactRepository,
     private readonly userRepository: UserRepository,
     private readonly sequelize: Sequelize,
+    private readonly customFieldsService: CustomFieldsService,
   ) {
     super(vendorRepository);
   }
@@ -39,6 +42,15 @@ export class VendorService extends BaseService {
         userId: id,
         createdById: userId,
       });
+
+      if (createVendorDto.customFieldValues?.length) {
+        await this.customFieldsService.createCustomField({
+          customFieldValues: createVendorDto.customFieldValues,
+          entityId: vendor.id,
+          model: CustomFieldValueEntity,
+        });
+      }
+  
       return vendor;
     });
   }

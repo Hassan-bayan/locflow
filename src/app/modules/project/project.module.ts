@@ -22,7 +22,7 @@ import { TaskService } from './services/task.service';
 import { FileManagerModule } from '../file-manager/file-manager.module';
 import { AddOnesService } from '../../../app/shared/utils/addOnesService';
 import { AddOnesEntity } from '../../../app/shared/entities/addOnes.entity';
-import { CustomFieldsModule } from '../custom-fields/custom-fields.module';
+import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
 
 @Module({
   imports: [

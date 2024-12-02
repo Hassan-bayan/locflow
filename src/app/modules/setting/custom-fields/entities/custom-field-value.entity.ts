@@ -1,6 +1,6 @@
 import { BelongsTo, Column, DataType, ForeignKey, Table } from "sequelize-typescript";
-import { BaseEntity } from "src/app/shared/classes/base-entity";
-import { CustomFieldEntity } from "../../../../app/shared/entities/customFields.entity";
+import { BaseEntity } from "../../../../shared/classes/base-entity";
+import { CustomFieldEntity } from "../../../../shared/entities/customFields.entity";
 
 
 @Table({
