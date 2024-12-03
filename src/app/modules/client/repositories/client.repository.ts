@@ -48,7 +48,7 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
                         attributes: ['name', 'dataType'],
                     },
                 ],
-                attributes: ['attrValue'],
+                attributes: ['id','attrValue'],
             },
         ],
     });

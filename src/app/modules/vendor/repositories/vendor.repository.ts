@@ -54,8 +54,8 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
                   attributes: ['name', 'dataType'],
               },
           ],
-          attributes: ['attrValue'],
-      },
+          attributes: ['id','attrValue'],
+        },
         {
           association: 'priceList',
           attributes: ['id', 'name', 'uuid'],
