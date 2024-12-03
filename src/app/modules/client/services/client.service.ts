@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -20,6 +21,8 @@ import { ClientOfficeRepository } from '../repositories/client-office.repository
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
+import { CustomFieldsValueRepository } from '../../setting/custom-fields/repositories/custom-fields-values.repository';
+import { CustomFieldEntity } from 'src/app/shared/entities/customFields.entity';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -32,6 +35,7 @@ export class ClientService extends BaseService {
     private readonly clientOfficeRepository: ClientOfficeRepository,
     private readonly addOnesService: AddOnesService,
     private readonly customFieldsService: CustomFieldsService,
+    private readonly customFieldValueRepository: CustomFieldsValueRepository
   ) {
     super(clientRepository);
   }
@@ -167,16 +171,17 @@ export class ClientService extends BaseService {
     uuid: string,
     updateClientDto: UpdateClientDto,
   ) {
-    const { tenantId,userId } = currentUser;
+    const { tenantId, userId } = currentUser;
+  
     const client = await this.clientRepository.findOneBy(
       { uuid, tenantId },
       { tracking: true },
     );
-
+  
     if (!client) {
       throw new NotFoundException('Client not found');
     }
-
+  
     if (updateClientDto.countryId) {
       await this.lookupService.findLookupBy(
         currentUser,
@@ -184,10 +189,45 @@ export class ClientService extends BaseService {
         LookupTypeEnum.COUNTRY,
       );
     }
+  
+    Object.assign(client, updateClientDto, {updatedById: userId});
+  
+    if (updateClientDto.customFieldValues && updateClientDto.customFieldValues.length > 0) {
+      const customFieldUpdatePromises = updateClientDto.customFieldValues.map(
+        async (customField) => {
+          const customFieldValue = await CustomFieldValueEntity.findOne({
+            where: { id: customField.id },
+            include: [
+              {
+                model: CustomFieldEntity,
+                as: 'customField',
+                required: true,
+              },
+            ],
+          });
+  
+          if (!customFieldValue) {
+            throw new NotFoundException(`Custom field value not found for ID ${customField.id}`);
+          }
 
-    Object.assign(client, updateClientDto);
-    return await this.clientRepository.save({...client,updatedById: userId});
+          if (customFieldValue.customField.modelName !== 'Client') {
+            throw new ForbiddenException(
+              `Custom field is not associated with 'Client' model`,
+            );
+          }
+  
+          customFieldValue.attrValue = customField.attrValue;
+          return this.customFieldValueRepository.save(customFieldValue);
+        },
+      );
+  
+      await Promise.all(customFieldUpdatePromises);
+    }
+  
+    return await this.clientRepository.save(client);
   }
+  
+  
 
   async updateClientSetting(
     currentUser: CurrentUserDto,

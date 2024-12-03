@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateVendorDto } from './dtos/create-vendor.dto';
 import { UpdateVendorDto } from './dtos/update-vendor.dto';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
@@ -13,6 +13,8 @@ import { ContactRepository } from '../setting/contact/contact.repository';
 import { BaseService } from 'src/app/shared/classes/base-service';
 import { CustomFieldValueEntity } from '../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
+import { CustomFieldsValueRepository } from '../setting/custom-fields/repositories/custom-fields-values.repository';
+import { CustomFieldEntity } from 'src/app/shared/entities/customFields.entity';
 
 @Injectable()
 export class VendorService extends BaseService {
@@ -22,6 +24,7 @@ export class VendorService extends BaseService {
     private readonly userRepository: UserRepository,
     private readonly sequelize: Sequelize,
     private readonly customFieldsService: CustomFieldsService,
+    private readonly customFieldValueRepository: CustomFieldsValueRepository
   ) {
     super(vendorRepository);
   }
@@ -140,7 +143,40 @@ export class VendorService extends BaseService {
         { tracking: true },
       );
       Object.assign(user, updateVendorDto);
-      await user.save({ transaction }); 
+      await user.save({ transaction });
+
+      if (updateVendorDto.customFieldValues && updateVendorDto.customFieldValues.length > 0) {
+        const customFieldUpdatePromises = updateVendorDto.customFieldValues.map(
+          async (customField) => {
+            const customFieldValue = await CustomFieldValueEntity.findOne({
+              where: { id: customField.id },
+              include: [
+                {
+                  model: CustomFieldEntity,
+                  as: 'customField',
+                  required: true,
+                },
+              ],
+            });
+      
+            if (!customFieldValue) {
+              throw new NotFoundException(`Custom field value not found for ID ${customField.id}`);
+            }
+      
+            if (customFieldValue.customField.modelName !== 'Vendor') {
+              throw new ForbiddenException(
+                `Custom field is not associated with 'Vendor' model`,
+              );
+            }
+      
+            customFieldValue.attrValue = customField.attrValue;
+            return this.customFieldValueRepository.save(customFieldValue);
+          },
+        );
+      
+        await Promise.all(customFieldUpdatePromises);
+      }
+      
 
       Object.assign(vendor, updateVendorDto, { updatedById: userId });
       await vendor.save({ transaction });
