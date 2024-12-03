@@ -36,7 +36,7 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
             {
                 model: CustomFieldValueEntity,
                 as: 'customFieldValues',
-                required: false,
+                required: true,
                 include: [
                     {
                         model: CustomFieldEntity,
@@ -44,7 +44,7 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
                         where: {
                             modelName: 'Client',
                         },
-                        required: false,
+                        required: true,
                         attributes: ['name', 'dataType'],
                     },
                 ],

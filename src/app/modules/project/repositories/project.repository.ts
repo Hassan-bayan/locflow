@@ -63,15 +63,15 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
         {
           model: CustomFieldValueEntity,
           as: 'customFieldValues',
-          required: false,
+          required: true,
           include: [
               {
                   model: CustomFieldEntity,
                   as: 'customField',
                   where: {
-                      modelName: 'Client',
+                      modelName: 'Project',
                   },
-                  required: false,
+                  required: true,
                   attributes: ['name', 'dataType'],
               },
           ],
