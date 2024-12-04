@@ -42,7 +42,7 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
         {
           model: CustomFieldValueEntity,
           as: 'customFieldValues',
-          required: true,
+          required: false,
           include: [
               {
                   model: CustomFieldEntity,

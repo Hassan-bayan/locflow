@@ -63,7 +63,7 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
         {
           model: CustomFieldValueEntity,
           as: 'customFieldValues',
-          required: true,
+          required: false,
           include: [
               {
                   model: CustomFieldEntity,
