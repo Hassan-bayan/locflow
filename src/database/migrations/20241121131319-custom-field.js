@@ -37,14 +37,21 @@ module.exports = {
         type: Sequelize.BOOLEAN,
       },
 
+      dropDown: {
+        type: Sequelize.ARRAY(Sequelize.STRING),
+        allowNull: true,
+      },
+
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
       },
+
       updatedAt: {
         allowNull: false,
         type: Sequelize.DATE,
       },
+
       deletedAt: {
         allowNull: true,
         type: Sequelize.DATE,

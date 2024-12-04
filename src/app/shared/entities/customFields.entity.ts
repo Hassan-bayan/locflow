@@ -1,4 +1,4 @@
-import { Column, HasMany, Table } from "sequelize-typescript";
+import { Column, DataType, HasMany, Table } from "sequelize-typescript";
 import { BaseEntity } from "../classes/base-entity";
 import { CustomFieldValueEntity } from "../../modules/setting/custom-fields/entities/custom-field-value.entity";
 
@@ -29,6 +29,12 @@ export class CustomFieldEntity extends BaseEntity {
         defaultValue: true,
     })
     isSearchable: boolean;
+
+    @Column({
+        type: DataType.ARRAY(DataType.STRING),
+        allowNull: true,
+    })
+    dropDown: string[];
 
     @HasMany(() => CustomFieldValueEntity, {
         foreignKey: 'customFieldId',

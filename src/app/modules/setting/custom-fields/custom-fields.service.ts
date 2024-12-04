@@ -12,20 +12,27 @@ export class CustomFieldsService extends BaseService{
   constructor(private readonly customFieldsRepository: CustomFieldsRepository) {
     super(customFieldsRepository);
   }
-  async create( createCustomFieldDto: CreateCustomFieldDto) {
-
+  async create(createCustomFieldDto: CreateCustomFieldDto) {
     const checkIfExsists = await this.customFieldsRepository.findOneBy({
-      name: createCustomFieldDto.name,
-      modelName: createCustomFieldDto.modelName
+        name: createCustomFieldDto.name,
+        modelName: createCustomFieldDto.modelName,
     });
 
     if (checkIfExsists) {
-      throw new BadRequestException('Field already exsist for this entity');
+        throw new BadRequestException('Field already exists for this entity');
     }
 
-    return await this.customFieldsRepository.create(createCustomFieldDto)
+    const customFieldData = {
+        ...createCustomFieldDto,
+        dropDown: createCustomFieldDto.dropDown 
+            ? createCustomFieldDto.dropDown.map(value => value.toString())
+            : null,
+    };
 
-  };
+    return await this.customFieldsRepository.create(customFieldData);
+}
+
+
 
   async findAllCustomField(paginationDto: PaginationDto) {
     return await this.customFieldsRepository.findAllBy(paginationDto)

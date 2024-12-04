@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsIn, IsOptional, IsBoolean } from 'class-validator';
+import { IsNotEmpty, IsString, IsIn, IsOptional, IsBoolean, IsArray, ArrayUnique } from 'class-validator';
 
 export class CreateCustomFieldDto {
 
@@ -17,10 +17,13 @@ export class CreateCustomFieldDto {
         type: String,
         required: true,
         description: 'Data type',
-        example: 'string',
+        example: 'String',
     })
     @IsNotEmpty()
     @IsString()
+    @IsIn(['Number', 'String', 'Date', 'Boolean', 'DropDown'], {
+        message: 'dataType must be one of the following: Number, String, Date, Boolean, or Dropdown',
+    })
     dataType: string;
 
     @ApiProperty({
@@ -44,4 +47,15 @@ export class CreateCustomFieldDto {
     @IsOptional()
     @IsBoolean()
     isSearchable?: boolean;
+
+    @ApiProperty({
+        type: [String],
+        required: false,
+        description: 'Dropdown options as an array of strings or numbers',
+        example: ['Option 1', 'Option 2'],
+    })
+    @IsOptional()
+    @IsArray()
+    @ArrayUnique()
+    dropDown?: (string | number)[];
 }
