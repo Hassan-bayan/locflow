@@ -21,8 +21,8 @@ export class CreateCustomFieldDto {
     })
     @IsNotEmpty()
     @IsString()
-    @IsIn(['Number', 'String', 'Date', 'Boolean', 'DropDown'], {
-        message: 'dataType must be one of the following: Number, String, Date, Boolean, or Dropdown',
+    @IsIn(['Number', 'Text', 'TextArea', 'Date', 'Boolean', 'DropDown'], {
+        message: 'dataType must be one of the following: Number, Text, TextArea, Date, Boolean, or DropDown',
     })
     dataType: string;
 
