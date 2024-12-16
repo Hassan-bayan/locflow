@@ -1,11 +1,15 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
+  ValidateNested,
 } from 'class-validator';
+import { CreateWWC } from './create-wwc.dto';
 
 export class CreateClientOfficeDto {
   @ApiProperty({
@@ -77,4 +81,22 @@ export class CreateClientOfficeDto {
   @IsOptional()
   @IsBoolean()
   default?: boolean;
+
+  @ApiProperty({
+    type: Array,
+    required: false,
+    description: 'WWC',
+    example: [
+      {
+        name: 'Word - New',
+        weight: '100%',
+      },
+    ],
+  })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateWWC)
+  wwc?: CreateWWC[];
+
 }

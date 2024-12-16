@@ -7,7 +7,7 @@ import {
   HasMany,
   Table,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
@@ -16,6 +16,7 @@ import { ContactTypeEnum } from '../../setting/contact/enums/contact-type.enum';
 import { ClientEntity } from './client.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-type.enum';
+import { WWCEntity } from './wwc-entity';
 
 @Table({
   tableName: 'client_offices',
@@ -156,4 +157,9 @@ export class ClientOfficeEntity extends BaseEntity {
     onDelete: 'SET NULL',
   })
   updatedBy?: UserEntity;
+
+  @HasMany(() => WWCEntity, {
+    foreignKey: 'clientOfficeId',
+  })
+  wwc: WWCEntity[];
 }

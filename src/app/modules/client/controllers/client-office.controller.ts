@@ -29,12 +29,12 @@ export class ClientOfficeController {
     return await this.clientOfficeService.create(user, createClientOfficeDto);
   }
 
-  @Get('')
+  @Get()
   async findAllClientOffices(
     @GetUser('tenantId') user: CurrentUserDto,
     @Query() paginationDto: PaginationDto,
   ) {
-    return await this.clientOfficeService.findAll(user, paginationDto);
+    return await this.clientOfficeService.findAllClientOffices(user, paginationDto);
   }
 
   @Get('/client/:clientId')
