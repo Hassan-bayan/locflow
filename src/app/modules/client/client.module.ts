@@ -17,6 +17,8 @@ import { AddOnesService } from '../../../app/shared/utils/addOnesService';
 import { AttrValuesEntity } from '../../../app/shared/entities/attributeValues.entity';
 import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
 import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
+import { WWCRepository } from './repositories/wwc.repository';
+import { WWCEntity } from './entities/wwc-entity';
 
 @Module({
   imports: [
@@ -25,6 +27,7 @@ import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.modul
       ClientOfficeEntity,
       AddOnesEntity,
       AttrValuesEntity,
+      WWCEntity
     ]),
     LookupModule,
     UserModule,
@@ -40,6 +43,7 @@ import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.modul
     ClientOfficeService,
     AddOnesService,
     CustomFieldsService,
+    WWCRepository
   ],
   exports: [
     ClientService,

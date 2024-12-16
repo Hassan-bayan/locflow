@@ -7,22 +7,24 @@ import {
 import { CreateClientDto } from '../dto/create-client.dto';
 import { UpdateClientDto } from '../dto/update-client.dto';
 import { ClientRepository } from '../repositories/client.repository';
-import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
 import { UpdateClientSettingDto } from '../dto/update-client-setting.dto';
 import { UserService } from '../../user/services/user.service';
 import { CurrencyService } from '../../setting/currency/currency.service';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { LookupService } from '../../setting/lookup/lookup.service';
 import { LookupTypeEnum } from '../../setting/lookup/enums/lookup.enum';
 import { ContactRepository } from '../../setting/contact/contact.repository';
 import { ContactTypeEnum } from '../../setting/contact/enums/contact-type.enum';
-import { BaseService } from 'src/app/shared/classes/base-service';
+import { BaseService } from '../../../../app/shared/classes/base-service';
 import { ClientOfficeRepository } from '../repositories/client-office.repository';
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
 import { CustomFieldsValueRepository } from '../../setting/custom-fields/repositories/custom-fields-values.repository';
-import { CustomFieldEntity } from 'src/app/shared/entities/customFields.entity';
+import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
+import { WWCRepository } from '../repositories/wwc.repository';
+import { WWCEntity } from '../entities/wwc-entity';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -33,6 +35,7 @@ export class ClientService extends BaseService {
     private readonly userService: UserService,
     private readonly currencyService: CurrencyService,
     private readonly clientOfficeRepository: ClientOfficeRepository,
+    private readonly wwcRepository: WWCRepository,
     private readonly addOnesService: AddOnesService,
     private readonly customFieldsService: CustomFieldsService,
     private readonly customFieldValueRepository: CustomFieldsValueRepository
@@ -41,14 +44,14 @@ export class ClientService extends BaseService {
   }
 
   async create(user: CurrentUserDto, createClientDto: CreateClientDto) {
-    const { tenantId ,userId} = user;
+    const { tenantId, userId } = user;
   
-    const checkIfExsits = await this.clientRepository.findOneBy({
+    const checkIfExists = await this.clientRepository.findOneBy({
       tenantId,
       name: createClientDto.name,
     });
   
-    if (checkIfExsits) {
+    if (checkIfExists) {
       throw new BadRequestException(`Name already exists.`);
     }
   
@@ -69,29 +72,57 @@ export class ClientService extends BaseService {
       ...createClientDto,
       tenantId,
       currencyId: currency.id,
-      createdById: userId
+      createdById: userId,
     });
   
+    let clientOfficeIds: number[] = [];
+  
     if (createClientDto.clientOffices?.length) {
-      await Promise.all(
-        createClientDto.clientOffices.map(office =>
-          this.clientOfficeRepository.create({
+      const savedOffices = await Promise.all(
+        createClientDto.clientOffices.map((office) => {
+          const mappedWWC = office.wwc?.map((wwc) => ({
+            ...wwc,
+            clientOfficeId: undefined,
+          })) as WWCEntity[];
+  
+          return this.clientOfficeRepository.create({
             ...office,
-            tenantId: tenantId,
+            tenantId,
             clientId: client.id,
-          })
-        )
+            wwc: mappedWWC,
+          });
+        }),
       );
+      clientOfficeIds = savedOffices.map((office) => office.id);
     } else {
-      await this.clientOfficeRepository.create({
+      const mainOffice = await this.clientOfficeRepository.create({
         name: 'Main Office',
         countryId: createClientDto?.countryId,
-        tenantId: tenantId,
+        tenantId,
         clientId: client.id,
         default: true,
       });
+      clientOfficeIds = [mainOffice.id];
     }
-    
+  
+    if (createClientDto.clientOffices) {
+      await Promise.all(
+        createClientDto.clientOffices.map((office, index) => {
+          if (office.wwc?.length) {
+            const clientOfficeId = clientOfficeIds[index];
+            return Promise.all(
+              office.wwc.map((wwc) =>
+                this.wwcRepository.create({
+                  ...wwc,
+                  clientOfficeId,
+                }),
+              ),
+            );
+          }
+        }),
+      );
+    }
+  
     if (createClientDto.customFieldValues?.length) {
       await this.customFieldsService.createCustomField({
         customFieldValues: createClientDto.customFieldValues,
@@ -99,9 +130,10 @@ export class ClientService extends BaseService {
         model: CustomFieldValueEntity,
       });
     }
-
+  
     return client;
   }
+  
   
 
   async findOneDetails(currentUser: CurrentUserDto, uuid: string) {

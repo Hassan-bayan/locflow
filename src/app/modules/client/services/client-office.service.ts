@@ -3,16 +3,18 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { BaseService } from 'src/app/shared/classes/base-service';
+import { BaseService } from '../../../../app/shared/classes/base-service';
 import { ClientOfficeRepository } from '../repositories/client-office.repository';
 import { UpdateClientOfficeDto } from '../dto/update-client-office.dto';
 import { UserService } from '../../user/services/user.service';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { LookupService } from '../../setting/lookup/lookup.service';
 import { LookupTypeEnum } from '../../setting/lookup/enums/lookup.enum';
 import { CurrencyService } from '../../setting/currency/currency.service';
 import { CreateClientOfficeDto } from '../dto/create-client-office.dto';
 import { ClientService } from './client.service';
+import { WWCEntity } from '../entities/wwc-entity';
+import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
 
 @Injectable()
 export class ClientOfficeService extends BaseService {
@@ -64,26 +66,47 @@ export class ClientOfficeService extends BaseService {
     currentUser: CurrentUserDto,
     createClientOfficeDto: CreateClientOfficeDto,
   ) {
-    const { tenantId,userId } = currentUser;
+    const { tenantId, userId } = currentUser;
+  
     const checkClient = await this.clientOfficeRepository.findOneBy({
       tenantId,
       clientId: createClientOfficeDto.clientId,
       name: createClientOfficeDto.name,
     });
-
+  
     if (checkClient) {
       throw new BadRequestException('Name already exists');
     }
-
+  
     await this.validate(currentUser, createClientOfficeDto);
-
+  
+    const mappedWWC = createClientOfficeDto.wwc?.map((wwc) => {
+      return {
+        ...wwc,
+        clientOfficeId: undefined,
+      } as WWCEntity;
+    });
+  
     return await this.clientOfficeRepository.create({
       tenantId,
       ...createClientOfficeDto,
-      createdById: userId
+      createdById: userId,
+      wwc: mappedWWC,
     });
   }
 
+  async findAllClientOffices(user: CurrentUserDto, paginationDto: PaginationDto) {
+    const { tenantId } = user;
+    paginationDto.filters.push({ field: 'tenantId', value: tenantId });
+
+    return await this.clientOfficeRepository.findAllBy(paginationDto, {
+      relations: [{
+        association: 'wwc',
+        attributes: ['id', 'name', 'weight']
+      }]
+    })
+  }
+  
   async update(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -141,6 +164,7 @@ export class ClientOfficeService extends BaseService {
             association: 'accountManager',
             attributes: ['firstName', 'lastName'],
           },
+          { association: 'wwc', attributes: ['id','name','weight']},
         ],
       },
     );
