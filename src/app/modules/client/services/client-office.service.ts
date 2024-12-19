@@ -67,26 +67,26 @@ export class ClientOfficeService extends BaseService {
     createClientOfficeDto: CreateClientOfficeDto,
   ) {
     const { tenantId, userId } = currentUser;
-  
+
     const checkClient = await this.clientOfficeRepository.findOneBy({
       tenantId,
       clientId: createClientOfficeDto.clientId,
       name: createClientOfficeDto.name,
     });
-  
+
     if (checkClient) {
       throw new BadRequestException('Name already exists');
     }
-  
+
     await this.validate(currentUser, createClientOfficeDto);
-  
+
     const mappedWWC = createClientOfficeDto.wwc?.map((wwc) => {
       return {
         ...wwc,
         clientOfficeId: undefined,
       } as WWCEntity;
     });
-  
+
     return await this.clientOfficeRepository.create({
       tenantId,
       ...createClientOfficeDto,
@@ -103,16 +103,40 @@ export class ClientOfficeService extends BaseService {
       relations: [{
         association: 'wwc',
         attributes: ['id', 'name', 'weight']
-      }]
+      },
+      {
+        association: 'priceList',
+        attributes: ['id', 'name'],
+        include: [
+          {
+            association: 'priceRate',
+            attributes: ['id', 'unitPrice'],
+            include: [
+              {
+                association: 'workUnit',
+                attributes: ['id', 'name']
+              },
+              {
+                association: 'sourceLanguage',
+                attributes: ['id', 'name']
+              },
+              {
+                association: 'targetLanguage',
+                attributes: ['id', 'name']
+              }]
+          }
+        ]
+      },
+      ]
     })
   }
-  
+
   async update(
     currentUser: CurrentUserDto,
     uuid: string,
     updateClientOfficeDto: UpdateClientOfficeDto,
   ) {
-    const { tenantId,userId } = currentUser;
+    const { tenantId, userId } = currentUser;
 
     const checkClient = await this.clientOfficeRepository.findOneBy(
       {
@@ -129,7 +153,7 @@ export class ClientOfficeService extends BaseService {
 
     Object.assign(checkClient, updateClientOfficeDto);
 
-    return await this.clientOfficeRepository.save({...checkClient, updatedById: userId});
+    return await this.clientOfficeRepository.save({ ...checkClient, updatedById: userId });
   }
 
   async findAllClientOfficeByClientId(
@@ -164,7 +188,7 @@ export class ClientOfficeService extends BaseService {
             association: 'accountManager',
             attributes: ['firstName', 'lastName'],
           },
-          { association: 'wwc', attributes: ['id','name','weight']},
+          { association: 'wwc', attributes: ['id', 'name', 'weight'] },
         ],
       },
     );
