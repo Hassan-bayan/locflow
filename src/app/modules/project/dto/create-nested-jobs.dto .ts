@@ -8,14 +8,26 @@ import {
   IsOptional,
   Validate,
   ValidateNested,
+  IsEmpty,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfterStartDate';
 import { ApiProperty } from '@nestjs/swagger';
 import { CreatNestedTaskDto } from './create-nested-tasks.dto ';
 
-export class CreatNestedJobDto {
+export class TargetLanguageWorkQuantityDto {
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsNumber()
+  readonly targetLanguageId: number;
 
+  @ApiProperty()
+  @IsNotEmpty()
+  @IsNumber()
+  readonly workQuantity: number;
+}
+
+export class CreatNestedJobDto {
   @ApiProperty()
   @IsNotEmpty()
   @IsString()
@@ -39,11 +51,9 @@ export class CreatNestedJobDto {
   @IsNumber()
   readonly serviceId: number;
 
-  @IsNotEmpty()
-  @IsArray()
-  @ArrayMinSize(1)
-  @IsNumber({}, { each: true })
-  readonly targetLanguageIds: number[];
+  @ApiProperty()
+  @IsEmpty()
+  readonly workQuantity: number;
 
   @ApiProperty()
   @IsNotEmpty()
@@ -51,14 +61,18 @@ export class CreatNestedJobDto {
   readonly sourceLanguageId: number;
 
   @ApiProperty()
+  @ApiProperty({ type: [TargetLanguageWorkQuantityDto] })
   @IsNotEmpty()
-  @IsNumber()
-  readonly calculationUnitId: number;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => TargetLanguageWorkQuantityDto)
+  readonly targetLanguageWorkQuantities: TargetLanguageWorkQuantityDto[];
 
   @ApiProperty()
   @IsNotEmpty()
   @IsNumber()
-  readonly workQuantity: number;
+  readonly calculationUnitId: number;
 
   @ApiProperty()
   @IsOptional()
