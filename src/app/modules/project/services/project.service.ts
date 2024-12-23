@@ -50,14 +50,6 @@ export class ProjectService extends BaseService {
       );
     }
 
-    // check language
-    // if (createProjectDto.sourceLanguageId) {
-    //   await this.languageService.findOneById(
-    //     currentUser,
-    //     createProjectDto.sourceLanguageId,
-    //   );
-    // }
-
     if (createProjectDto.primaryPMId) {
       await this.userService.findOneById(
         currentUser,
@@ -139,7 +131,10 @@ export class ProjectService extends BaseService {
               projectId: project.id,
             }));
 
-            const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
+            const createdJobs = await this.jobRepository.bulkCreate(
+              jobEntities,
+              { transaction },
+            );
 
             if (tasks && tasks.length > 0) {
               await Promise.all(
@@ -149,7 +144,9 @@ export class ProjectService extends BaseService {
                     tenantId,
                     jobId: jobEntity.id,
                   }));
-                  return this.taskRepository.bulkCreate(taskEntities, { transaction });
+                  return this.taskRepository.bulkCreate(taskEntities, {
+                    transaction,
+                  });
                 }),
               );
             }
