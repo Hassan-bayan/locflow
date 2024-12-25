@@ -9,6 +9,7 @@ import { PayloadDto } from './dtos/payload.dto';
 import { UserRepository } from '../user/repositories/user.repository';
 import { UserEntity } from '../user/entities/user.entity';
 import { TenantRepository } from '../tenant/repositories/tenant.repository';
+import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 
 @Injectable()
 export class AuthService {
@@ -71,6 +72,22 @@ export class AuthService {
       accessTokenExpiresIn: 100000000000000000000000000000000000000000000,
       refreshTokenExpiresIn: 100000000000000000000000000000000000000000000,
     };
+  }
+
+  async generateWsAuthToken(user: {
+    userUuid: string;
+    tenantId: number;
+  }): Promise<string> {
+    const { tenantId, userUuid } = user;
+    const checkUser = await this.userRepository.findUserBy({
+      uuid: userUuid,
+      tenantId: tenantId,
+    });
+    if (!checkUser) {
+      throw new UnauthorizedException();
+    }
+    const payload = { sub: userUuid, tenantId };
+    return this.jwtService.sign(payload, { expiresIn: '20m' });
   }
 
   async refreshToken(user) {

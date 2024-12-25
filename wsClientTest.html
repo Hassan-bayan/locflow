@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Secure WebSocket Connection</title>
+  </head>
+  <body>
+    <h1>chatgpt prompt test</h1>
+    <button id="prompt">send</button>
+    <script>
+      async function getAuthToken() {
+        try {
+          const response = await fetch(
+            'http://localhost:8000/api/auth/ws-token',
+            {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ userId: 'user123' }), // Include necessary payload
+            },
+          );
+
+          if (!response.ok) {
+            throw new Error('Failed to fetch auth token');
+          }
+
+          const data = await response.json();
+
+          return data.data;
+        } catch (error) {
+          console.error('Error obtaining auth token:', error);
+          return null;
+        }
+      }
+    </script>
+
+    <script type="module">
+      import { io } from 'https://cdn.socket.io/4.8.1/socket.io.esm.min.js';
+      // const token = await getAuthToken();
+      // console.log(token);
+      const token =
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpYXQiOjE3MzQ5NTA3MTcsImV4cCI6MTczNDk1MTkxN30.4m2cMvvncc2aJrFWFOz7FKQGY5pQMafu8n_AdvsXEeQ';
+      const socket = io('http://localhost:8000', {
+        path: '/prompt',
+        auth: {
+          token: `Bearer ${token}`,
+        },
+      });
+
+      socket.on('connect', () => {
+        console.log('dddddddddd');
+      });
+      socket.on('promptError', () => {
+        console.log('failed');
+      });
+      socket.emit('prompt', { prompt: 'crack code intervew' });
+    </script>
+  </body>
+</html>

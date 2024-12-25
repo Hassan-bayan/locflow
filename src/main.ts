@@ -7,6 +7,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { GlobalExceptionFilter } from './app/shared/filters/global-exception.filter';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { WsAuthAdapter } from './app/modules/auth/adapters/ws-auth.adapter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -18,6 +19,8 @@ async function bootstrap() {
   app.enableCors({
     origin: '*',
   });
+  const wsAuthAdapter = new WsAuthAdapter(app);
+  app.useWebSocketAdapter(wsAuthAdapter);
 
   app.useGlobalPipes(
     new ValidationPipe({

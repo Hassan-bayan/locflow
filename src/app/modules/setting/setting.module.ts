@@ -8,6 +8,7 @@ import { ContactModule } from './contact/contact.module';
 import { LookupModule } from './lookup/lookup.module';
 import { ServiceModule } from './service/service.module';
 import { CustomFieldsModule } from './custom-fields/custom-fields.module';
+import { SearchModule } from './search/search.module';
 
 @Module({
   imports: [
@@ -19,7 +20,8 @@ import { CustomFieldsModule } from './custom-fields/custom-fields.module';
     ContactModule,
     LookupModule,
     ServiceModule,
-    CustomFieldsModule
+    CustomFieldsModule,
+    SearchModule,
   ],
   providers: [],
   controllers: [],

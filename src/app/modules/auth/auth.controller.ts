@@ -1,4 +1,4 @@
-import { Controller, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Res, UseGuards } from '@nestjs/common';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { AuthService } from './auth.service';
 import { Response } from 'express';
@@ -31,9 +31,12 @@ export class AuthController {
   }
 
   @Post('refreshToken')
-  async refreshToken(
-    @GetUser() user: CurrentUserDto,
-  ) {
-    return await this.authService.refreshToken(user)
+  async refreshToken(@GetUser() user: CurrentUserDto) {
+    return await this.authService.refreshToken(user);
+  }
+
+  @Post('ws-token')
+  async wsToken(@Body() user: { userUuid: string; tenantId: number }) {
+    return await this.authService.generateWsAuthToken(user);
   }
 }
