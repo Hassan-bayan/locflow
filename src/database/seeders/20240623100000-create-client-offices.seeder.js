@@ -8,7 +8,7 @@ module.exports = {
         name: `Client Office ${index + 1}`,
         address: `${100 + index} Some Street, City, Country`,
         default: index % 2 === 0,
-        countryId: 1,
+        countryId: 5,
         currencyId: 1,
         accountManagerId: 1,
         clientId: 1,
