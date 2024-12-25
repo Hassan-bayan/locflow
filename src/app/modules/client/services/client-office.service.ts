@@ -15,6 +15,7 @@ import { CreateClientOfficeDto } from '../dto/create-client-office.dto';
 import { ClientService } from './client.service';
 import { WWCEntity } from '../entities/wwc-entity';
 import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
+import { WWCRepository } from '../repositories/wwc.repository';
 
 @Injectable()
 export class ClientOfficeService extends BaseService {
@@ -24,6 +25,7 @@ export class ClientOfficeService extends BaseService {
     private readonly lookupService: LookupService,
     private readonly currencyService: CurrencyService,
     private readonly clientService: ClientService,
+    private readonly wwcRepository: WWCRepository,
   ) {
     super(clientOfficeRepository);
   }
@@ -67,32 +69,37 @@ export class ClientOfficeService extends BaseService {
     createClientOfficeDto: CreateClientOfficeDto,
   ) {
     const { tenantId, userId } = currentUser;
-
+  
     const checkClient = await this.clientOfficeRepository.findOneBy({
       tenantId,
       clientId: createClientOfficeDto.clientId,
       name: createClientOfficeDto.name,
     });
-
+  
     if (checkClient) {
       throw new BadRequestException('Name already exists');
     }
-
+  
     await this.validate(currentUser, createClientOfficeDto);
-
-    const mappedWWC = createClientOfficeDto.wwc?.map((wwc) => {
-      return {
-        ...wwc,
-        clientOfficeId: undefined,
-      } as WWCEntity;
-    });
-
-    return await this.clientOfficeRepository.create({
+  
+    const { wwc, ...clientOfficeData } = createClientOfficeDto;
+  
+    const clientOffice = await this.clientOfficeRepository.create({
+      ...clientOfficeData,
       tenantId,
-      ...createClientOfficeDto,
       createdById: userId,
-      wwc: mappedWWC,
     });
+  
+    if (wwc?.length) {
+      const wwcEntities = wwc.map((wwcData) => ({
+        ...wwcData,
+        clientOfficeId: clientOffice.id,
+      }));
+  
+      await this.wwcRepository.bulkCreate(wwcEntities);
+    }
+  
+    return clientOffice;
   }
 
   async findAllClientOffices(user: CurrentUserDto, paginationDto: PaginationDto) {

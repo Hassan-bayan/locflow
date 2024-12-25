@@ -109,7 +109,7 @@ export class ProjectService extends BaseService {
     try {
       const { tenantId, userId } = currentUser;
       const { jobs, ...projectData } = createProjectDto;
-
+  
       const project = await this.projectRepository.create(
         {
           ...projectData,
@@ -118,24 +118,22 @@ export class ProjectService extends BaseService {
         },
         { transaction },
       );
-
+  
       if (jobs && jobs.length > 0) {
         await Promise.all(
           jobs.map(async (job) => {
-            const { tasks, targetLanguageIds, ...jobData } = job;
-
-            const jobEntities = targetLanguageIds.map((targetLanguageId) => ({
+            const { tasks, targetLanguageWorkQuantities, ...jobData } = job;
+  
+            const jobEntities = targetLanguageWorkQuantities.map(({ targetLanguageId, workQuantity }) => ({
               ...jobData,
               tenantId,
               targetLanguageId,
+              workQuantity,
               projectId: project.id,
             }));
-
-            const createdJobs = await this.jobRepository.bulkCreate(
-              jobEntities,
-              { transaction },
-            );
-
+  
+            const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
+  
             if (tasks && tasks.length > 0) {
               await Promise.all(
                 createdJobs.map((jobEntity) => {
@@ -144,18 +142,16 @@ export class ProjectService extends BaseService {
                     tenantId,
                     jobId: jobEntity.id,
                   }));
-                  return this.taskRepository.bulkCreate(taskEntities, {
-                    transaction,
-                  });
+                  return this.taskRepository.bulkCreate(taskEntities, { transaction });
                 }),
               );
             }
           }),
         );
       }
-
+  
       await this.createProjectFolder(currentUser, project.id, project.name);
-
+  
       if (createProjectDto.customFieldValues?.length) {
         await this.customFieldsService.createCustomField({
           customFieldValues: createProjectDto.customFieldValues,
@@ -163,7 +159,7 @@ export class ProjectService extends BaseService {
           model: CustomFieldValueEntity,
         });
       }
-
+  
       await transaction.commit();
       return project;
     } catch (error) {
