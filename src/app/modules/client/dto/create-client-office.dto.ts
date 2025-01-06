@@ -98,5 +98,4 @@ export class CreateClientOfficeDto {
   @ValidateNested({ each: true })
   @Type(() => CreateWWC)
   wwc?: CreateWWC[];
-
 }

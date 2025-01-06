@@ -1,29 +1,13 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsNotEmpty,
-  IsNumber,
-  IsString,
-} from 'class-validator';
+import { BaseWWC } from './base-wwc.dto';
+import { IsOptional } from 'class-validator';
 
-export class CreateWWC {
+export class CreateWWC extends BaseWWC {
   @ApiProperty({
-    type: String,
-    required: true,
-    description: 'Type',
-    example: 'Perfect Match',
+    type: Number,
+    required: false,
+    description: 'ID of the WWC entry (not required for creation)',
   })
-  @IsNotEmpty()
-  @IsString()
-  name: string;
-
-  @ApiProperty({
-    type: String,
-    required: true,
-    description: 'Percentage',
-    example: '25%',
-  })
-  @IsNotEmpty()
-  @IsNumber()
-  weight: number;
-
+  @IsOptional()
+  id?: number;
 }
