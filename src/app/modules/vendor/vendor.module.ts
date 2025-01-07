@@ -24,6 +24,8 @@ import { VendorToolEntity } from './entities/vendor-tool.entity';
 import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
 import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
 import { CustomFieldsRepository } from '../setting/custom-fields/repositories/custom-fields.repository';
+import { VendorPaymentMethod } from './entities/vendor-payment-method.entity';
+import { PaymentMethodModule } from '../finance/payment-method/payment-method.module';
 
 @Module({
   imports: [
@@ -33,11 +35,13 @@ import { CustomFieldsRepository } from '../setting/custom-fields/repositories/cu
       EducationEntity,
       FieldEntity,
       VendorToolEntity,
+      VendorPaymentMethod,
     ]),
     CustomFieldsModule,
     UserModule,
     forwardRef(() => ContactModule),
     LookupModule,
+    PaymentMethodModule,
   ],
   controllers: [
     VendorController,
@@ -56,10 +60,11 @@ import { CustomFieldsRepository } from '../setting/custom-fields/repositories/cu
     VendorToolRepository,
     VendorToolService,
     CustomFieldsService,
+    VendorRepository,
   ],
   exports: [VendorService, VendorRepository],
 })
-export class VendorModule implements OnModuleInit{
+export class VendorModule implements OnModuleInit {
   onModuleInit() {
     VendorEntity.associate();
   }
