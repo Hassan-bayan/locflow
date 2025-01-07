@@ -17,7 +17,8 @@ import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { ApiTags } from '@nestjs/swagger';
 
-@ApiTags('payment-method')
+
+ @ApiTags('payment-method')
 @Controller('payment-method')
 export class PaymentMethodController {
   constructor(private readonly paymentMethodService: PaymentMethodService) {}
