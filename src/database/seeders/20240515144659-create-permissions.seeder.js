@@ -33,6 +33,11 @@ module.exports = {
           { name: 'project.delete' },
           { name: 'project.view' },
 
+          { name: 'settings.create' },
+          { name: 'settings.update' },
+          { name: 'settings.delete' },
+          { name: 'settings.view' },
+
           { name: 'job.view' },
           { name: 'job.create' },
           { name: 'job.update' },

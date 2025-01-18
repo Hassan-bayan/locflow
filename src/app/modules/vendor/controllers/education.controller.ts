@@ -4,7 +4,10 @@ import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { EducationService } from '../services/education.service';
 import { CreateEducationDto } from '../dtos/create-education.dto';
 import { UpdateEducationDto } from '../dtos/update-education.dto';
+import { ApiTags } from '@nestjs/swagger';
 
+
+@ApiTags('vendors')
 @Controller('vendor-education')
 export class EducationController {
   constructor(private readonly educationService: EducationService) {}

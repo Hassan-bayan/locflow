@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseIntPipe,
@@ -12,7 +13,9 @@ import { VendorToolService } from '../services/vendor-tool.service';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { AssignToolsToVendorDto } from '../dtos/assign-tool-vendor.dto';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('vendors')
 @Controller('vendor-tools')
 export class VendorToolController {
   constructor(private readonly vendorToolService: VendorToolService) {}
@@ -34,5 +37,13 @@ export class VendorToolController {
     @Param('vendorId', new ParseIntPipe()) vendorId: number,
   ) {
     return await this.vendorToolService.getVendorTools(currentUser, vendorId);
+  }
+
+  @Delete(':uuid')
+  async removeTool(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return await this.vendorToolService.forceDelete(user,uuid);
   }
 }

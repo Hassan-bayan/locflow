@@ -44,17 +44,17 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
           as: 'customFieldValues',
           required: false,
           include: [
-              {
-                  model: CustomFieldEntity,
-                  as: 'customField',
-                  where: {
-                      modelName: 'Vendor',
-                  },
-                  required: true,
-                  attributes: ['name', 'dataType'],
+            {
+              model: CustomFieldEntity,
+              as: 'customField',
+              where: {
+                modelName: 'Vendor',
               },
+              required: true,
+              attributes: ['name', 'dataType'],
+            },
           ],
-          attributes: ['id','attrValue'],
+          attributes: ['id', 'attrValue'],
         },
         {
           association: 'priceList',
@@ -96,6 +96,28 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
             },
           ],
         },
+        {
+          association: 'education',
+          attributes: ['id', 'uuid', 'organization', 'fieldOfStudy', 'degree', 'grade', 'from', 'to'],
+        },
+        {
+          association: 'tools',
+          attributes: ['id', 'uuid', 'name', 'active'],
+        },
+        {
+          association: 'field',
+          attributes: ['id', 'uuid', 'yearOfExperience', 'experienceLevel', 'wordCount'],
+          include: [
+            {
+              association: 'accounts',
+              attributes: ['id', 'uuid', 'name', 'lookupType'],
+            },
+            {
+              association: 'specialization',
+              attributes: ['id', 'uuid', 'name', 'lookupType'],
+            }
+          ]
+        }
       ],
     });
 

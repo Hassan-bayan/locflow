@@ -25,7 +25,7 @@ export class FieldEntity extends BaseEntity {
   @BelongsTo(() => LookupEntity, {
     foreignKey: 'specializationId',
     constraints: false,
-    as: 'country',
+    as: 'specialization',
   })
   specialization?: LookupEntity;
 

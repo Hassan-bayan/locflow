@@ -14,7 +14,9 @@ import { UpdateVendorDto } from './dtos/update-vendor.dto';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { ApiTags } from '@nestjs/swagger';
 
+@ApiTags('vendors')
 @Controller('vendors')
 export class VendorController {
   constructor(private readonly vendorService: VendorService) {}

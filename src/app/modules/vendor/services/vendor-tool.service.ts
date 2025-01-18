@@ -7,15 +7,19 @@ import { Sequelize } from 'sequelize-typescript';
 import { LookupRepository } from '../../setting/lookup/repositories/lookup.repository';
 import { LookupTypeEnum } from '../../setting/lookup/enums/lookup.enum';
 import { Op } from 'sequelize';
+import { BaseService } from 'src/app/shared/classes/base-service';
 
 @Injectable()
-export class VendorToolService {
+export class VendorToolService extends BaseService{
+  
   constructor(
     private readonly vendorService: VendorService,
     private readonly lookupRepository: LookupRepository,
     private readonly vendorToolRepository: VendorToolRepository,
     private readonly sequelize: Sequelize,
-  ) {}
+  ) {
+    super(vendorToolRepository);
+  }
 
   private async validate(
     currentUser: CurrentUserDto,
