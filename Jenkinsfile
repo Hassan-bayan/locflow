@@ -52,7 +52,7 @@ pipeline {
             }
         }
 
-        stage('Push Docker Images with Docker-Compose') {
+        stage('Push Docker Image with Docker-Compose') {
             steps {
                 script {
                     withCredentials([usernamePassword(credentialsId: 'dockerhub', passwordVariable: 'DOCKERHUB_PASSWORD', usernameVariable: 'DOCKERHUB_USERNAME')]) {
