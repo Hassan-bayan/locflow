@@ -81,4 +81,14 @@ export class FieldService extends BaseService {
     Object.assign(checkEdu, updateFieldDto);
     return await this.fieldRepository.save(checkEdu);
   }
+
+  async delete(user: CurrentUserDto, uuid: string): Promise<void> {
+    const result = await this.fieldRepository.delete({
+      uuid,
+    });
+
+    if (!result) {
+      throw new NotFoundException();
+    }
+  }
 }

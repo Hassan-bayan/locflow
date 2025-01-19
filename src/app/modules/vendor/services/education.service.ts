@@ -66,4 +66,14 @@ export class EducationService extends BaseService {
     Object.assign(checkEdu, updateEducationDto);
     return await this.educationRepository.save(checkEdu);
   }
+
+  async delete(user: CurrentUserDto, uuid: string): Promise<void> {
+    const result = await this.educationRepository.delete({
+      uuid,
+    });
+
+    if (!result) {
+      throw new NotFoundException();
+    }
+  }
 }

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { EducationService } from '../services/education.service';
@@ -36,4 +36,12 @@ export class EducationController {
   ) {
     return await this.educationService.update(user, uuid, updateEducationDto);
   }
+
+  @Delete(':uuid')
+    async removeEducation(
+      @GetUser('tenantId') user: CurrentUserDto,
+      @Param('uuid') uuid: string,
+    ) {
+      return await this.educationService.delete(user,uuid);
+    }
 }

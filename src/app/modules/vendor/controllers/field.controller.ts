@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common';
 import { FieldService } from '../services/field.service';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
@@ -9,7 +9,7 @@ import { ApiTags } from '@nestjs/swagger';
 @ApiTags('vendors')
 @Controller('vendor-field')
 export class FieldController {
-  constructor(private readonly fieldService: FieldService) {}
+  constructor(private readonly fieldService: FieldService) { }
 
   @Post()
   async create(
@@ -34,5 +34,13 @@ export class FieldController {
     @Body() updateFieldDto: UpdateFieldDto,
   ) {
     return await this.fieldService.update(user, uuid, updateFieldDto);
+  }
+
+  @Delete(':uuid')
+  async removeField(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return await this.fieldService.delete(user, uuid);
   }
 }
