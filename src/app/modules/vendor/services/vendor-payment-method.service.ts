@@ -6,9 +6,12 @@ import { CreateVendorPaymentMethodDto } from '../dtos/create-vendor-payment-meth
 import { VendorService } from '../vendor.service';
 import { PaymentMethodService } from '../../finance/payment-method/payment-method.service';
 import { UpdateVendorPaymentMethodDto } from '../dtos/update-vendor-payment-method.dto';
+import { VendorEntity } from '../entities/vendor.entity';
+import { PaymentMethodEntity } from '../../finance/payment-method/entities/payment-method.entity';
 
 @Injectable()
 export class VendorPaymentMethodService extends BaseService {
+  
   constructor(
     private readonly vendorPaymentMethodRepository: VendorPaymentMethodRepository,
     private readonly vendorService: VendorService,
@@ -80,4 +83,24 @@ export class VendorPaymentMethodService extends BaseService {
     uuid: string,
     updateVendorPaymentMethodDto: UpdateVendorPaymentMethodDto,
   ) {}
+
+  async findOneByVendorUuId(user: CurrentUserDto, vendorUUID: string) {
+    const paymentMethods = await this.vendorPaymentMethodRepository.findAll({
+      include: [
+        {
+          model: VendorEntity,
+          as: 'vendor',
+          where: { uuid: vendorUUID },
+          required: true,
+          attributes: ['id', 'uuid']
+        },
+        {
+          model: PaymentMethodEntity,
+          as: 'paymentMethod',
+        },
+      ],
+    });
+  
+    return paymentMethods;
+  }
 }

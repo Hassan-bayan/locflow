@@ -44,6 +44,11 @@ module.exports = {
         type: Sequelize.JSONB,
         allowNull: true,
       },
+      status: {
+        type: Sequelize.ENUM('PENDING', 'APPROVED', 'REJECTED'),
+        allowNull: false,
+        defaultValue: 'PENDING',
+      },
       createdAt: {
         type: Sequelize.DATE,
         allowNull: false,

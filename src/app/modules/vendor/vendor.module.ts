@@ -26,6 +26,9 @@ import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.modul
 import { CustomFieldsRepository } from '../setting/custom-fields/repositories/custom-fields.repository';
 import { VendorPaymentMethod } from './entities/vendor-payment-method.entity';
 import { PaymentMethodModule } from '../finance/payment-method/payment-method.module';
+import { VendorPaymentMethodController } from './controllers/vendor-payment-method.controller';
+import { VendorPaymentMethodService } from './services/vendor-payment-method.service';
+import { VendorPaymentMethodRepository } from './repositories/vendor-payment-method.repository';
 
 @Module({
   imports: [
@@ -48,6 +51,7 @@ import { PaymentMethodModule } from '../finance/payment-method/payment-method.mo
     EducationController,
     FieldController,
     VendorToolController,
+    VendorPaymentMethodController
   ],
   providers: [
     VendorService,
@@ -61,6 +65,8 @@ import { PaymentMethodModule } from '../finance/payment-method/payment-method.mo
     VendorToolService,
     CustomFieldsService,
     VendorRepository,
+    VendorPaymentMethodRepository,
+    VendorPaymentMethodService
   ],
   exports: [VendorService, VendorRepository],
 })

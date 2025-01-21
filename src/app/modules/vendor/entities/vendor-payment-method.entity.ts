@@ -9,6 +9,7 @@ import { BaseEntity } from 'src/app/shared/classes/base-entity';
 import { VendorEntity } from './vendor.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { PaymentMethodEntity } from '../../finance/payment-method/entities/payment-method.entity';
+import { VendorPaymentEnum } from '../enums/payment.enum';
 
 @Table({
   tableName: 'vendor_payment_methods',
@@ -64,4 +65,12 @@ export class VendorPaymentMethod extends BaseEntity {
     type: DataType.JSONB,
   })
   details: object;
+
+  @Column({
+    type: DataType.ENUM(...Object.values(VendorPaymentEnum)),
+    allowNull: false,
+    defaultValue: VendorPaymentEnum.PENDING,
+  })
+  status: VendorPaymentEnum;
+
 }

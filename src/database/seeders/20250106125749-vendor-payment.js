@@ -25,6 +25,7 @@ module.exports = {
           bankName: `Bank ${vendorIds.length}`,
         }),
         tenantId:1,
+        status: 'PENDING',
         createdAt: new Date(),
         updatedAt: new Date(),
       }));
