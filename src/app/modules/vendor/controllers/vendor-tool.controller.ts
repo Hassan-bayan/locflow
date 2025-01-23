@@ -18,7 +18,7 @@ import { ApiTags } from '@nestjs/swagger';
 @ApiTags('vendors')
 @Controller('vendor-tools')
 export class VendorToolController {
-  constructor(private readonly vendorToolService: VendorToolService) {}
+  constructor(private readonly vendorToolService: VendorToolService) { }
 
   @Post('/assign-tool')
   async assignTools(
@@ -44,6 +44,6 @@ export class VendorToolController {
     @GetUser('tenantId') user: CurrentUserDto,
     @Param('uuid') uuid: string,
   ) {
-    return await this.vendorToolService.forceDelete(user,uuid);
+    return await this.vendorToolService.forceDelete(user, uuid);
   }
 }

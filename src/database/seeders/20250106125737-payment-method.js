@@ -10,6 +10,49 @@ module.exports = {
     const rowCount = countResult[0][0].count;
     if (rowCount < 1) {
       await queryInterface.bulkInsert('payment_methods', [
+        
+        {
+          name: 'Bank Account',
+          tenantId: 1,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          name: 'Transfer Wise Account',
+          tenantId: 1,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          name: 'Post Office',
+          tenantId: 1,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          name: 'Payoneer',
+          tenantId: 1,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          name: 'ProzPay',
+          tenantId: 1,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          name: 'Skrill',
+          tenantId: 1,
+          active: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
         {
           name: 'Credit Card',
           tenantId: 1,
@@ -19,13 +62,6 @@ module.exports = {
         },
         {
           name: 'PayPal',
-          tenantId: 1,
-          active: true,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        },
-        {
-          name: 'Bank Transfer',
           tenantId: 1,
           active: false,
           createdAt: new Date(),

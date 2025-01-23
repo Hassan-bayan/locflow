@@ -1,5 +1,5 @@
 export enum VendorPaymentEnum {
-    PENDING = 'Pending',
-    REJECTED = 'Rejected',
-    APPROVED = 'Approved',
+    PENDING = 'PENDING',
+    REJECTED = 'REJECTED',
+    APPROVED = 'APPROVED',
 }
