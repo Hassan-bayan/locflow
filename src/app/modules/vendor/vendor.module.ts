@@ -29,6 +29,11 @@ import { PaymentMethodModule } from '../finance/payment-method/payment-method.mo
 import { VendorPaymentMethodController } from './controllers/vendor-payment-method.controller';
 import { VendorPaymentMethodService } from './services/vendor-payment-method.service';
 import { VendorPaymentMethodRepository } from './repositories/vendor-payment-method.repository';
+import { VendorRatingController } from './controllers/rating.controller';
+import { VendorRatingService } from './services/rating.service';
+import { VendorRatingRepository } from './repositories/rating.repository';
+import { VendorRating } from './entities/vendor-rating.entity';
+import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
 
 @Module({
   imports: [
@@ -39,6 +44,8 @@ import { VendorPaymentMethodRepository } from './repositories/vendor-payment-met
       FieldEntity,
       VendorToolEntity,
       VendorPaymentMethod,
+      VendorRating,
+      VendorRatingDetails
     ]),
     CustomFieldsModule,
     UserModule,
@@ -51,7 +58,8 @@ import { VendorPaymentMethodRepository } from './repositories/vendor-payment-met
     EducationController,
     FieldController,
     VendorToolController,
-    VendorPaymentMethodController
+    VendorPaymentMethodController,
+    VendorRatingController
   ],
   providers: [
     VendorService,
@@ -66,7 +74,9 @@ import { VendorPaymentMethodRepository } from './repositories/vendor-payment-met
     CustomFieldsService,
     VendorRepository,
     VendorPaymentMethodRepository,
-    VendorPaymentMethodService
+    VendorPaymentMethodService,
+    VendorRatingRepository,
+    VendorRatingService,
   ],
   exports: [VendorService, VendorRepository],
 })

@@ -18,6 +18,7 @@ import { PriceListEntity } from '../../finance/price-list/entities/price-list.en
 import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-type.enum';
 import { VendorToolEntity } from './vendor-tool.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
+import { VendorRating } from './vendor-rating.entity';
 
 @Table({
   tableName: 'vendors',
@@ -96,6 +97,9 @@ export class VendorEntity extends BaseEntity {
 
   @HasMany(() => FieldEntity)
   field: FieldEntity[];
+
+  @HasMany(() => VendorRating)
+  rating: VendorRating[];
 
   @HasMany(() => PriceListEntity, {
     foreignKey: 'priceListableId',
