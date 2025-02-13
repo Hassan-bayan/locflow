@@ -33,7 +33,6 @@ import { VendorRatingController } from './controllers/rating.controller';
 import { VendorRatingService } from './services/rating.service';
 import { VendorRatingRepository } from './repositories/rating.repository';
 import { VendorRating } from './entities/vendor-rating.entity';
-import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
 
 @Module({
   imports: [
@@ -45,7 +44,6 @@ import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
       VendorToolEntity,
       VendorPaymentMethod,
       VendorRating,
-      VendorRatingDetails
     ]),
     CustomFieldsModule,
     UserModule,

@@ -23,20 +23,17 @@ module.exports = {
         },
         onDelete: 'CASCADE',
       },
-      averageRating: {
-        type: Sequelize.FLOAT,
-        allowNull: false,
-        defaultValue: 0,
-      },
-      totalRatings: {
+      rating: {
         type: Sequelize.INTEGER,
         allowNull: false,
-        defaultValue: 0,
       },
-      ratingSum: {
-        type: Sequelize.FLOAT,
+      comment: {
+        type: Sequelize.STRING,
         allowNull: false,
-        defaultValue: 0,
+      },
+      ratedBy: {
+        type: Sequelize.STRING,
+        allowNull: false,
       },
       createdAt: {
         type: Sequelize.DATE,

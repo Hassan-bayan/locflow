@@ -26,14 +26,15 @@ export class VendorRatingController {
         @Param('uuid') uuid: string,
         @Body() updateVendorDto: UpdateVendorRatingDto,
     ) {
-        return await this.vendorRatingService.update(user, uuid, updateVendorDto);
+        return await this.vendorRatingService.update(uuid, updateVendorDto);
     }
 
-    @Delete('deleteComment/:uuid')
-    async removeTool(
+    @Delete(':uuid')
+    async remove(
+        @GetUser('tenantId') user: CurrentUserDto,
         @Param('uuid') uuid: string,
     ) {
-        return await this.vendorRatingService.deleteVendorRatingDetail(uuid);
+        return await this.vendorRatingService.delete(user, uuid);
     }
 
     @Get(':vendorId')
