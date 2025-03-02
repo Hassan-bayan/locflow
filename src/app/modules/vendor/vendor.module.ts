@@ -33,7 +33,9 @@ import { VendorRatingController } from './controllers/rating.controller';
 import { VendorRatingService } from './services/rating.service';
 import { VendorRatingRepository } from './repositories/rating.repository';
 import { VendorRating } from './entities/vendor-rating.entity';
-import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
+import { VendorContractController } from './controllers/vendor-contract.controller';
+import { VendorContractEntity } from './entities/vendor-contract.entity';
+import { VendorContractService } from './services/vendor-contract.service';
 
 @Module({
   imports: [
@@ -45,7 +47,7 @@ import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
       VendorToolEntity,
       VendorPaymentMethod,
       VendorRating,
-      VendorRatingDetails
+      VendorContractEntity
     ]),
     CustomFieldsModule,
     UserModule,
@@ -59,7 +61,8 @@ import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
     FieldController,
     VendorToolController,
     VendorPaymentMethodController,
-    VendorRatingController
+    VendorRatingController,
+    VendorContractController
   ],
   providers: [
     VendorService,
@@ -77,6 +80,7 @@ import { VendorRatingDetails } from './entities/vendor-rating-detail.entity';
     VendorPaymentMethodService,
     VendorRatingRepository,
     VendorRatingService,
+    VendorContractService 
   ],
   exports: [VendorService, VendorRepository],
 })

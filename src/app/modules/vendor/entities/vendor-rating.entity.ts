@@ -8,7 +8,6 @@ import {
 } from 'sequelize-typescript';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
 import { VendorEntity } from './vendor.entity';
-import { VendorRatingDetails } from './vendor-rating-detail.entity';
 
 @Table({
     tableName: 'vendor_ratings',
@@ -31,25 +30,22 @@ export class VendorRating extends BaseEntity {
     })
     vendor?: VendorEntity;
 
-    @Column
-    averageRating: number;
-
-    @Column
-    totalRatings: number;
-
-    @Column
-    ratingSum: number;
-
-    @HasMany(() => VendorRatingDetails, {
-        foreignKey: 'vendorRatingId',
-        as: 'ratings',
+    @Column({
+        allowNull: false,
+        type: DataType.INTEGER,
     })
-    ratings?: VendorRatingDetails[];
+    rating: number;
 
+    @Column({
+        allowNull: false,
+        type: DataType.STRING,
+    })
+    comment: string;
 
-    calculateAverage(newRating: number): void {
-        this.ratingSum += newRating;
-        this.totalRatings += 1;
-        this.averageRating = this.ratingSum / this.totalRatings;
-    }
+    @Column({
+        allowNull: false,
+        type: DataType.STRING,
+    })
+    ratedBy: string;
+
 }
