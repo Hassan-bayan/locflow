@@ -19,6 +19,7 @@ import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-typ
 import { VendorToolEntity } from './vendor-tool.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { VendorRating } from './vendor-rating.entity';
+import { VendorContractEntity } from './vendor-contract.entity';
 
 @Table({
   tableName: 'vendors',
@@ -141,10 +142,13 @@ export class VendorEntity extends BaseEntity {
   })
   updatedBy?: UserEntity;
 
-  
-  static associate() {
-    
+  @HasMany(() => VendorContractEntity, {
+    foreignKey: 'vendorId',
+    onDelete: 'CASCADE',
+  })
+  contracts: VendorContractEntity[];
 
+  static associate() {
     VendorEntity.hasMany(CustomFieldValueEntity, {
       foreignKey: 'entityId',
       as: 'customFieldValues',
