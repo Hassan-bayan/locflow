@@ -7,9 +7,11 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
+    "start": "node dist/main",
     "start:dev": "NODE_ENV=development nodemon src/main.ts",
+    "start:prod": "node dist/main",
     "start:production": "npm run build && NODE_ENV=production node dist/main",
-    "start:staging": "npm run build && NODE_ENV=staging node dist/main",
+    "start:staging": "cross-env NODE_ENV=staging nest start",
     "start:local": "npm run build && NODE_ENV=local node dist/main",
     "start:production:watch": "NODE_ENV=production nodemon",
     "start:staging:watch": "NODE_ENV=staging nodemon",
@@ -18,13 +20,13 @@
     "migration:status:staging": "NODE_ENV=staging npx sequelize-cli db:migrate:status --config src/database/config/database.config.js",
     "migration:status:local": "NODE_ENV=local npx sequelize-cli db:migrate:status --config src/database/config/database.config.js",
     "migration:production": "NODE_ENV=production npx sequelize-cli db:migrate --config src/database/config/database.config.js",
-    "migration:staging": "NODE_ENV=staging npx sequelize-cli db:migrate --config src/database/config/database.config.js",
+    "migration:staging": "cross-env NODE_ENV=staging npx sequelize-cli db:migrate --config src/database/config/database.config.js",
     "migration:local": "NODE_ENV=local npx sequelize-cli db:migrate --config src/database/config/database.config.js",
     "migration:undo:production": "NODE_ENV=production npx sequelize-cli db:migrate:undo:all --config src/database/config/database.config.js",
     "migration:undo:staging": "NODE_ENV=staging npx sequelize-cli db:migrate:undo:all --config src/database/config/database.config.js",
     "migration:undo:local": "NODE_ENV=local npx sequelize-cli db:migrate:undo:all --config src/database/config/database.config.js",
     "seed:production": "NODE_ENV=production npx sequelize-cli db:seed:all --config src/database/config/database.config.js",
-    "seed:staging": "NODE_ENV=staging npx sequelize-cli db:seed:all --config src/database/config/database.config.js",
+    "seed:staging": "cross-env NODE_ENV=staging npx sequelize-cli db:seed:all --config src/database/config/database.config.js",
     "seed:local": "NODE_ENV=local npx sequelize-cli db:seed:all --config src/database/config/database.config.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
@@ -37,7 +39,7 @@
   "dependencies": {
     "@casl/ability": "^6.7.2",
     "@nestjs/common": "^10.0.0",
-    "@nestjs/config": "^3.1.1",
+    "@nestjs/config": "^3.3.0",
     "@nestjs/core": "^10.0.0",
     "@nestjs/jwt": "^10.2.0",
     "@nestjs/mapped-types": "^2.0.5",
@@ -57,7 +59,7 @@
     "compression": "^1.7.4",
     "cookie-parser": "^1.4.6",
     "csurf": "^1.11.0",
-    "dotenv": "^16.4.5",
+    "dotenv": "^16.4.7",
     "helmet": "^7.1.0",
     "mime-types": "^2.1.35",
     "multer": "^1.4.5-lts.1",
@@ -109,7 +111,7 @@
     "ts-loader": "^9.4.3",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
-    "typescript": "^5.4.5"
+    "typescript": "^5.7.3"
   },
   "jest": {
     "moduleFileExtensions": [
