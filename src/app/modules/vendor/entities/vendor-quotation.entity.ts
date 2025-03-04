@@ -1,16 +1,21 @@
-import { Column, DataType, Table, HasMany, BelongsToMany, Model } from 'sequelize-typescript';
+import { Column, DataType, Table, HasMany, BelongsToMany, Model, ForeignKey, BelongsTo } from 'sequelize-typescript';
 import { EducationEntity } from './education.entity';
 import { FieldEntity } from './field.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { VendorToolEntity } from './vendor-tool.entity';
+import { VendorEntity } from './vendor.entity';
 
-@Table({ tableName: 'vendor_contracts', timestamps: false })
-export class VendorContractEntity extends Model<VendorContractEntity> {
+@Table({ tableName: 'vendor_quotations', timestamps: false })
+export class VendorQuotationEntity extends Model<VendorQuotationEntity> {
+  @ForeignKey(() => VendorEntity)
   @Column({
     type: DataType.BIGINT,
     allowNull: false,
   })
   vendorId: number;
+
+  @BelongsTo(() => VendorEntity)
+  vendor: VendorEntity;
 
   @Column({
     type: DataType.STRING,
@@ -37,17 +42,17 @@ export class VendorContractEntity extends Model<VendorContractEntity> {
     type: DataType.DATE,
     allowNull: false, 
   })
-  contractStartDate: Date;
+  quotationStartDate: Date;
 
   @Column({
     type: DataType.DATE,
     allowNull: true, 
   })
-  contractEndDate: Date;
+  quotationEndDate: Date;
 
   @Column({
     type: DataType.STRING,
     allowNull: true,
   })
-  contractStatus: string; 
+  quotationStatus: string; 
 }
