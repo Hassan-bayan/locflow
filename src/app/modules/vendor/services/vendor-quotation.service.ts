@@ -6,10 +6,6 @@ import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 
 @Injectable()
 export class VendorQuotationService {
-  [x: string]: any;
-  getQuataionsForVendor(vendorId: number) {
-    throw new Error('Method not implemented.');
-  }
   constructor(
     @InjectModel(VendorQuotationEntity)
     private quotationModel: typeof VendorQuotationEntity,
@@ -27,12 +23,15 @@ export class VendorQuotationService {
       study: data.study,
       quotationStartDate: data.quotationStartDate,
       quotationEndDate: data.quotationEndDate,
-      quotationStatus: data.quotationStatus,
     });
 
     // Associate tools with the quotation
     await quotation.$set('tools', lookupTools);
 
     return quotation;
+  }
+
+  async getQuotationsForVendor(vendorId: number): Promise<VendorQuotationEntity[]> {
+    return this.quotationModel.findAll({ where: { vendorId } });
   }
 }

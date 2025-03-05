@@ -1,26 +1,34 @@
 import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
 import { VendorQuotationService } from '../services/vendor-quotation.service';
-import { CreateVendorQuotationDto } from '../dtos/vendor-quotation.dto'; // ✅ Correct import
+import { CreateVendorQuotationDto } from '../dtos/vendor-quotation.dto';
 
 @Controller('vendor/:vendorId/quotations')
 export class VendorQuotationController {
-  constructor(private readonly contractService: VendorQuotationService) {}
+  constructor(private readonly quotationService: VendorQuotationService) {}
+
+  @Post()
+  createQuotation(
+    @Param('vendorId') vendorId: number,
+    @Body() quotationDto: CreateVendorQuotationDto
+  ) {
+    return this.quotationService.createQuotation(vendorId, quotationDto);
+  }
 
   @Get()
-  getContracts(@Param('vendorId') vendorId: number) {
-    return this.contractService.getQuotationsForVendor(vendorId);
+  getQuotations(@Param('vendorId') vendorId: number) {
+    return this.quotationService.getQuotationsForVendor(vendorId);
   }
 
-  @Put(':contractId')
-  updateContract(
-    @Param('contractId') contractId: number, 
-    @Body() contractDto: Partial<CreateVendorQuotationDto> // ✅ Use the correct DTO
+  @Put(':quotationId')
+  updateQuotation(
+    @Param('quotationId') quotationId: number,
+    @Body() quotationDto: Partial<CreateVendorQuotationDto>
   ) {
-    return this.contractService.updateQuotation(contractId, contractDto);
+    return this.quotationService.updateQuotation(quotationId, quotationDto);
   }
 
-  @Delete(':contractId')
-  deleteContract(@Param('contractId') contractId: number) {
-    return this.contractService.deleteQuotation(contractId);
+  @Delete(':quotationId')
+  deleteQuotation(@Param('quotationId') quotationId: number) {
+    return this.quotationService.deleteQuotation(quotationId);
   }
 }

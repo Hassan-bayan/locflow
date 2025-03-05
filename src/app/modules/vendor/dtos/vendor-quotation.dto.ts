@@ -26,8 +26,4 @@ export class CreateVendorQuotationDto {
   @IsDate()
   @Type(() => Date)
   quotationEndDate?: Date;
-
-  @IsOptional()
-  @IsString()
-  quotationStatus?: string;
 }
