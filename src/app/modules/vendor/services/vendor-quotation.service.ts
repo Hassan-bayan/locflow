@@ -2,36 +2,26 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { VendorQuotationEntity } from '../entities/vendor-quotation.entity';
 import { CreateVendorQuotationDto } from '../dtos/vendor-quotation.dto';
-import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 
 @Injectable()
 export class VendorQuotationService {
+  
+  
   constructor(
     @InjectModel(VendorQuotationEntity)
     private quotationModel: typeof VendorQuotationEntity,
   ) {}
 
-  async createQuotation(vendorId: number, data: CreateVendorQuotationDto): Promise<VendorQuotationEntity> {
-    // Convert tools (IDs) into LookupEntity[]
-    const lookupTools = data.tools
-      ? await LookupEntity.findAll({ where: { id: data.tools } })
-      : [];
-
-    const quotation = await this.quotationModel.create({
-      vendorId,
-      email: data.email,
-      study: data.study,
-      quotationStartDate: data.quotationStartDate,
-      quotationEndDate: data.quotationEndDate,
-    });
-
-    // Associate tools with the quotation
-    await quotation.$set('tools', lookupTools);
-
-    return quotation;
+  async createQuotation( data: CreateVendorQuotationDto) {
+    // make the creation logic
   }
 
-  async getQuotationsForVendor(vendorId: number): Promise<VendorQuotationEntity[]> {
-    return this.quotationModel.findAll({ where: { vendorId } });
+  async getAllQuotations(): Promise<VendorQuotationEntity[]> {
+    return this.quotationModel.findAll();
   }
+
+  deleteQuotation(quotationId: number) {
+    // make the delete logic
+  }
+  
 }
