@@ -1,29 +1,26 @@
-import { IsNumber, IsString, IsDate, IsOptional, IsArray } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsEnum } from 'class-validator';
+import { QuotationEnum } from '../entities/vendor-quotation.entity'; // ✅ Import the enum
 
 export class CreateVendorQuotationDto {
-  @IsNumber()
-  @Type(() => Number)
-  vendorId: number;
+  @IsString()
+  name: string;
 
   @IsString()
   email: string;
 
-  @IsOptional()
   @IsString()
-  study?: string;
+  country: string;
+
+  @IsString()
+  currency: string;
+
+  @IsString()
+  sourceLanguage: string;
+
+  @IsString()
+  targetLanguage: string;
 
   @IsOptional()
-  @IsArray()
-  @Type(() => Number) // Ensure tools are numbers (IDs of LookupEntity)
-  tools?: number[];
-
-  @IsDate()
-  @Type(() => Date)
-  quotationStartDate: Date;
-
-  @IsOptional()
-  @IsDate()
-  @Type(() => Date)
-  quotationEndDate?: Date;
+  @IsEnum(QuotationEnum) // ✅ Ensure status is an enum, not a string
+  status?: QuotationEnum;
 }

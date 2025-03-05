@@ -1,7 +1,6 @@
 import { Column, DataType, Table, Model } from 'sequelize-typescript';
 
-
-enum QuatationEnum {
+export enum QuotationEnum {
   PENDING = 'Pending',
   APPROVED = 'Approved',
 }
@@ -46,9 +45,9 @@ export class VendorQuotationEntity extends Model<VendorQuotationEntity> {
   targetLanguage: string;
 
   @Column({
-    type: DataType.ENUM(...Object.values(QuatationEnum)),
-        allowNull: false,
-        defaultValue: QuatationEnum.PENDING,
+    type: DataType.ENUM(...Object.values(QuotationEnum)),
+    allowNull: false,
+    defaultValue: QuotationEnum.PENDING,
   })
-  status: QuatationEnum;
+  status: QuotationEnum;
 }

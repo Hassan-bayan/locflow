@@ -20,7 +20,8 @@ export class VendorQuotationController {
     return this.quotationService.getAllQuotations();
   }
 
-  
+
+
   @Delete(':quotationId')
   deleteQuotation(@Param('quotationId') quotationId: number) {
     return this.quotationService.deleteQuotation(quotationId);
