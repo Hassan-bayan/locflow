@@ -1,12 +1,13 @@
 import { Column, DataType, Table, Model } from 'sequelize-typescript';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 
 export enum QuotationEnum {
   PENDING = 'Pending',
   APPROVED = 'Approved',
 }
 
-@Table({ tableName: 'vendor_quotations', timestamps: false })
-export class VendorQuotationEntity extends Model<VendorQuotationEntity> {
+@Table({ tableName: 'vendor_quotations', modelName: 'vendor_quotations'})
+export class VendorQuotationEntity extends BaseEntity {
 
   @Column({
     type: DataType.STRING,
