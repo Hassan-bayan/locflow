@@ -141,10 +141,7 @@ export class VendorEntity extends BaseEntity {
   })
   updatedBy?: UserEntity;
 
-  
   static associate() {
-    
-
     VendorEntity.hasMany(CustomFieldValueEntity, {
       foreignKey: 'entityId',
       as: 'customFieldValues',
