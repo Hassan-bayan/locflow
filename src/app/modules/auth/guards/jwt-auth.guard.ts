@@ -18,6 +18,11 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     context: ExecutionContext,
   ): boolean | Promise<boolean> | Observable<boolean> {
     const isPublic = this.reflector.get(IS_PUBLIC_KEY, context.getHandler());
+    const request = context.switchToHttp().getRequest();
+    if (request.route?.path.startsWith('/api/vendor-quotation')) {
+      return true;
+    }
+
     if (isPublic) {
       return true;
     }
