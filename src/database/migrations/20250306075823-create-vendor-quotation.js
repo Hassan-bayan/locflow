@@ -39,10 +39,25 @@ module.exports = {
         allowNull: false,
         type: Sequelize.STRING,
       },
-      type: {
+      status: {
         type: Sequelize.ENUM,
         values: ['Pending', 'Approved'],
         allowNull: false,
+        defaultValue: 'Pending',
+      },
+      createdAt: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      updatedAt: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.NOW,
+      },
+      deletedAt: {
+        type: Sequelize.DATE,
+        allowNull: true,
       },
     });
   },
