@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Param, Put, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Put, Delete, Query } from '@nestjs/common';
 import { VendorQuotationService } from '../services/vendor-quotation.service';
 import { CreateVendorQuotationDto } from '../dtos/vendor-quotation.dto';
 import { ApiTags } from '@nestjs/swagger';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @ApiTags('vendors')
 @Controller('vendor-quotation')
@@ -16,9 +17,12 @@ export class VendorQuotationController {
   }
 
   @Get()
-  getAllQuotations() {
-    return this.quotationService.getAllQuotations();
-  }
+  async getAllQuotations(
+   @Query() paginationDto: PaginationDto,
+
+     ) {
+       return await this.quotationService.findAll(paginationDto);
+     }
 
 
 
