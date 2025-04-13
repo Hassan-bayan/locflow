@@ -7,7 +7,7 @@ import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 @ApiTags('vendors')
 @Controller('vendor-quotation')
 export class VendorQuotationController {
-  constructor(private readonly quotationService: VendorQuotationService) {}
+  constructor(private readonly quotationService: VendorQuotationService) { }
 
   @Post()
   createQuotation(
@@ -18,13 +18,11 @@ export class VendorQuotationController {
 
   @Get()
   async getAllQuotations(
-   @Query() paginationDto: PaginationDto,
+    @Query() paginationDto: PaginationDto,
 
-     ) {
-       return await this.quotationService.findAll(paginationDto);
-     }
-
-
+  ) {
+    return await this.quotationService.findAll(paginationDto);
+  }
 
   @Delete(':quotationId')
   deleteQuotation(@Param('quotationId') quotationId: number) {
