@@ -31,7 +31,7 @@ export class VendorQuotationService {
     });
 
     return {
-      data: rows,
+      rows,
       pagination: {
         total: count,
         page,
