@@ -18,29 +18,36 @@ export class VendorQuotationService {
     });
   }
 
-  // ✅ Now implemented properly
   async findAll(paginationDto: PaginationDto) {
     const page = paginationDto.page || 1;
     const limit = paginationDto.limit || 10;
     const offset = (page - 1) * limit;
-
+  
     const { rows, count } = await this.quotationModel.findAndCountAll({
-      
+      attributes: [
+        'id',
+        'uuid',
+        'createdAt',
+        'updatedAt',
+        'name',
+        'email',
+        'country',
+        'currency',
+        'sourceLanguage',
+        'targetLanguage',
+        'status',
+      ],
       offset,
       limit,
     });
-
+  
     return {
-      rows,
-      pagination: {
-        total: count,
-        page,
-        limit,
-        totalPages: Math.ceil(count / limit),
-      },
+      data: rows,
+      totalCount: count,
+      totalPage: Math.ceil(count / limit),
     };
   }
-
+  
   async deleteQuotation(quotationId: number): Promise<void> {
     const quotation = await this.quotationModel.findByPk(quotationId);
     if (!quotation) throw new NotFoundException('Quotation not found');

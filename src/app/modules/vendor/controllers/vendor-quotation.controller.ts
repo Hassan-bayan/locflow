@@ -17,12 +17,11 @@ export class VendorQuotationController {
   }
 
   @Get()
-  async getAllQuotations(
-    @Query() paginationDto: PaginationDto,
+async getAllQuotations(@Query() paginationDto: PaginationDto) {
+  const result = await this.quotationService.findAll(paginationDto);
+  return result; // ✅ result already includes { success, message, data }
+}
 
-  ) {
-    return await this.quotationService.findAll(paginationDto);
-  }
 
   @Delete(':quotationId')
   deleteQuotation(@Param('quotationId') quotationId: number) {
