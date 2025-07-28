@@ -20,6 +20,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       currencyId: {
         allowNull: false,

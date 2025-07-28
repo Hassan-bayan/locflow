@@ -20,6 +20,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         allowNull: false,
@@ -155,9 +156,12 @@ module.exports = {
 
     // Add the indexes
     await queryInterface.addIndex('quotations', {
-      fields: ['name', 'tenantId'],
+      fields: ['tenantId', 'name'],
       unique: true,
       name: 'quotations_tenantId_name_unique',
+      where: {
+        deletedAt: null,
+      },
     });
   },
 

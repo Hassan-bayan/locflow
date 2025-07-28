@@ -13,6 +13,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         type: Sequelize.STRING,
@@ -75,16 +76,16 @@ module.exports = {
 
     await queryInterface.addIndex('price_lists', {
       name: 'idx_price_list_name',
-      fields: ['name', 'priceListableId', 'priceListableType', 'tenantId'],
+      fields: ['tenantId', 'name', 'priceListableId', 'priceListableType'],
     });
 
     await queryInterface.addIndex('price_lists', {
       name: 'idx_price_list_currency',
       fields: [
-        'currencyId',
-        'priceListableId',
         'priceListableType',
+        'currencyId',
         'tenantId',
+        'priceListableId',
       ],
     });
   },

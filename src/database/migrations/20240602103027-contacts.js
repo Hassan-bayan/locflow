@@ -10,9 +10,6 @@ module.exports = {
     await queryInterface.sequelize.query(
       'DROP INDEX IF EXISTS "contacts_email_contactType_tenantId";',
     );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "contacts_tenantId";',
-    );
 
     // Create the table
     await queryInterface.createTable('contacts', {
@@ -26,6 +23,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       contactType: {
         type: Sequelize.ENUM,
@@ -98,20 +96,21 @@ module.exports = {
 
     // Add the indexes
     await queryInterface.addIndex('contacts', {
-      fields: ['name', 'contactType', 'tenantId'],
+      fields: ['tenantId', 'name', 'contactType'],
       unique: true,
       name: 'contacts_name_contactType_tenantId',
+      where: {
+        deletedAt: null,
+      },
     });
 
     await queryInterface.addIndex('contacts', {
-      fields: ['email', 'contactType', 'tenantId'],
+      fields: ['contactType', 'tenantId', 'email'],
       unique: true,
       name: 'contacts_email_contactType_tenantId',
-    });
-
-    await queryInterface.addIndex('contacts', {
-      fields: ['tenantId'],
-      name: 'contacts_tenantId',
+      where: {
+        deletedAt: null,
+      },
     });
   },
 

@@ -7,9 +7,6 @@ module.exports = {
     await queryInterface.sequelize.query(
       'DROP INDEX IF EXISTS "calculation_units_name_tenant_id";',
     );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "calculation_units_tenant_id";',
-    );
 
     // Create the table
     await queryInterface.createTable('calculation_units', {
@@ -23,6 +20,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         allowNull: false,
@@ -70,16 +68,13 @@ module.exports = {
     });
 
     // Add the indexes
-    await queryInterface.addIndex('calculation_units', {
-      fields: ['name', 'tenantId'],
-      unique: true,
-      name: 'calculation_units_name_tenant_id',
-    });
 
-    await queryInterface.addIndex('calculation_units', {
-      fields: ['tenantId'],
-      name: 'calculation_units_tenant_id',
-    });
+    await queryInterface.sequelize.query(`
+      CREATE UNIQUE INDEX calculation_units_name_tenant_id
+      ON calculation_units ("tenantId", name)
+      INCLUDE ("exchangeRatio", type)
+      WHERE "deletedAt" IS NULL;
+    `);
   },
 
   async down(queryInterface, Sequelize) {

@@ -14,6 +14,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         allowNull: false,
@@ -108,7 +109,10 @@ module.exports = {
 
     await queryInterface.addIndex('client_offices', {
       unique: true,
-      fields: ['name', 'tenantId', 'clientId'],
+      fields: ['tenantId', 'name', 'clientId'],
+      where: {
+        deletedAt: null,
+      },
     });
   },
 

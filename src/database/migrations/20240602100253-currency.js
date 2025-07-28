@@ -7,15 +7,6 @@ module.exports = {
     await queryInterface.sequelize.query(
       'DROP INDEX IF EXISTS "currencies_name_tenant_id";',
     );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "currencies_symbol_tenant_id";',
-    );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "currencies_iso_code_tenant_id";',
-    );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "currencies_tenant_id";',
-    );
 
     // Create the table
     await queryInterface.createTable('currencies', {
@@ -29,6 +20,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         allowNull: false,
@@ -79,28 +71,12 @@ module.exports = {
     });
 
     // Add the indexes
-    await queryInterface.addIndex('currencies', {
-      fields: ['name', 'tenantId'],
-      unique: true,
-      name: 'currencies_name_tenant_id',
-    });
-
-    await queryInterface.addIndex('currencies', {
-      fields: ['symbol', 'tenantId'],
-      unique: true,
-      name: 'currencies_symbol_tenant_id',
-    });
-
-    await queryInterface.addIndex('currencies', {
-      fields: ['ISOCode', 'tenantId'],
-      unique: true,
-      name: 'currencies_iso_code_tenant_id',
-    });
-
-    await queryInterface.addIndex('currencies', {
-      fields: ['tenantId'],
-      name: 'currencies_tenant_id',
-    });
+    await queryInterface.sequelize.query(`
+      CREATE UNIQUE INDEX currencies_name_tenant_id
+      ON currencies ("tenantId", name)
+      INCLUDE (symbol, "exchangeRate")
+      WHERE "deletedAt" IS NULL;
+    `);
   },
 
   async down(queryInterface, Sequelize) {

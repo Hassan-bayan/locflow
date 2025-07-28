@@ -13,6 +13,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         type: Sequelize.STRING,
@@ -44,9 +45,13 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('roles', ['name', 'tenantId'], {
+    await queryInterface.addIndex('roles', {
+      fields: ['tenantId', 'name'],
       unique: true,
-      name: 'unique_name_tenant',
+      name: 'role_name_tenant',
+      where: {
+        deletedAt: null,
+      },
     });
   },
   down: async (queryInterface, Sequelize) => {

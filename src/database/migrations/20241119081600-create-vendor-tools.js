@@ -11,7 +11,8 @@ module.exports = {
       uuid: {
         type: Sequelize.UUID,
         allowNull: false,
-        defaultValue: Sequelize.literal('uuid_generate_v4()'), // UUID column added
+        defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       vendorId: {
         type: Sequelize.BIGINT,
@@ -35,8 +36,8 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: false,
         references: {
-          model: 'lookups', // Reference to the lookups table
-          key: 'id', // Use 'id' as the reference key
+          model: 'lookups',
+          key: 'id',
         },
         onDelete: 'CASCADE',
       },
@@ -56,9 +57,8 @@ module.exports = {
       },
     });
 
-    // Add index to improve query performance
     await queryInterface.addIndex('vendor_tools', {
-      fields: ['vendorId', 'toolId', 'tenantId'],
+      fields: ['tenantId', 'vendorId', 'toolId'],
       unique: true,
       name: 'vendor_tools_vendorId_toolId',
     });

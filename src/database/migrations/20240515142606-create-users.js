@@ -2,10 +2,6 @@
 
 module.exports = {
   up: async (queryInterface, Sequelize) => {
-    await queryInterface.sequelize.query(
-      'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";',
-    );
-
     await queryInterface.createTable('users', {
       id: {
         allowNull: false,
@@ -100,9 +96,13 @@ module.exports = {
       },
     });
 
-    await queryInterface.addIndex('users', ['email', 'tenantId'], {
+    await queryInterface.addIndex('users', {
+      fields: ['tenantId', 'email'],
       unique: true,
-      name: 'unique_email_tenant',
+      name: 'users_u_email_tenant',
+      where: {
+        deletedAt: null,
+      },
     });
   },
 

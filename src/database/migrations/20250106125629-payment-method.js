@@ -13,6 +13,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         type: Sequelize.STRING,
@@ -48,7 +49,7 @@ module.exports = {
 
     // Add a unique index for `name` and `tenantId`
     await queryInterface.addIndex('payment_methods', {
-      fields: ['name', 'tenantId'],
+      fields: ['tenantId', 'name'],
       unique: true,
       name: 'unique_payment_methods_name_tenantId',
     });

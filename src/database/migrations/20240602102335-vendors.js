@@ -22,6 +22,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         type: Sequelize.STRING,
@@ -103,14 +104,12 @@ module.exports = {
 
     // Add the indexes
     await queryInterface.addIndex('vendors', {
-      fields: ['name', 'tenantId'],
+      fields: ['tenantId', 'name'],
       unique: true,
       name: 'vendors_name_tenantId',
-    });
-
-    await queryInterface.addIndex('vendors', {
-      fields: ['tenantId'],
-      name: 'vendors_tenantId',
+      where: {
+        deletedAt: null,
+      },
     });
   },
 

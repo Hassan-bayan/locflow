@@ -7,9 +7,6 @@ module.exports = {
     await queryInterface.sequelize.query(
       'DROP INDEX IF EXISTS "clients_name_tenant_id";',
     );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "clients_tenant_id";',
-    );
 
     // Create the table
     await queryInterface.createTable('clients', {
@@ -23,6 +20,7 @@ module.exports = {
         type: Sequelize.UUID,
         allowNull: false,
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
+        unique: true,
       },
       name: {
         allowNull: false,
@@ -140,14 +138,12 @@ module.exports = {
 
     // Add the indexes
     await queryInterface.addIndex('clients', {
-      fields: ['name', 'tenantId'],
+      fields: ['tenantId', 'name'],
       unique: true,
       name: 'clients_name_tenant_id',
-    });
-
-    await queryInterface.addIndex('clients', {
-      fields: ['tenantId'],
-      name: 'clients_tenant_id',
+      where: {
+        deletedAt: null,
+      },
     });
   },
 
