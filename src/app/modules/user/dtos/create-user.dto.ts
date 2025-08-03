@@ -5,29 +5,32 @@ import {
   MinLength,
   IsOptional,
   IsEnum,
+  IsNumber,
+  Validate
 } from 'class-validator';
-import { Gender } from 'src/app/shared/enums/gender.enum';
 import { ApiProperty } from '@nestjs/swagger';
 import { AssignRoleDto } from './assign-role.dto';
+import { Gender } from 'src/app/shared/enums/gender.enum';
+import { TenantIdAllowedForRolesConstraint } from './tenantId-allowed-for-roles.dto';
 
 export class CreateUserDto extends AssignRoleDto {
   @ApiProperty({
     type: String,
-    required: true,
+    required: false,
     description: 'first name',
     example: 'John',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   readonly firstName: string;
 
   @ApiProperty({
     type: String,
-    required: true,
+    required: false,
     description: 'last name',
     example: 'Doe',
   })
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   readonly lastName: string;
 
@@ -41,7 +44,7 @@ export class CreateUserDto extends AssignRoleDto {
   @IsEmail()
   readonly email: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
   @MinLength(6)
   readonly password: string;
@@ -58,4 +61,9 @@ export class CreateUserDto extends AssignRoleDto {
 
   @IsOptional()
   readonly skypeId?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Validate(TenantIdAllowedForRolesConstraint)
+  tenantId?: number;
 }

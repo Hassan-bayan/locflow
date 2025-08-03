@@ -30,12 +30,12 @@ import { hashPasswordUtil } from 'src/app/shared/utils/hash.util';
 })
 export class UserEntity extends BaseEntity {
   @Column({
-    allowNull: false,
+    allowNull: true,
   })
   firstName: string;
 
   @Column({
-    allowNull: false,
+    allowNull: true,
   })
   lastName: string;
 

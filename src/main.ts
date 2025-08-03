@@ -32,7 +32,7 @@ async function bootstrap() {
       },
     }),
   );
-  app.setGlobalPrefix('api');
+  // app.setGlobalPrefix('api');
   app.enableShutdownHooks();
   const config = new DocumentBuilder()
     .setTitle('Rabbit API')

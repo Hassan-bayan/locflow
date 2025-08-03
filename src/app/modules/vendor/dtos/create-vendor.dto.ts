@@ -16,7 +16,7 @@ import { CustomFieldValueDto } from '../../setting/custom-fields/dto/custom-fiel
 
 export class CreateVendorDto extends OmitType(CreateUserDto, [
   'password',
-  'role',
+  'roleId',
 ] as const) {
   
   @ApiProperty()

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { UserEntity } from '../entities/user.entity';
 import { UserRepository } from '../repositories/user.repository';
 import { CreateUserDto } from '../dtos/create-user.dto';
@@ -39,9 +39,16 @@ export class UserService extends BaseService {
       const { tenantId } = currentUser;
 
       const roles = {
-        role: createUserDto.role,
+        roleId: createUserDto.roleId,
         permissions: createUserDto.permissions,
       };
+
+      const rolesRequireTenant = [2, 3, 8, 9, 10];
+      if (rolesRequireTenant.includes(createUserDto.roleId) && !createUserDto.tenantId) {
+        throw new BadRequestException(
+          `Users with roleId ${createUserDto.roleId} must be created under a tenant.`,
+        );
+      }
 
       const newUser = new UserEntity();
       Object.assign(newUser, createUserDto);
@@ -105,7 +112,7 @@ export class UserService extends BaseService {
     userId: number,
     assignRoleDto: AssignRoleDto,
   ) {
-    const { role, permissions } = assignRoleDto;
+    const { roleId, permissions } = assignRoleDto;
     const { tenantId } = user;
 
     const checkuser = await this.userRepository.findOneBy(
@@ -121,7 +128,7 @@ export class UserService extends BaseService {
     }
 
     const checkRoles = await this.roleRepository.findOneBy({
-      name: role,
+      name: roleId,
       tenantId,
     });
 
@@ -149,12 +156,12 @@ export class UserService extends BaseService {
     createdUser: UserEntity,
     assignRoleDto: AssignRoleDto,
   ) {
-    const { role, permissions } = assignRoleDto;
+    const { roleId, permissions } = assignRoleDto;
     const { tenantId } = user;
 
     const checkRoles = await this.roleRepository.findOneBy({
-      name: role,
-      tenantId,
+      id: roleId,
+      // tenantId,
     });
 
     if (!checkRoles) {

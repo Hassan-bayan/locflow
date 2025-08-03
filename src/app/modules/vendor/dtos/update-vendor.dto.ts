@@ -8,7 +8,7 @@ import { UpdateNestedCustomFieldValueDto } from '../../setting/custom-fields/dto
 
 export class UpdateVendorDto extends OmitType(CreateUserDto, [
     'password',
-    'role',
+    'roleId',
   ] as const){
 
     @ApiProperty()

@@ -56,7 +56,6 @@ module.exports = {
             password: hashSync('123456', salt),
             gender: 'male',
             roleId: 4, // Assign correct roleId for vendor
-            tenantId: 1,
           },
           {
             firstName: 'freelancer1',
@@ -65,7 +64,6 @@ module.exports = {
             password: hashSync('123456', salt),
             gender: 'male',
             roleId: 5, // Assign correct roleId for freelancer
-            tenantId: 1,
           },
           {
             firstName: 'pm',

@@ -5,18 +5,19 @@ import {
   IsArray,
   IsString,
   IsOptional,
+  IsNumber,
 } from 'class-validator';
 
 export class AssignRoleDto {
   @ApiProperty({
-    type: String,
+    type: Number,
     required: true,
-    description: 'Role name',
-    example: 'admin',
+    description: 'Role ID',
+    example: 1,
   })
-  @IsString()
+  @IsNumber()
   @IsNotEmpty()
-  role: string;
+  roleId: number;
 
   @ApiProperty({
     type: Array<string>,
