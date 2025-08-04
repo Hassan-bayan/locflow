@@ -8,13 +8,13 @@ import {
   Table,
 } from 'sequelize-typescript';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
-import { UserEntity } from '../../user/entities/user.entity';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { SourceEnum } from '../enums/source.enum';
 import { ClientOfficeEntity } from './client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
+import { UserEntity } from '../../user/entities/user.entity';
 
 @Table({
   tableName: 'clients',
@@ -105,24 +105,18 @@ export class ClientEntity extends BaseEntity {
   })
   currency?: CurrencyEntity;
 
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'accountManagerId',
-    onDelete: 'SET NULL',
-  })
-  accountManager?: UserEntity;
-
   @ForeignKey(() => UserEntity)
   @Column({
-    allowNull: true,
     type: DataType.BIGINT,
+    allowNull: true,
   })
-  salesPersonId?: number;
+  userId: number;
 
   @BelongsTo(() => UserEntity, {
-    foreignKey: 'salesPersonId',
+    foreignKey: 'userId',
     onDelete: 'SET NULL',
   })
-  salesPerson?: UserEntity;
+  user: UserEntity;
 
   @ForeignKey(() => TenantEntity)
   @Column({
@@ -170,31 +164,4 @@ export class ClientEntity extends BaseEntity {
     });
   }
 
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  createdById: number;
-
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'createdById',
-    as: 'createdBy',
-    onDelete: 'SET NULL',
-  })
-  createdBy: UserEntity;
-
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  updatedById?: number;
-
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'updatedById',
-    as: 'updatedBy',
-    onDelete: 'SET NULL',
-  })
-  updatedBy?: UserEntity;
 }

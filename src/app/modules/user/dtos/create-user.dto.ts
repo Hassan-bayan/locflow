@@ -64,6 +64,6 @@ export class CreateUserDto extends AssignRoleDto {
 
   @IsOptional()
   @IsNumber()
-  @Validate(TenantIdAllowedForRolesConstraint)
+  // @Validate(TenantIdAllowedForRolesConstraint)
   tenantId?: number;
 }

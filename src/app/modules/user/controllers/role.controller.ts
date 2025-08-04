@@ -64,11 +64,11 @@ export class RoleController {
     return role;
   }
 
-  @Delete(':id')
-  async remove(
-    @GetUser('tenantId') user: CurrentUserDto,
-    @Param('id') id: string,
-  ) {
-    await this.roleService.delete(user, id);
-  }
+  // @Delete(':id')
+  // async remove(
+  //   @GetUser('tenantId') user: CurrentUserDto,
+  //   @Param('id') id: string,
+  // ) {
+  //   await this.roleService.delete(user, id);
+  // }
 }

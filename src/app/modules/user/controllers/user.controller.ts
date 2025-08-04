@@ -60,7 +60,7 @@ export class UserController {
   @ApiBody({ type: CreateUserDto, description: 'User Information' })
   @Post()
   async create(
-    @GetUser('tenantId') user: CurrentUserDto,
+    @GetUser() user: CurrentUserDto,
     @Body() createUserDto: CreateUserDto,
   ) {
     const newUser = await this.userService.createUser(user, createUserDto);

@@ -7,6 +7,7 @@ import {
   Table,
   BeforeUpdate,
   BeforeCreate,
+  HasOne,
 } from 'sequelize-typescript';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
 import { Gender } from 'src/app/shared/enums/gender.enum';
@@ -14,6 +15,8 @@ import { RoleEntity } from './role.entity';
 import { PermissionEntity } from './permission.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { hashPasswordUtil } from 'src/app/shared/utils/hash.util';
+import { VendorEntity } from '../../vendor/entities/vendor.entity';
+import { ClientEntity } from '../../client/entities/client.entity';
 
 @Table({
   tableName: 'users',
@@ -103,6 +106,16 @@ export class UserEntity extends BaseEntity {
     onDelete: 'CASCADE',
   })
   tenant?: TenantEntity;
+
+  @HasOne(() => VendorEntity, {
+    foreignKey: 'userId',
+  })
+  vendor: VendorEntity;
+
+  @HasOne(() => ClientEntity, {
+    foreignKey: 'userId',
+  })
+  client: ClientEntity;
 
   @BelongsToMany(
     () => PermissionEntity,

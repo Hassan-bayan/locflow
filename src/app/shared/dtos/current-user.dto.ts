@@ -4,4 +4,5 @@ export class CurrentUserDto {
   readonly tenantId?: number;
   readonly acl?: any;
   readonly email?: string;
+  readonly roleId?: number;
 }

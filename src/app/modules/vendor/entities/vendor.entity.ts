@@ -81,14 +81,14 @@ export class VendorEntity extends BaseEntity {
 
   @ForeignKey(() => UserEntity)
   @Column({
-    allowNull: false,
     type: DataType.BIGINT,
+    allowNull: true,
   })
   userId: number;
 
   @BelongsTo(() => UserEntity, {
     foreignKey: 'userId',
-    onDelete: 'CASCADE',
+    onDelete: 'SET NULL',
   })
   user: UserEntity;
 
@@ -112,34 +112,6 @@ export class VendorEntity extends BaseEntity {
 
   @BelongsToMany(() => LookupEntity, () => VendorToolEntity)
   tools: LookupEntity[];
-
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  createdById: number;
-
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'createdById',
-    as: 'createdBy',
-    onDelete: 'SET NULL',
-  })
-  createdBy: UserEntity;
-
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  updatedById?: number;
-
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'updatedById',
-    as: 'updatedBy',
-    onDelete: 'SET NULL',
-  })
-  updatedBy?: UserEntity;
 
   static associate() {
     VendorEntity.hasMany(CustomFieldValueEntity, {

@@ -22,6 +22,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: PayloadDto): Promise<CurrentUserDto> {
-    return await this.authService.validateUserToken(payload);
+    const user = await this.authService.validateUserToken(payload);
+    return {
+      ...payload,
+      ...user,
+    };
   }
 }

@@ -17,8 +17,6 @@ module.exports = {
             individual: true,
             countryId: 1,
             tenantId: 1,
-            createdAt: new Date(),
-            updatedAt: new Date(),
           },
         ],
         {},

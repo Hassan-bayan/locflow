@@ -72,7 +72,7 @@ export class ClientService extends BaseService {
       ...createClientDto,
       tenantId,
       currencyId: currency.id,
-      createdById: userId,
+      // createdById: userId,
     });
   
     let clientOfficeIds: number[] = [];

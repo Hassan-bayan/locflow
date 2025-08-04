@@ -50,11 +50,13 @@ export class AuthService {
   }
 
   async login(user: UserEntity) {
-    const { id, uuid, tenantId } = user;
+    const { id, uuid, tenantId, email, roleId} = user;
     const tokenPayload: PayloadDto = {
       userId: id,
       uuid,
       tenantId,
+      email,
+      roleId
     };
 
     const token = this.jwtService.sign(tokenPayload, {
@@ -104,6 +106,8 @@ export class AuthService {
       userId: userCheck.id,
       uuid: userCheck.uuid,
       tenantId: userCheck.tenantId,
+      email: userCheck.email,
+      roleId: userCheck.roleId
     };
 
     const accessTokenExpiresIn = 100000000000000000000000000000000000000000000;

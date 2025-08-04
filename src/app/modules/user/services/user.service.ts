@@ -36,33 +36,93 @@ export class UserService extends BaseService {
 
   async createUser(currentUser: CurrentUserDto, createUserDto: CreateUserDto) {
     return await this.sequelize.transaction(async () => {
-      const { tenantId } = currentUser;
+      const rolesThatRequireTenant = [2, 3, 8, 9, 10]; // Admin, PM, AM, VM, BD
+      const targetRoleId = createUserDto.roleId;
+      const creatorTenantId = currentUser.tenantId;
+      const creatorRoleId = currentUser.roleId;
+      const isSuperAdmin = Number(creatorRoleId) === 1;
 
-      const roles = {
-        roleId: createUserDto.roleId,
-        permissions: createUserDto.permissions,
-      };
-
-      const rolesRequireTenant = [2, 3, 8, 9, 10];
-      if (rolesRequireTenant.includes(createUserDto.roleId) && !createUserDto.tenantId) {
-        throw new BadRequestException(
-          `Users with roleId ${createUserDto.roleId} must be created under a tenant.`,
-        );
+      // 🔐 Only superadmins can create other superadmins
+      if (targetRoleId === 1 && !isSuperAdmin) {
+        throw new BadRequestException('Only a Superadmin can create another Superadmin');
       }
 
+      // 👮‍♂️ Role-based creation restrictions for non-superadmins
+      if (!isSuperAdmin) {
+        switch (Number(creatorRoleId)) {
+          case 2: // Brand Manager
+            if (![3, 8, 9].includes(targetRoleId)) {
+              throw new BadRequestException('Brand Manager can only create PMs, AMs, or VMs');
+            }
+            break;
+
+          case 8: // Account Manager
+            if (targetRoleId !== 11) {
+              throw new BadRequestException('Account Managers can only create Clients');
+            }
+            break;
+
+          case 9: // Vendor Manager
+            if (targetRoleId !== 4) {
+              throw new BadRequestException('Vendor Managers can only create Vendors');
+            }
+            break;
+
+          case 10: // Business Developer
+            if (targetRoleId !== 11) {
+              throw new BadRequestException('Business Developers can only create Clients');
+            }
+            break;
+
+          default:
+            throw new BadRequestException('You are not authorized to create users');
+        }
+      }
+
+      // 🏢 Tenant validation based on creator role
+      if (rolesThatRequireTenant.includes(targetRoleId)) {
+        if (isSuperAdmin) {
+          // Superadmin must explicitly provide tenantId
+          if (!createUserDto.tenantId) {
+            throw new BadRequestException(
+              'Superadmin must provide tenantId when creating Admin, PM, AM, VM, or BD users',
+            );
+          }
+        } else {
+          // Force tenantId from creator
+          createUserDto.tenantId = creatorTenantId;
+        }
+      } else {
+        // For roles that do NOT require tenant, make sure non-superadmins can't spoof
+        if (!isSuperAdmin) {
+          createUserDto.tenantId = creatorTenantId;
+        } else {
+          // Optional: explicitly remove tenantId if not needed
+          createUserDto.tenantId = null;
+        }
+      }
+
+      // 👤 Create user entity
       const newUser = new UserEntity();
       Object.assign(newUser, createUserDto);
-      if (tenantId) {
-        newUser.tenantId = tenantId;
-      }
 
       const createdUser = await this.userRepository.create(
         newUser.get({ plain: true }),
       );
 
-      await this.assignRoleToUser(currentUser, createdUser, roles);
+      // 🛡️ Assign role and permissions
+      await this.assignRoleToUser(currentUser, createdUser, {
+        roleId: createUserDto.roleId,
+        permissions: createUserDto.permissions,
+      });
+
+      return createdUser;
     });
   }
+
+
+
+
 
   async findUserByEmail(email: string) {
     const user = await this.userRepository.findByEmail(email, {

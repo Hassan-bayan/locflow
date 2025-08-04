@@ -22,6 +22,15 @@ module.exports = {
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
         unique: true,
       },
+      userId: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
       name: {
         allowNull: false,
         type: Sequelize.STRING,
@@ -103,32 +112,6 @@ module.exports = {
       note: {
         type: Sequelize.TEXT,
         allowNull: true,
-      },
-      createdById: {
-        type: Sequelize.BIGINT,
-        allowNull: true,
-        references: {
-          model: 'users', // name of the UserEntity table
-          key: 'id',
-        },
-        onDelete: 'SET NULL',
-      },
-      updatedById: {
-        type: Sequelize.BIGINT,
-        allowNull: true,
-        references: {
-          model: 'users', // name of the UserEntity table
-          key: 'id',
-        },
-        onDelete: 'SET NULL',
-      },
-      createdAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
-      },
-      updatedAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
       },
       deletedAt: {
         type: Sequelize.DATE,

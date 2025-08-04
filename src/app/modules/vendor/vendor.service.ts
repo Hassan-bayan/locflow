@@ -42,8 +42,8 @@ export class VendorService extends BaseService {
       const vendor = await this.vendorRepository.create({
         ...createVendorDto,
         tenantId,
-        userId: id,
-        createdById: userId,
+        // userId: id,
+        // createdById: userId,
       });
 
       if (createVendorDto.customFieldValues?.length) {

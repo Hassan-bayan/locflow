@@ -34,6 +34,7 @@ module.exports = {
           { name: 'AM', tenantId: 1 },
           { name: 'VM', tenantId: 1 },
           { name: 'BD', tenantId: 1 },
+          { name: 'Client' },
         ],
         {},
       );

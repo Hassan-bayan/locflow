@@ -24,6 +24,15 @@ module.exports = {
         defaultValue: Sequelize.literal('uuid_generate_v4()'),
         unique: true,
       },
+      userId: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
       name: {
         type: Sequelize.STRING,
         allowNull: false,
@@ -32,7 +41,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: false,
         references: {
-          model: 'tenants', // Name of the TenantEntity table
+          model: 'tenants',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -58,43 +67,6 @@ module.exports = {
       note: {
         type: Sequelize.TEXT,
         allowNull: true,
-      },
-      userId: {
-        type: Sequelize.BIGINT,
-        allowNull: false,
-        references: {
-          model: 'users', // Name of the UserEntity table
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
-      },
-      createdById: {
-        type: Sequelize.BIGINT,
-        allowNull: true,
-        references: {
-          model: 'users', // name of the UserEntity table
-          key: 'id',
-        },
-        onDelete: 'SET NULL',
-      },
-      updatedById: {
-        type: Sequelize.BIGINT,
-        allowNull: true,
-        references: {
-          model: 'users', // name of the UserEntity table
-          key: 'id',
-        },
-        onDelete: 'SET NULL',
-      },
-      createdAt: {
-        type: Sequelize.DATE,
-        allowNull: false,
-        defaultValue: Sequelize.NOW,
-      },
-      updatedAt: {
-        type: Sequelize.DATE,
-        allowNull: false,
-        defaultValue: Sequelize.NOW,
       },
       deletedAt: {
         type: Sequelize.DATE,
