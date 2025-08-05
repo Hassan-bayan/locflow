@@ -19,16 +19,6 @@ module.exports = {
         type: Sequelize.STRING,
         allowNull: false,
       },
-      tenantId: {
-        type: Sequelize.BIGINT,
-        allowNull: true,
-        references: {
-          model: 'tenants',
-          key: 'id',
-        },
-        onUpdate: 'CASCADE',
-        onDelete: 'CASCADE',
-      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,

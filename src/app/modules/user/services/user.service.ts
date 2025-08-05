@@ -127,7 +127,10 @@ export class UserService extends BaseService {
         permissions: createUserDto.permissions,
       });
 
-      return createdUser;
+      const user = createdUser.get({ plain: true });
+
+      delete user.password;
+      return user
     });
   }
 

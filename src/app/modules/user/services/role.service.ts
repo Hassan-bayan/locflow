@@ -45,7 +45,6 @@ export class RoleService extends BaseService {
 
       const newRole = await this.roleRepository.create({
         name: createRoleDto.name,
-        tenantId,
       });
       await this.roleRepository.setPermissions(newRole, checkPermissions);
       return newRole;
@@ -74,10 +73,8 @@ export class RoleService extends BaseService {
   ): Promise<RoleEntity> {
     return await this.sequelize.transaction(async () => {
       const { name, permissions } = createRoleDto;
-      const { tenantId } = user;
       const role = await this.roleRepository.findOneBy({
         id,
-        tenantId,
       });
       const checkPermissions =
         await this.permissionRepository.findPermissionsByName(permissions);

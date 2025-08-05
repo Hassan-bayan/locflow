@@ -27,20 +27,6 @@ export class RoleEntity extends BaseEntity {
   @Column({ allowNull: false })
   name: string;
 
-  @ForeignKey(() => TenantEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  tenantId?: number;
-
-  @BelongsTo(() => TenantEntity, {
-    foreignKey: 'tenantId',
-    keyType: DataType.BIGINT,
-    onDelete: 'CASCADE',
-  })
-  tenant?: TenantEntity;
-
   @BelongsToMany(
     () => PermissionEntity,
     'roles_permissions',
