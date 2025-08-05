@@ -81,6 +81,9 @@ export class UserEntity extends BaseEntity {
   })
   skypeId?: string;
 
+  @Column({ allowNull: true, })
+  lastLoginTime: Date;
+
   @ForeignKey(() => RoleEntity)
   @Column({
     allowNull: true,

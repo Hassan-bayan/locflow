@@ -52,14 +52,26 @@ export class AuthService {
 
   async login(loginDto: LoginDto) {
     const user = await this.userRepository.findOneBy({
-      email: loginDto.email
+      email: loginDto.email,
     });
 
     if (!user || !(await compare(loginDto.password, user.password))) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const { id, uuid, tenantId, email, roleId } = user;
+    // ✅ Update login time and get updated user in one call
+    const updatedUserEntity = await this.userRepository.update(
+      { id: user.id },
+      { lastLoginTime: new Date() }
+    );
+
+    // Convert to plain object
+    const updatedUser = updatedUserEntity.get({ plain: true });
+
+    // Remove password
+    delete updatedUser.password;
+
+    const { id, uuid, tenantId, email, roleId } = updatedUser;
 
     const tokenPayload: PayloadDto = {
       userId: id,
@@ -69,22 +81,18 @@ export class AuthService {
       roleId,
     };
 
-    const token = this.jwtService.sign(tokenPayload, {
-      expiresIn: '10m',
-    });
-
-    const refreshToken = this.jwtService.sign(tokenPayload, {
-      expiresIn: '7d',
-    });
+    const token = this.jwtService.sign(tokenPayload, { expiresIn: '10m' });
+    const refreshToken = this.jwtService.sign(tokenPayload, { expiresIn: '7d' });
 
     return {
-      user,
+      user: updatedUser,
       token,
       refreshToken,
       accessTokenExpiresIn: 600,
       refreshTokenExpiresIn: 604800,
     };
   }
+
 
   async generateWsAuthToken(user: {
     userUuid: string;
