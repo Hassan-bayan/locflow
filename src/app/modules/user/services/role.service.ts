@@ -10,15 +10,21 @@ import {
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { Sequelize } from 'sequelize-typescript';
 import { BaseService } from 'src/app/shared/classes/base-service';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()
 export class RoleService extends BaseService {
+  
   constructor(
     private readonly roleRepository: RoleRepository,
     private readonly permissionRepository: PermissionRepository,
     private readonly sequelize: Sequelize,
   ) {
     super(roleRepository);
+  }
+
+  async findAllRoles(paginationDto: PaginationDto) {
+    return await this.roleRepository.findAllBy(paginationDto)
   }
 
   async createRole(

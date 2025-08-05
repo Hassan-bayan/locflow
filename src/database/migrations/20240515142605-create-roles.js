@@ -36,9 +36,9 @@ module.exports = {
     });
 
     await queryInterface.addIndex('roles', {
-      fields: ['tenantId', 'name'],
+      fields: ['name'],
       unique: true,
-      name: 'role_name_tenant',
+      name: 'role_name',
       where: {
         deletedAt: null,
       },

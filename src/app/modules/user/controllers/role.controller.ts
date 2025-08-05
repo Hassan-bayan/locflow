@@ -30,7 +30,7 @@ export class RoleController {
     @GetUser('tenantId') user: CurrentUserDto,
     @Query() paginationDto: PaginationDto,
   ) {
-    const roles = await this.roleService.findAll(user, paginationDto);
+    const roles = await this.roleService.findAllRoles(paginationDto);
 
     return roles;
   }
