@@ -10,6 +10,7 @@ import { UserRepository } from '../user/repositories/user.repository';
 import { UserEntity } from '../user/entities/user.entity';
 import { TenantRepository } from '../tenant/repositories/tenant.repository';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { LoginDto } from './dtos/login.dto';
 
 @Injectable()
 export class AuthService {
@@ -17,7 +18,7 @@ export class AuthService {
     private readonly userRepository: UserRepository,
     private readonly tenantRepository: TenantRepository,
     private readonly jwtService: JwtService,
-  ) {}
+  ) { }
 
   async verfiyUser(email: string, password: string) {
     const user = await this.userRepository.findByEmail(email);
@@ -49,23 +50,27 @@ export class AuthService {
     return { userId, uuid, tenantId, acl, email };
   }
 
-  async login(user: UserEntity) {
-    const { id, uuid, tenantId, email, roleId} = user;
+  async login(loginDto: LoginDto) {
+    const user = await this.userRepository.findOneBy({
+      email: loginDto.email
+    });
+
+    if (!user || !(await compare(loginDto.password, user.password))) {
+      throw new UnauthorizedException('Invalid credentials');
+    }
+
+    const { id, uuid, tenantId, email, roleId } = user;
+
     const tokenPayload: PayloadDto = {
       userId: id,
       uuid,
       tenantId,
       email,
-      roleId
+      roleId,
     };
 
-    const token = this.jwtService.sign(tokenPayload, {
-      // expiresIn: '1200000ms',
-    });
-
-    const refreshToken = this.jwtService.sign(tokenPayload, {
-      // expiresIn: '604800000ms', // Refresh token expires in 1 week
-    });
+    const token = this.jwtService.sign(tokenPayload);
+    const refreshToken = this.jwtService.sign(tokenPayload);
 
     return {
       user,

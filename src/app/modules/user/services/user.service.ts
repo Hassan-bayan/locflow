@@ -23,14 +23,34 @@ export class UserService extends BaseService {
   }
 
   async findAllUsers(user: CurrentUserDto, paginationDto: PaginationDto) {
-    const { tenantId } = user;
-    paginationDto.filters.push({
-      field: 'tenantId',
-      value: tenantId,
-    });
+    const { tenantId, roleId } = user;
+
+    if (!paginationDto.filters) {
+      paginationDto.filters = [];
+    }
+
+    const isBusinessDeveloper = Number(roleId) === 10;
+
+    // ✅ Only filter by tenantId if NOT a Business Developer
+    if (!isBusinessDeveloper) {
+      paginationDto.filters.push({
+        field: 'tenantId',
+        value: tenantId,
+      });
+    }
+
+    // ✅ Business Developer can only see clients (roleId = 11)
+    if (isBusinessDeveloper) {
+      paginationDto.filters.push({
+        field: 'roleId',
+        value: 11,
+      });
+    }
+
     const users = await this.userRepository.findAllBy(paginationDto, {
       exclude: ['password'],
     });
+
     return users;
   }
 
@@ -42,12 +62,12 @@ export class UserService extends BaseService {
       const creatorRoleId = currentUser.roleId;
       const isSuperAdmin = Number(creatorRoleId) === 1;
 
-      // 🔐 Only superadmins can create other superadmins
+      // Only superadmins can create other superadmins
       if (targetRoleId === 1 && !isSuperAdmin) {
         throw new BadRequestException('Only a Superadmin can create another Superadmin');
       }
 
-      // 👮‍♂️ Role-based creation restrictions for non-superadmins
+      // Role-based creation restrictions for non-superadmins
       if (!isSuperAdmin) {
         switch (Number(creatorRoleId)) {
           case 2: // Brand Manager
@@ -79,30 +99,22 @@ export class UserService extends BaseService {
         }
       }
 
-      // 🏢 Tenant validation based on creator role
-      if (rolesThatRequireTenant.includes(targetRoleId)) {
-        if (isSuperAdmin) {
-          // Superadmin must explicitly provide tenantId
-          if (!createUserDto.tenantId) {
-            throw new BadRequestException(
-              'Superadmin must provide tenantId when creating Admin, PM, AM, VM, or BD users',
-            );
-          }
-        } else {
-          // Force tenantId from creator
-          createUserDto.tenantId = creatorTenantId;
+      const isTenantRequired = rolesThatRequireTenant.includes(targetRoleId);
+      const isCreatingClientByBD = Number(creatorRoleId) === 10 && targetRoleId === 11;
+
+      if (isSuperAdmin) {
+        if (isTenantRequired && !createUserDto.tenantId) {
+          throw new BadRequestException(
+            'Superadmin must provide tenantId when creating Admin, PM, AM, VM, or BD users',
+          );
         }
+        createUserDto.tenantId = isTenantRequired ? createUserDto.tenantId : null;
       } else {
-        // For roles that do NOT require tenant, make sure non-superadmins can't spoof
-        if (!isSuperAdmin) {
-          createUserDto.tenantId = creatorTenantId;
-        } else {
-          // Optional: explicitly remove tenantId if not needed
-          createUserDto.tenantId = null;
-        }
+        // Non-superadmin
+        createUserDto.tenantId = isCreatingClientByBD ? null : creatorTenantId;
       }
 
-      // 👤 Create user entity
+
       const newUser = new UserEntity();
       Object.assign(newUser, createUserDto);
 
@@ -110,7 +122,6 @@ export class UserService extends BaseService {
         newUser.get({ plain: true }),
       );
 
-      // 🛡️ Assign role and permissions
       await this.assignRoleToUser(currentUser, createdUser, {
         roleId: createUserDto.roleId,
         permissions: createUserDto.permissions,
@@ -119,10 +130,6 @@ export class UserService extends BaseService {
       return createdUser;
     });
   }
-
-
-
-
 
   async findUserByEmail(email: string) {
     const user = await this.userRepository.findByEmail(email, {

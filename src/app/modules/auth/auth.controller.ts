@@ -6,13 +6,13 @@ import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { ApiTags } from '@nestjs/swagger';
 import { Public } from 'src/app/shared/decorators/public.decorator';
 import { getCookieOptions } from 'src/app/shared/utils/cookie.util';
-import { UserEntity } from '../user/entities/user.entity';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { LoginDto } from './dtos/login.dto';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(private readonly authService: AuthService) { }
 
   private handleAuthResposne(response: Response, payload: any) {
     response.cookie('rabbit', payload, getCookieOptions());
@@ -21,11 +21,9 @@ export class AuthController {
   @Public()
   @UseGuards(LocalAuthGuard)
   @Post('login')
-  async login(
-    @GetUser() user: UserEntity,
-    @Res({ passthrough: true }) response: Response,
+  async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) response: Response,
   ) {
-    const data = await this.authService.login(user);
+    const data = await this.authService.login(loginDto);
     this.handleAuthResposne(response, data.token);
     return data;
   }
