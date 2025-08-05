@@ -8,6 +8,7 @@ import {
   BeforeUpdate,
   BeforeCreate,
   HasOne,
+  AfterCreate,
 } from 'sequelize-typescript';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
 import { Gender } from 'src/app/shared/enums/gender.enum';
@@ -135,4 +136,16 @@ export class UserEntity extends BaseEntity {
       instance.password = await hashPasswordUtil(instance.password);
     }
   }
+
+  @AfterCreate
+  static async createClient(instance: UserEntity) {
+    const { id, email, firstName, lastName } = instance;
+
+    await ClientEntity.create({
+      userId: id,
+      email,
+      name: `${firstName ?? ''} ${lastName ?? ''}`.trim(),
+    });
+  }
 }
+

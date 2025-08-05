@@ -1,4 +1,3 @@
-import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
 import {
   BelongsTo,
   Column,
@@ -22,10 +21,7 @@ import { UserEntity } from '../../user/entities/user.entity';
   indexes: [
     {
       type: 'UNIQUE',
-      fields: ['name', 'tenantId'],
-    },
-    {
-      fields: ['tenantId'],
+      fields: ['name'],
     },
   ],
 })
@@ -117,19 +113,6 @@ export class ClientEntity extends BaseEntity {
     onDelete: 'SET NULL',
   })
   user: UserEntity;
-
-  @ForeignKey(() => TenantEntity)
-  @Column({
-    allowNull: false,
-    type: DataType.BIGINT,
-  })
-  tenantId: number;
-
-  @BelongsTo(() => TenantEntity, {
-    foreignKey: 'tenantId',
-    onDelete: 'CASCADE',
-  })
-  tenant: TenantEntity;
 
   @Column({
     type: DataType.TEXT,

@@ -1,5 +1,7 @@
 'use strict';
 
+const { CreatedAt, UpdatedAt } = require('sequelize-typescript');
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -13,10 +15,12 @@ module.exports = {
         [
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
-            name: 'Demo Client',
+            name: 'Business Wire',
             individual: true,
             countryId: 1,
-            tenantId: 1,
+            userId: 6,
+            createdAt: new Date(),
+            updatedAt: new Date(),
           },
         ],
         {},

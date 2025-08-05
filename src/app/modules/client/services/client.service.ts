@@ -70,7 +70,7 @@ export class ClientService extends BaseService {
   
     const client = await this.clientRepository.create({
       ...createClientDto,
-      tenantId,
+      // tenantId,
       currencyId: currency.id,
       // createdById: userId,
     });

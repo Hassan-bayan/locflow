@@ -4,7 +4,6 @@ const { genSaltSync, hashSync } = require('bcrypt');
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-
     // await queryInterface.sequelize.query(`TRUNCATE TABLE "users";`);
     // await queryInterface.sequelize.query(
     //   `TRUNCATE TABLE "users" RESTART IDENTITY;`,
@@ -72,6 +71,23 @@ module.exports = {
             password: hashSync('123456', salt),
             gender: 'male',
             roleId: 3,
+            tenantId: 1,
+          },
+          {
+            firstName: 'client',
+            lastName: 'client',
+            email: 'client@client.com',
+            password: hashSync('123456', salt),
+            gender: 'male',
+            roleId: 11,
+          },
+          {
+            firstName: 'AM',
+            lastName: 'AM',
+            email: 'am@am.com',
+            password: hashSync('123456', salt),
+            gender: 'male',
+            roleId: 8,
             tenantId: 1,
           },
         ],
