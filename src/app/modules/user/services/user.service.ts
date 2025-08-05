@@ -10,6 +10,7 @@ import { AssignRoleDto } from '../dtos/assign-role.dto';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { Sequelize } from 'sequelize-typescript';
 import { BaseService } from 'src/app/shared/classes/base-service';
+import { ClientEntity } from '../../client/entities/client.entity';
 
 @Injectable()
 export class UserService extends BaseService {
@@ -121,6 +122,15 @@ export class UserService extends BaseService {
       const createdUser = await this.userRepository.create(
         newUser.get({ plain: true }),
       );
+
+      if (createUserDto.roleId === 11) { // Assuming 11 is Client role
+        await ClientEntity.create({
+          userId: createdUser.id,
+          email: createdUser.email,
+          name: `${createdUser.firstName ?? ''} ${createdUser.lastName ?? ''}`.trim(),
+          accountManagerId: currentUser.userId,
+        });
+      }
 
       await this.assignRoleToUser(currentUser, createdUser, {
         roleId: createUserDto.roleId,

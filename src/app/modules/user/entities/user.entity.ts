@@ -137,15 +137,15 @@ export class UserEntity extends BaseEntity {
     }
   }
 
-  @AfterCreate
-  static async createClient(instance: UserEntity) {
-    const { id, email, firstName, lastName } = instance;
+  // @AfterCreate
+  // static async createClient(instance: UserEntity) {
+  //   const { id, email, firstName, lastName } = instance;
 
-    await ClientEntity.create({
-      userId: id,
-      email,
-      name: `${firstName ?? ''} ${lastName ?? ''}`.trim(),
-    });
-  }
+  //   await ClientEntity.create({
+  //     userId: id,
+  //     email,
+  //     name: `${firstName ?? ''} ${lastName ?? ''}`.trim(),
+  //   });
+  // }
 }
 
