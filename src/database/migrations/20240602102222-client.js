@@ -100,6 +100,15 @@ module.exports = {
         },
         onDelete: 'SET NULL',
       },
+      tenantId: {
+        allowNull: false,
+        type: Sequelize.BIGINT,
+        references: {
+          model: 'tenants', // name of the TenantEntity table
+          key: 'id',
+        },
+        onDelete: 'CASCADE',
+      },
       note: {
         type: Sequelize.TEXT,
         allowNull: true,

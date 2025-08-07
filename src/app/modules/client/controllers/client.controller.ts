@@ -32,7 +32,7 @@ export class ClientController {
 
   @Get()
   async findAll(
-    @GetUser('tenantId') user: CurrentUserDto,
+    @GetUser() user: CurrentUserDto,
     @Query() paginationDto: PaginationDto,
   ) {
     return await this.clientService.findAll(user, paginationDto);

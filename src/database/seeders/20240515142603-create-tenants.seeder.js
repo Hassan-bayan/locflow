@@ -18,15 +18,6 @@ module.exports = {
         [
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
-            name: 'Bayan-tech',
-            email: 'bayan-tech@bayan-tech.com',
-            address: 'unknown',
-            phone: '+201030352710',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-          {
-            uuid: Sequelize.literal('uuid_generate_v4()'),
             name: 'Laoret',
             email: 'laoret@laoret.com',
             address: 'unknown',

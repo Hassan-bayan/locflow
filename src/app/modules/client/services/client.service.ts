@@ -25,6 +25,7 @@ import { CustomFieldsValueRepository } from '../../setting/custom-fields/reposit
 import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
 import { WWCRepository } from '../repositories/wwc.repository';
 import { WWCEntity } from '../entities/wwc-entity';
+import { ClientEntity } from '../entities/client.entity';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -134,7 +135,10 @@ export class ClientService extends BaseService {
     return client;
   }
   
-  
+  async findAllClients(user: CurrentUserDto, paginationDto: PaginationDto) {
+    // only show the clients where has projects with my brand as pm or brand manager
+    const client = await ClientEntity.findAll({})
+  }
 
   async findOneDetails(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;

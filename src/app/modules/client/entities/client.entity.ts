@@ -14,6 +14,7 @@ import { ClientOfficeEntity } from './client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { UserEntity } from '../../user/entities/user.entity';
+import { TenantEntity } from '../../tenant/entities/tenant.entity';
 
 @Table({
   tableName: 'clients',
@@ -113,6 +114,19 @@ export class ClientEntity extends BaseEntity {
     onDelete: 'SET NULL',
   })
   user: UserEntity;
+
+  @ForeignKey(() => TenantEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  tenantId: number;
+
+  @BelongsTo(() => TenantEntity, {
+    foreignKey: 'tenantId',
+    onDelete: 'CASCADE',
+  })
+  tenant: TenantEntity;
 
   @Column({
     type: DataType.TEXT,

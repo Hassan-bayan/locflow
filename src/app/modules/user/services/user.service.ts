@@ -123,12 +123,14 @@ export class UserService extends BaseService {
         newUser.get({ plain: true }),
       );
 
-      if (createUserDto.roleId === 11) { // Assuming 11 is Client role
+      // to be changed to signal
+      if (createUserDto.roleId === 11) {
         await ClientEntity.create({
           userId: createdUser.id,
           email: createdUser.email,
           name: `${createdUser.firstName ?? ''} ${createdUser.lastName ?? ''}`.trim(),
           accountManagerId: currentUser.userId,
+          tenantId: createdUser.tenantId
         });
       }
 
