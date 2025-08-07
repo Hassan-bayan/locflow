@@ -16,6 +16,9 @@ module.exports = {
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
             name: 'Business Wire',
+            email: 'info@businesswire.com',
+            contactNumber: '01123234342',
+            taxNo: '3n23rbbr43brbjh',
             individual: true,
             countryId: 1,
             userId: 6,
@@ -27,6 +30,9 @@ module.exports = {
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
             name: 'Uber',
+            email: 'info@uber.com',
+            contactNumber: '01243434565',
+            taxNo: '3n23rbbrfwefnjnh',
             individual: true,
             countryId: 1,
             userId: 8,
@@ -38,6 +44,9 @@ module.exports = {
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
             name: 'Morning Side',
+            email: 'info@morningside.com',
+            contactNumber: '01123234353',
+            taxNo: '9d23rdwendj43443brbjh',
             individual: true,
             countryId: 1,
             userId: 9,

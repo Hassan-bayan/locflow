@@ -1,5 +1,5 @@
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
-import { TenantEntity } from '../../tenant/entities/tenant.entity';
+// import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { VendorTypeEnum } from '../enums/vendor-type.enum';
 import {
@@ -39,18 +39,18 @@ export class VendorEntity extends BaseEntity {
   })
   name: string;
 
-  @ForeignKey(() => TenantEntity)
-  @Column({
-    allowNull: false,
-    type: DataType.BIGINT,
-  })
-  tenantId: number;
+  // @ForeignKey(() => TenantEntity)
+  // @Column({
+  //   allowNull: false,
+  //   type: DataType.BIGINT,
+  // })
+  // tenantId: number;
 
-  @BelongsTo(() => TenantEntity, {
-    foreignKey: 'tenantId',
-    onDelete: 'CASCADE',
-  })
-  tenant: TenantEntity;
+  // @BelongsTo(() => TenantEntity, {
+  //   foreignKey: 'tenantId',
+  //   onDelete: 'CASCADE',
+  // })
+  // tenant: TenantEntity;
 
   @ForeignKey(() => LookupEntity)
   @Column({

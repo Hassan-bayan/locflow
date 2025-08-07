@@ -64,15 +64,15 @@ export class ClientService extends BaseService {
       );
     }
   
-    const currency = await this.currencyService.findOneBy({
-      field: 'default',
-      value: true,
-    });
+    // const currency = await this.currencyService.findOneBy({
+    //   field: 'default',
+    //   value: true,
+    // });
   
     const client = await this.clientRepository.create({
       ...createClientDto,
       // tenantId,
-      currencyId: currency.id,
+      // currencyId: currency.id,
       // createdById: userId,
     });
   

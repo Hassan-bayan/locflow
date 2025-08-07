@@ -17,11 +17,12 @@ import { UpdateProjectDto } from '../dto/update-project.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
 import { ApiTags } from '@nestjs/swagger';
 import { UpdateNestedProjectDto } from '../dto/update-nested-project.dto';
+import { ProjectFilterDto } from '../dto/filter-project.dto';
 
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectController {
-  constructor(private readonly projectService: ProjectService) {}
+  constructor(private readonly projectService: ProjectService) { }
 
   @Post()
   async create(
@@ -42,10 +43,12 @@ export class ProjectController {
   @Get()
   async findAll(
     @GetUser('tenantId') currentUser: CurrentUserDto,
-    @Query() paginationDto: PaginationDto,
+    @Query() query: ProjectFilterDto,
   ) {
-    return await this.projectService.findAllProject(currentUser, paginationDto);
+    const { clientId, ...paginationDto } = query;
+    return await this.projectService.findAllProject(paginationDto, currentUser, clientId);
   }
+
 
   @Get(':uuid/jobs')
   async projectJobs(

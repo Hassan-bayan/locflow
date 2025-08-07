@@ -23,15 +23,6 @@ module.exports = {
         },
         onDelete: 'CASCADE',
       },
-      tenantId: {
-        type: Sequelize.BIGINT,
-        allowNull: false,
-        references: {
-          model: 'tenants',
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
-      },
       toolId: {
         type: Sequelize.BIGINT,
         allowNull: false,
@@ -58,7 +49,7 @@ module.exports = {
     });
 
     await queryInterface.addIndex('vendor_tools', {
-      fields: ['tenantId', 'vendorId', 'toolId'],
+      fields: ['vendorId', 'toolId'],
       unique: true,
       name: 'vendor_tools_vendorId_toolId',
     });

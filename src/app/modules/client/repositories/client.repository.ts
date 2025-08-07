@@ -17,44 +17,98 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
 
   async findClientDetails(filters: WhereOptions<Attributes<ClientEntity>>) {
     const client = await this.clientModel.findOne({
-        where: filters,
-        include: [
-            { association: 'accountManager' },
-            { association: 'currency' },
-            { association: 'country' },
-            { association: 'contacts' },
+      where: filters,
+      attributes: ['id', 'uuid', 'name', 'email', 'contactNumber', 'taxNo'],
+      include: [
+        {
+          association: 'contacts',
+          attributes: ['address'],
+          include: [
             {
-                association: 'addOnes',
-                attributes: ['id', 'attrName'],
-                include: [
-                    {
-                        association: 'attrValues',
-                        attributes: ['id', 'attrValue'],
-                    },
-                ],
+              association: 'currency',
+              attributes: ['name', 'symbol', 'ISOCode'],
             },
             {
-                model: CustomFieldValueEntity,
-                as: 'customFieldValues',
-                required: false,
-                include: [
+              association: 'country',
+              attributes: ['name'],
+            },
+            {
+              association: 'projects',
+              attributes: ['name'],
+              include: [
+                {
+                  association: 'jobs',
+                  attributes: ['name'],
+                  include: [
                     {
-                        model: CustomFieldEntity,
-                        as: 'customField',
-                        where: {
-                            modelName: 'Client',
+                      association: 'sourceLanguage',
+                      attributes: ['name', 'symbol', 'ISOCode2L'],
+                    },
+                    {
+                      association: 'targetLanguages',
+                      attributes: ['name', 'symbol', 'ISOCode2L'],
+                    },
+                    {
+                      association: 'tasks',
+                      attributes: ['name', 'startDate', 'endDate'],
+                      include: [
+                        {
+                          association: 'vendor',
+                          attributes: ['name', 'contactNumber', 'type'],
+                          include: [
+                            {
+                              association: 'tools',
+                              attributes: ['name'],
+                              through: { attributes: [] },
+                            },
+                          ],
                         },
-                        required: true,
-                        attributes: ['name', 'dataType'],
+                      ],
                     },
-                ],
-                attributes: ['id','attrValue'],
+                  ],
+                },
+              ],
             },
-        ],
+          ]
+        },
+
+        {
+          association: 'accountManager',
+          attributes: ['firstName', 'email'],
+        }
+
+        , {
+          association: 'addOnes',
+          attributes: ['id', 'attrName'],
+          include: [
+            {
+              association: 'attrValues',
+              attributes: ['id', 'attrValue'],
+            },
+          ],
+        },
+        {
+          model: CustomFieldValueEntity,
+          as: 'customFieldValues',
+          required: false,
+          include: [
+            {
+              model: CustomFieldEntity,
+              as: 'customField',
+              where: {
+                modelName: 'Client',
+              },
+              required: true,
+              attributes: ['name', 'dataType'],
+            },
+          ],
+          attributes: ['id', 'attrValue'],
+        },
+      ],
     });
 
     return client?.get({ plain: true }) ?? null;
-}
+  }
 
   async getClientPersons(
     filters: WhereOptions<Attributes<ClientEntity>>,

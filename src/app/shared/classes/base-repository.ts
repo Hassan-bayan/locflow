@@ -20,6 +20,10 @@ export abstract class BaseRepository<T extends Model> {
       model.name.charAt(0).toUpperCase() + singular(model.name).slice(1);
   }
 
+  async findAndCountAll(findOptions: FindOptions = {}) {
+    return this.model.findAndCountAll(findOptions);
+  }
+
   async findAllBy(
     paginationDto: PaginationDto,
     extendPaginationDto: ExtendPaginationDto = {

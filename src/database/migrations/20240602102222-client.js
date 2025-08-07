@@ -68,15 +68,15 @@ module.exports = {
         type: Sequelize.STRING,
         allowNull: true,
       },
-      currencyId: {
-        type: Sequelize.BIGINT,
-        allowNull: true,
-        references: {
-          model: 'currencies', // name of the CurrencyEntity table
-          key: 'id',
-        },
-        onDelete: 'SET NULL',
-      },
+      // currencyId: {
+      //   type: Sequelize.BIGINT,
+      //   allowNull: true,
+      //   references: {
+      //     model: 'currencies', // name of the CurrencyEntity table
+      //     key: 'id',
+      //   },
+      //   onDelete: 'SET NULL',
+      // },
       accountManagerId: {
         type: Sequelize.BIGINT,
         allowNull: true,

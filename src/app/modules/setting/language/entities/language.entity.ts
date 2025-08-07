@@ -6,7 +6,6 @@ import {
   ForeignKey,
   Table,
 } from 'sequelize-typescript';
-import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
 
 @Table({
   tableName: 'languages',
@@ -14,10 +13,7 @@ import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
   indexes: [
     {
       type: 'UNIQUE',
-      fields: ['name', 'tenantId'],
-    },
-    {
-      fields: ['tenantId'],
+      fields: ['name'],
     },
   ],
 })
@@ -26,19 +22,6 @@ export class LanguageEntity extends BaseEntity {
     allowNull: false,
   })
   name: string;
-
-  @ForeignKey(() => TenantEntity)
-  @Column({
-    allowNull: false,
-    type: DataType.BIGINT,
-  })
-  tenantId: number;
-
-  @BelongsTo(() => TenantEntity, {
-    foreignKey: 'tenantId',
-    onDelete: 'CASCADE',
-  })
-  tenant: TenantEntity;
 
   @Column({
     allowNull: false,

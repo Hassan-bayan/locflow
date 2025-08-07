@@ -7,7 +7,7 @@ import {
   Table,
 } from 'sequelize-typescript';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
-import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
+// import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { SourceEnum } from '../enums/source.enum';
 import { ClientOfficeEntity } from './client-office.entity';
@@ -62,32 +62,6 @@ export class ClientEntity extends BaseEntity {
   })
   countryId: number;
 
-  @Column({
-    allowNull: true,
-  })
-  state: string;
-
-  @ForeignKey(() => CurrencyEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  currencyId: number;
-
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  accountManagerId: number;
-
-  @Column({
-    allowNull: true,
-    type: DataType.ENUM,
-    values: Object.values(SourceEnum),
-  })
-  source: SourceEnum;
-
   @BelongsTo(() => LookupEntity, {
     foreignKey: 'countryId',
     constraints: false,
@@ -96,11 +70,24 @@ export class ClientEntity extends BaseEntity {
   })
   country?: LookupEntity;
 
-  @BelongsTo(() => CurrencyEntity, {
-    foreignKey: 'currencyId',
-    onDelete: 'SET NULL',
+  @Column({
+    allowNull: true,
   })
-  currency?: CurrencyEntity;
+  state: string;
+
+  @Column({
+    allowNull: true,
+    type: DataType.ENUM,
+    values: Object.values(SourceEnum),
+  })
+  source: SourceEnum;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: true,
+    type: DataType.BIGINT,
+  })
+  accountManagerId: number;
 
   @ForeignKey(() => UserEntity)
   @Column({
@@ -110,10 +97,11 @@ export class ClientEntity extends BaseEntity {
   userId: number;
 
   @BelongsTo(() => UserEntity, {
-    foreignKey: 'userId',
+    foreignKey: 'accountManagerId',
+    as: 'accountManager',
     onDelete: 'SET NULL',
   })
-  user: UserEntity;
+  accountManager: UserEntity;
 
   @ForeignKey(() => TenantEntity)
   @Column({

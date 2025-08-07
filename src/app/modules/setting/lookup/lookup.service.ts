@@ -31,7 +31,7 @@ export class LookupService extends BaseService {
 
     return await this.lookupRepository.create({
       ...createLookupDto,
-      tenantId,
+      // tenantId,
     });
   }
 

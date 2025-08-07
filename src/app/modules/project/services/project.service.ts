@@ -20,6 +20,7 @@ import { EntityName } from '../../../../app/shared/enums/entity-name.enum';
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
+import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -109,7 +110,7 @@ export class ProjectService extends BaseService {
     try {
       const { tenantId, userId } = currentUser;
       const { jobs, ...projectData } = createProjectDto;
-  
+
       const project = await this.projectRepository.create(
         {
           ...projectData,
@@ -118,12 +119,12 @@ export class ProjectService extends BaseService {
         },
         { transaction },
       );
-  
+
       if (jobs && jobs.length > 0) {
         await Promise.all(
           jobs.map(async (job) => {
             const { tasks, targetLanguageWorkQuantities, ...jobData } = job;
-  
+
             const jobEntities = targetLanguageWorkQuantities.map(({ targetLanguageId, workQuantity }) => ({
               ...jobData,
               tenantId,
@@ -131,9 +132,9 @@ export class ProjectService extends BaseService {
               workQuantity,
               projectId: project.id,
             }));
-  
+
             const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
-  
+
             if (tasks && tasks.length > 0) {
               await Promise.all(
                 createdJobs.map((jobEntity) => {
@@ -149,9 +150,9 @@ export class ProjectService extends BaseService {
           }),
         );
       }
-  
+
       await this.createProjectFolder(currentUser, project.id, project.name);
-  
+
       if (createProjectDto.customFieldValues?.length) {
         await this.customFieldsService.createCustomField({
           customFieldValues: createProjectDto.customFieldValues,
@@ -159,7 +160,7 @@ export class ProjectService extends BaseService {
           model: CustomFieldValueEntity,
         });
       }
-  
+
       await transaction.commit();
       return project;
     } catch (error) {
@@ -194,23 +195,51 @@ export class ProjectService extends BaseService {
     return project;
   }
 
-  async findAllProject(
-    currentUser: CurrentUserDto,
-    paginationDto: PaginationDto,
-  ) {
-    const { tenantId } = currentUser;
-    paginationDto.filters.push({ field: 'tenantId', value: tenantId });
-    const projects = await this.projectRepository.findAllBy(paginationDto, {
-      relations: [
-        { association: 'clientOffice', attributes: ['id', 'name'] },
+  async findAllProject(paginationDto: PaginationDto, currentUser: any, clientId?: number) {
+    const { limit, page } = paginationDto;
+    const offset = (page - 1) * limit;
+    const tenantId = currentUser.tenantId;
+
+    const { rows, count } = await this.projectRepository.findAndCountAll({
+      where: { tenantId },
+      limit,
+      offset,
+      order: [['createdAt', 'DESC']],
+      include: [
+        {
+          association: 'clientOffice',
+          attributes: ['id', 'name'],
+          required: true,
+          include: clientId
+            ? [
+              {
+                association: 'client',
+                attributes: [],
+                where: { id: clientId },
+                required: true,
+              },
+            ]
+            : [],
+        },
         {
           association: 'primaryPM',
           attributes: ['id', 'firstName', 'lastName', 'email'],
         },
+        {
+          association: 'jobs',
+          attributes: ['name'],
+        },
       ],
     });
 
-    return projects;
+    const totalPages = Math.ceil(count / limit);
+
+    return {
+      items: rows,
+      totalCount: count,
+      totalPages,
+      currentPage: page,
+    };
   }
 
   async updateProject(

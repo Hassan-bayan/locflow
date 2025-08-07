@@ -15,7 +15,6 @@ module.exports = {
             uuid: Sequelize.literal('uuid_generate_v4()'),
             name: 'Vendor1',
             type: 'Freelancer',
-            tenantId: 1,
             userId: 3,
           },
         ],

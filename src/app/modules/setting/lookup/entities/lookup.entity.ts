@@ -5,7 +5,6 @@ import {
   ForeignKey,
   Table,
 } from 'sequelize-typescript';
-import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
 
 @Table({
@@ -14,10 +13,7 @@ import { BaseEntity } from 'src/app/shared/classes/base-entity';
   indexes: [
     {
       type: 'UNIQUE',
-      fields: ['name', 'lookupType', 'tenantId'],
-    },
-    {
-      fields: ['tenantId'],
+      fields: ['name', 'lookupType'],
     },
   ],
 })
@@ -39,17 +35,4 @@ export class LookupEntity extends BaseEntity {
     defaultValue: false,
   })
   default: boolean;
-
-  @ForeignKey(() => TenantEntity)
-  @Column({
-    allowNull: false,
-    type: DataType.BIGINT,
-  })
-  tenantId: number;
-
-  @BelongsTo(() => TenantEntity, {
-    foreignKey: 'tenantId',
-    keyType: DataType.BIGINT,
-  })
-  tenant: TenantEntity;
 }

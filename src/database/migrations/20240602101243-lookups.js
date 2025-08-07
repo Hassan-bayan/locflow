@@ -5,7 +5,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     // Drop existing indexes if they exist
     await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "lookups_name_lookupType_tenantId";',
+      'DROP INDEX IF EXISTS "lookups_name_lookupType";',
     );
 
     // Create the table
@@ -38,15 +38,6 @@ module.exports = {
         type: Sequelize.BOOLEAN,
         defaultValue: false,
       },
-      tenantId: {
-        allowNull: false,
-        type: Sequelize.BIGINT,
-        references: {
-          model: 'tenants', // name of the TenantEntity table
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
-      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
@@ -63,9 +54,9 @@ module.exports = {
 
     // Add the indexes
     await queryInterface.addIndex('lookups', {
-      fields: ['tenantId', 'name', 'lookupType'],
+      fields: [ 'name', 'lookupType'],
       unique: true,
-      name: 'lookups_name_lookupType_tenantId',
+      name: 'lookups_name_lookupType',
        where: {
         deletedAt: null,
       },

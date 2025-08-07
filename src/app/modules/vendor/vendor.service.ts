@@ -41,7 +41,7 @@ export class VendorService extends BaseService {
       });
       const vendor = await this.vendorRepository.create({
         ...createVendorDto,
-        tenantId,
+        // tenantId,
         // userId: id,
         // createdById: userId,
       });
@@ -189,7 +189,7 @@ export class VendorService extends BaseService {
     const { tenantId } = currentUser;
 
     const data = await this.vendorRepository.getVendorPriceList({
-      tenantId,
+      // tenantId,
       uuid,
     });
 

@@ -5,7 +5,7 @@ module.exports = {
   async up(queryInterface, Sequelize) {
     // Drop existing indexes if they exist
     await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "languages_name_tenant_id";',
+      'DROP INDEX IF EXISTS "languages_name";',
     );
 
     // Create the table
@@ -25,15 +25,6 @@ module.exports = {
       name: {
         allowNull: false,
         type: Sequelize.STRING,
-      },
-      tenantId: {
-        allowNull: false,
-        type: Sequelize.BIGINT,
-        references: {
-          model: 'tenants',
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
       },
       symbol: {
         allowNull: false,
@@ -71,8 +62,8 @@ module.exports = {
 
     // Add the indexes
     await queryInterface.sequelize.query(`
-      CREATE UNIQUE INDEX languages_name_tenant_id
-      ON languages ("tenantId", name)
+      CREATE UNIQUE INDEX languages_name
+      ON languages (name)
       INCLUDE (symbol)
       WHERE "deletedAt" IS NULL;
     `);

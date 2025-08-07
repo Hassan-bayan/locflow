@@ -17,6 +17,7 @@ import { ClientEntity } from './client.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-type.enum';
 import { WWCEntity } from './wwc-entity';
+import { ProjectEntity } from '../../project/entities/project.entity';
 
 @Table({
   tableName: 'client_offices',
@@ -162,4 +163,10 @@ export class ClientOfficeEntity extends BaseEntity {
     foreignKey: 'clientOfficeId',
   })
   wwc: WWCEntity[];
+
+  @HasMany(() => ProjectEntity, {
+    foreignKey: 'clientOfficeId',
+  })
+  projects: ProjectEntity[];
+
 }

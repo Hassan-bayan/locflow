@@ -43,7 +43,6 @@ export class LanguageService extends BaseService {
     const { tenantId } = currentUser;
     return await this.languageRepository.create({
       ...createLanguageDto,
-      tenantId,
     });
   }
 
