@@ -3,6 +3,7 @@ import {
   Catch,
   ArgumentsHost,
   HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import { Response } from 'express';
 import { UniqueConstraintError } from 'sequelize';
@@ -13,28 +14,38 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   catch(exception: any, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    let status: number = 500;
-    let errorsMsg: string = exception?.message;
+
+    let status = HttpStatus.INTERNAL_SERVER_ERROR;
+    let errorsMsg: string | string[] = 'Internal server error';
+
+    // Handle NestJS HttpException
     if (exception instanceof HttpException) {
-      status = exception?.getStatus() ?? 500;
-
-      errorsMsg = exception['response']
-        ? exception['response']?.message
-        : exception?.message;
+      status = exception.getStatus();
+      const res = exception.getResponse();
+      if (typeof res === 'string') {
+        errorsMsg = res;
+      } else if (typeof res === 'object' && res !== null) {
+        errorsMsg = (res as any).message ?? JSON.stringify(res);
+      }
     }
 
-    if (exception instanceof UniqueConstraintError) {
-      status = 400;
-      errorsMsg = exception.errors[0].message;
+    // Handle Sequelize unique constraint
+    else if (exception instanceof UniqueConstraintError) {
+      status = HttpStatus.BAD_REQUEST;
+      errorsMsg = exception.errors?.[0]?.message || 'Unique constraint error';
     }
 
-    if (exception instanceof AxiosError) {
-      status = exception?.status ?? 500;
+    // Handle Axios error
+    else if (exception instanceof AxiosError) {
+      status = exception.response?.status ?? HttpStatus.INTERNAL_SERVER_ERROR;
+      errorsMsg =
+        exception.response?.data?.message ||
+        exception.message ||
+        'External service error';
     }
-
     response.status(status).json({
       success: false,
-      message: errorsMsg || 'Internal server error',
+      message: errorsMsg,
     });
   }
 }

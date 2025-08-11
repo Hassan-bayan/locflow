@@ -12,10 +12,11 @@ import { SequelizeModule } from '@nestjs/sequelize';
 import { UserEntity } from './entities/user.entity';
 import { RoleEntity } from './entities/role.entity';
 import { PermissionEntity } from './entities/permission.entity';
+import { ProjectUserEntity } from './entities/project-users.entity';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([UserEntity, RoleEntity, PermissionEntity]),
+    SequelizeModule.forFeature([UserEntity, RoleEntity, PermissionEntity, ProjectUserEntity]),
   ],
   providers: [
     UserRepository,

@@ -6,6 +6,7 @@ import {
   Param,
   Delete,
   Get,
+  UseGuards,
 } from '@nestjs/common';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
@@ -14,11 +15,17 @@ import { CreateJobDto } from '../dto/create-job.dto';
 import { UpdateJobDto } from '../dto/update-job.dto';
 import { Public } from 'src/app/shared/decorators/public.decorator';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
 
+
+@ApiBearerAuth()
+@ApiTags('Jobs')
 @Controller('jobs')
 export class JobController {
-  constructor(private readonly jobService: JobService) {}
+  constructor(private readonly jobService: JobService) { }
 
+  @UseGuards(BrandAdmin_PMGuard)
   @Post()
   async create(
     @GetUser() user: CurrentUserDto,

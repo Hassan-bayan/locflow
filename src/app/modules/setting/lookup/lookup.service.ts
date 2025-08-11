@@ -76,7 +76,7 @@ export class LookupService extends BaseService {
   ) {
     const { tenantId } = currentUser;
     const lookup = await this.lookupRepository.findOneBy({
-      tenantId,
+      // tenantId,
       id,
       lookupType,
     });

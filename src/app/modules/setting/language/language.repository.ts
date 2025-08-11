@@ -26,10 +26,9 @@ export class LanguageRepository extends BaseRepository<LanguageEntity> {
     return lang;
   }
 
-  async findByIdsIn(tenantId: number, filters: Array<number>) {
+  async findByIdsIn( filters: Array<number>) {
     const lang = await this.langModel.findAll({
       where: {
-        tenantId,
         id: {
           [Op.in]: filters,
         },

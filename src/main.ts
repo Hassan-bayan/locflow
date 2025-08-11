@@ -38,6 +38,10 @@ async function bootstrap() {
     .setTitle('Rabbit API')
     .setDescription('Rabbit API')
     .setVersion('1.0')
+    .addSecurity('bearer', {
+      type: 'http',
+      scheme: 'bearer',
+    })
     .addTag('api')
     .build();
   const document = SwaggerModule.createDocument(app, config);

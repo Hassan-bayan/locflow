@@ -21,6 +21,8 @@ import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
+import { ClientOfficeService } from '../../client/services/client-office.service';
+import { ProjectUserEntity } from '../../user/entities/project-users.entity';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -35,6 +37,7 @@ export class ProjectService extends BaseService {
     private readonly sequelize: Sequelize,
     private readonly addOnesService: AddOnesService,
     private readonly customFieldsService: CustomFieldsService,
+    private readonly clientOfficeService: ClientOfficeService
   ) {
     super(projectRepository);
   }
@@ -44,10 +47,10 @@ export class ProjectService extends BaseService {
     createProjectDto: CreateProjectDto | UpdateProjectDto,
   ) {
     // check client if exists
-    if (createProjectDto.clientId) {
-      await this.clientService.findOneById(
+    if (createProjectDto.clientOfficeId) {
+      await this.clientOfficeService.findOneById(
         currentUser,
-        createProjectDto.clientId,
+        createProjectDto.clientOfficeId,
       );
     }
 
@@ -86,20 +89,36 @@ export class ProjectService extends BaseService {
     currentUser: CurrentUserDto,
     createProjectDto: CreateProjectDto,
   ) {
-    return await this.sequelize.transaction(async () => {
+    return await this.sequelize.transaction(async (transaction) => {
       await this.validateProject(currentUser, createProjectDto);
       const { tenantId, userId } = currentUser;
 
-      const project = await this.projectRepository.create({
-        ...createProjectDto,
-        tenantId,
-        createdById: userId,
-      });
+      const { userIds, ...projectData } = createProjectDto;
+
+      const project = await this.projectRepository.create(
+        {
+          ...projectData,
+          tenantId,
+          createdById: userId,
+        },
+        { transaction }
+      );
+
       await this.createProjectFolder(currentUser, project.id, project.name);
+
+      if (userIds && userIds.length > 0) {
+        const projectUsers = userIds.map((id) => ({
+          projectId: project.id,
+          userId: id,
+        }));
+
+        await ProjectUserEntity.bulkCreate(projectUsers, { transaction });
+      }
 
       return project;
     });
   }
+
 
   async createNestedProject(
     currentUser: CurrentUserDto,
@@ -188,7 +207,7 @@ export class ProjectService extends BaseService {
       deadline: dueDate,
       description,
       clientOfficeId: client.id,
-      primaryPMId: 2,
+      // primaryPMId: 2,
     });
     await this.createProjectFolder({ tenantId: 1 }, project.id, project.name);
 
@@ -200,8 +219,14 @@ export class ProjectService extends BaseService {
     const offset = (page - 1) * limit;
     const tenantId = currentUser.tenantId;
 
+    const whereClause: any = {};
+
+    if (tenantId) {
+      whereClause.tenantId = tenantId;
+    }
+
     const { rows, count } = await this.projectRepository.findAndCountAll({
-      where: { tenantId },
+      where: whereClause,
       limit,
       offset,
       order: [['createdAt', 'DESC']],
@@ -247,36 +272,49 @@ export class ProjectService extends BaseService {
     uuid: string,
     updateProjectDto: UpdateProjectDto,
   ) {
-    return await this.sequelize.transaction(async () => {
+    return await this.sequelize.transaction(async (t) => {
       await this.validateProject(currentUser, updateProjectDto);
       const { tenantId, userId } = currentUser;
-      const checkIfExists = await this.projectRepository.findOneBy(
+
+      const project = await this.projectRepository.findOneBy(
         { uuid, tenantId },
         { tracking: true },
       );
-      if (!checkIfExists) {
-        throw new NotFoundException('Project not found');
-      }
-      Object.assign(checkIfExists, {
+      if (!project) throw new NotFoundException('Project not found');
+
+      Object.assign(project, {
         ...updateProjectDto,
         updatedById: userId,
       });
-      return await this.projectRepository.save(checkIfExists);
+
+      await project.save({ transaction: t });
+
+      if (Array.isArray(updateProjectDto.userIds)) {
+        await project.$set('users', updateProjectDto.userIds, { transaction: t });
+      }
+
+      return project;
     });
   }
 
   async findProjectByUuid(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;
-    const project = await this.projectRepository.projectDetails({
-      uuid,
-      tenantId,
-    });
+
+    const whereClause: any = { uuid };
+
+    if (tenantId) {
+      whereClause.tenantId = tenantId;
+    }
+
+    const project = await this.projectRepository.projectDetails(whereClause);
+
     if (!project) {
       throw new NotFoundException('Project not found');
     }
 
     return project;
   }
+
 
   async listProjectJobs(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;

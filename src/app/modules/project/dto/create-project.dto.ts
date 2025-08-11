@@ -7,6 +7,8 @@ import {
   IsNumber,
   IsDate,
   Validate,
+  IsArray,
+  ArrayNotEmpty,
 } from 'class-validator';
 import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfterStartDate';
 
@@ -34,7 +36,7 @@ export class CreateProjectDto {
   @ApiProperty()
   @IsNotEmpty()
   @IsNumber()
-  readonly clientId: number;
+  readonly clientOfficeId: number;
 
   @ApiProperty()
   @IsOptional()
@@ -68,4 +70,11 @@ export class CreateProjectDto {
   @IsOptional()
   @IsString()
   readonly internalNote?: string;
+
+  @ApiProperty({ type: [Number], required: false })
+  @IsOptional()
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsNumber({}, { each: true })
+  readonly userIds?: number[];
 }

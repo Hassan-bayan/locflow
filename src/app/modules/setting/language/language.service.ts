@@ -28,8 +28,8 @@ export class LanguageService extends BaseService {
   }
 
   async findByListIds(currentUser: CurrentUserDto, ids: Array<number>) {
-    const { tenantId } = currentUser;
-    const langs = await this.languageRepository.findByIdsIn(tenantId, ids);
+    // const { tenantId } = currentUser;
+    const langs = await this.languageRepository.findByIdsIn(ids);
     if (ids.length !== langs.length) {
       throw new NotFoundException('One or more langauge not found');
     }

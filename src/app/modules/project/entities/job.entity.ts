@@ -87,7 +87,7 @@ export class JobEntity extends BaseEntity {
   @BelongsTo(() => LanguageEntity, {
     foreignKey: 'targetLanguageId',
   })
-  targetLanguages: LanguageEntity;
+  targetLanguage: LanguageEntity;
 
   @BelongsTo(() => LanguageEntity, {
     foreignKey: 'sourceLanguageId',

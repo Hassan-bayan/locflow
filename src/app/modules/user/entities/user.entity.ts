@@ -18,6 +18,8 @@ import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { hashPasswordUtil } from 'src/app/shared/utils/hash.util';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
 import { ClientEntity } from '../../client/entities/client.entity';
+import { ProjectUserEntity } from './project-users.entity';
+import { ProjectEntity } from '../../project/entities/project.entity';
 
 @Table({
   tableName: 'users',
@@ -128,6 +130,9 @@ export class UserEntity extends BaseEntity {
     'permissionId',
   )
   permissions?: PermissionEntity[];
+
+  @BelongsToMany(() => ProjectEntity, () => ProjectUserEntity)
+  projects: ProjectEntity[];
 
   @BeforeCreate
   @BeforeUpdate

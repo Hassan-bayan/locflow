@@ -14,6 +14,7 @@ import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { UpdateUserDto } from '../dtos/update-user.dto';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiBody,
   ApiCreatedResponse,
   ApiOperation,
@@ -23,6 +24,7 @@ import { AssignRoleDto } from '../dtos/assign-role.dto';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 
+@ApiBearerAuth()
 @ApiTags('users')
 @Controller('users')
 export class UserController {

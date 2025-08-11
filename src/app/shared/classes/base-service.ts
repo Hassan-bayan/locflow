@@ -5,7 +5,7 @@ import { NotFoundException } from '@nestjs/common';
 import { PaginationDto } from '../dtos/pagination.dto';
 
 export abstract class BaseService {
-  constructor(private readonly repository: BaseRepository<BaseEntity>) {}
+  constructor(private readonly repository: BaseRepository<BaseEntity>) { }
 
   async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {
     const { tenantId } = currentUser;
@@ -39,6 +39,16 @@ export abstract class BaseService {
     if (tenantId) {
       query['tenantId'] = tenantId;
     }
+
+    const data = await this.repository.findOneBy(query);
+    if (!data) {
+      throw new NotFoundException(`${this.repository.entityName} Not Found`);
+    }
+    return data;
+  }
+
+  async findOneByIdWithoutTenancy(id: number) {
+    const query = { id };
 
     const data = await this.repository.findOneBy(query);
     if (!data) {

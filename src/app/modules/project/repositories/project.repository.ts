@@ -41,22 +41,14 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
           association: 'specialization',
           attributes: ['id', 'name'],
         },
-        {
-          association: 'primaryPM',
-          attributes: ['id', 'firstName', 'lastName', 'email'],
-        },
-        {
-          association: 'secondaryPM',
-          attributes: ['id', 'firstName', 'lastName', 'email'],
-        },
         { association: 'attachments' },
-        { 
-          association: 'addOnes',  
+        {
+          association: 'addOnes',
           attributes: ['id', 'attrName'],
           include: [
             {
               association: 'attrValues',
-              attributes: ['id','attrValue']
+              attributes: ['id', 'attrValue']
             }
           ]
         },
@@ -65,17 +57,17 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
           as: 'customFieldValues',
           required: false,
           include: [
-              {
-                  model: CustomFieldEntity,
-                  as: 'customField',
-                  where: {
-                      modelName: 'Project',
-                  },
-                  required: true,
-                  attributes: ['name', 'dataType'],
+            {
+              model: CustomFieldEntity,
+              as: 'customField',
+              where: {
+                modelName: 'Project',
               },
+              required: true,
+              attributes: ['name', 'dataType'],
+            },
           ],
-          attributes: ['id','attrValue'],
+          attributes: ['id', 'attrValue'],
         },
       ],
     });
@@ -85,10 +77,26 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
   async getProjectJobs(filters: WhereOptions<Attributes<ProjectEntity>>) {
     const project = await this.projectModel.findOne({
       where: filters,
-      include: [{ association: 'jobs', attributes: ['id', 'uuid', 'name'] }],
+      include: [
+        {
+          association: 'jobs',
+          attributes: ['id', 'uuid', 'name', 'startDate', 'endDate'],
+          include: [
+            {
+              association: 'sourceLanguage',
+              attributes: ['id', 'name', 'symbol', 'ISOCode2L', 'ISOCode3L'],
+            },
+            {
+              association: 'targetLanguage',
+              attributes: ['id', 'name', 'symbol', 'ISOCode2L', 'ISOCode3L'],
+            },
+          ],
+        },
+      ],
       attributes: ['id', 'name'],
     });
 
     return project?.get({ plain: true }) ?? null;
   }
+
 }

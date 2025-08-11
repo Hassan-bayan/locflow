@@ -36,10 +36,10 @@ export class JobService extends BaseService {
       );
     }
     if (jobDto.sourceLanguageId) {
-      await this.langService.findOneById(currentUser, jobDto.sourceLanguageId);
+      await this.langService.findOneByIdWithoutTenancy(jobDto.sourceLanguageId);
     }
     if (jobDto.targetLanguageId) {
-      await this.langService.findOneById(currentUser, jobDto.targetLanguageId);
+      await this.langService.findOneByIdWithoutTenancy(jobDto.targetLanguageId);
     }
 
     if (jobDto.targetLanguageIds) {

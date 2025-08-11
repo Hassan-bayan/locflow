@@ -2,6 +2,7 @@ import { BaseEntity } from 'src/app/shared/classes/base-entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import {
   BelongsTo,
+  BelongsToMany,
   Column,
   DataType,
   ForeignKey,
@@ -18,6 +19,7 @@ import { FolderEntity } from '../../file-manager/entities/folder.entity';
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
+import { ProjectUserEntity } from '../../user/entities/project-users.entity';
 
 @Table({
   tableName: 'projects',
@@ -97,57 +99,57 @@ export class ProjectEntity extends BaseEntity {
   })
   account?: LookupEntity;
 
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  primaryPMId: number;
+  // @ForeignKey(() => UserEntity)
+  // @Column({
+  //   allowNull: true,
+  //   type: DataType.BIGINT,
+  // })
+  // primaryPMId: number;
 
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'primaryPMId',
-    onDelete: 'SET NULL',
-  })
-  primaryPM: UserEntity;
+  // @BelongsTo(() => UserEntity, {
+  //   foreignKey: 'primaryPMId',
+  //   onDelete: 'SET NULL',
+  // })
+  // primaryPM: UserEntity;
 
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  secondaryPMId?: number;
+  // @ForeignKey(() => UserEntity)
+  // @Column({
+  //   allowNull: true,
+  //   type: DataType.BIGINT,
+  // })
+  // secondaryPMId?: number;
 
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'secondaryPMId',
-    onDelete: 'SET NULL',
-  })
-  secondaryPM?: UserEntity;
+  // @BelongsTo(() => UserEntity, {
+  //   foreignKey: 'secondaryPMId',
+  //   onDelete: 'SET NULL',
+  // })
+  // secondaryPM?: UserEntity;
 
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  salesPersonId: number;
+  // @ForeignKey(() => UserEntity)
+  // @Column({
+  //   allowNull: true,
+  //   type: DataType.BIGINT,
+  // })
+  // salesPersonId: number;
 
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'salesPersonId',
-    onDelete: 'SET NULL',
-  })
-  salesPerson: UserEntity;
+  // @BelongsTo(() => UserEntity, {
+  //   foreignKey: 'salesPersonId',
+  //   onDelete: 'SET NULL',
+  // })
+  // salesPerson: UserEntity;
 
-  @ForeignKey(() => UserEntity)
-  @Column({
-    allowNull: true,
-    type: DataType.BIGINT,
-  })
-  accountManagerId: number;
+  // @ForeignKey(() => UserEntity)
+  // @Column({
+  //   allowNull: true,
+  //   type: DataType.BIGINT,
+  // })
+  // accountManagerId: number;
 
-  @BelongsTo(() => UserEntity, {
-    foreignKey: 'accountManagerId',
-    onDelete: 'SET NULL',
-  })
-  accountManager: UserEntity;
+  // @BelongsTo(() => UserEntity, {
+  //   foreignKey: 'accountManagerId',
+  //   onDelete: 'SET NULL',
+  // })
+  // accountManager: UserEntity;
 
   @Column({
     type: DataType.DATE,
@@ -217,6 +219,9 @@ export class ProjectEntity extends BaseEntity {
     },
   })
   attachments: FolderEntity;
+
+  @BelongsToMany(() => UserEntity, () => ProjectUserEntity)
+  users: UserEntity[];
 
   static associate() {
     ProjectEntity.hasMany(AddOnesEntity, {

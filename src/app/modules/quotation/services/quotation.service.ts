@@ -183,7 +183,7 @@ export class QuotationService extends BaseService {
         currentUser,
         {
           name: checkQuot.name,
-          clientId: checkQuot.clientId,
+          clientOfficeId: checkQuot.clientId,
           deadline: checkQuot.endDate,
           primaryPMId: checkQuot.primaryPMId,
           startDate: checkQuot.startDate,

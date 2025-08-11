@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
@@ -15,15 +16,18 @@ import { CreateProjectDto } from '../dto/create-project.dto';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { UpdateProjectDto } from '../dto/update-project.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UpdateNestedProjectDto } from '../dto/update-nested-project.dto';
 import { ProjectFilterDto } from '../dto/filter-project.dto';
+import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
 
+@ApiBearerAuth()
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectController {
   constructor(private readonly projectService: ProjectService) { }
 
+  @UseGuards(BrandAdmin_PMGuard)
   @Post()
   async create(
     @GetUser() user: CurrentUserDto,
@@ -32,13 +36,13 @@ export class ProjectController {
     return await this.projectService.createProject(user, createProjectDto);
   }
 
-  @Post('createNested')
-  async nestedCreate(
-    @GetUser() user: CurrentUserDto,
-    @Body() createProjectDto: CreateNestedProjectDto,
-  ) {
-    return await this.projectService.createNestedProject(user, createProjectDto);
-  }
+  // @Post('createNested')
+  // async nestedCreate(
+  //   @GetUser() user: CurrentUserDto,
+  //   @Body() createProjectDto: CreateNestedProjectDto,
+  // ) {
+  //   return await this.projectService.createNestedProject(user, createProjectDto);
+  // }
 
   @Get()
   async findAll(
@@ -66,11 +70,12 @@ export class ProjectController {
     return await this.projectService.findProjectByUuid(user, uuid);
   }
 
+  @UseGuards(BrandAdmin_PMGuard)
   @Put(':uuid')
   async update(
     @GetUser() user: CurrentUserDto,
     @Param('uuid') uuid: string,
-    @Body() updateProjectDto: UpdateNestedProjectDto,
+    @Body() updateProjectDto: UpdateProjectDto,
   ) {
     return await this.projectService.updateProject(
       user,
