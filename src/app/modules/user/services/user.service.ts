@@ -11,6 +11,7 @@ import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { Sequelize } from 'sequelize-typescript';
 import { BaseService } from 'src/app/shared/classes/base-service';
 import { ClientEntity } from '../../client/entities/client.entity';
+import { RoleEntity } from '../entities/role.entity';
 
 @Injectable()
 export class UserService extends BaseService {
@@ -30,30 +31,28 @@ export class UserService extends BaseService {
       paginationDto.filters = [];
     }
 
-    const isBusinessDeveloper = Number(roleId) === 10;
-
-    // ✅ Only filter by tenantId if NOT a Business Developer
-    if (!isBusinessDeveloper) {
+    // If you want tenant filtering:
+    if (tenantId) {
       paginationDto.filters.push({
         field: 'tenantId',
         value: tenantId,
       });
     }
 
-    // ✅ Business Developer can only see clients (roleId = 11)
-    if (isBusinessDeveloper) {
-      paginationDto.filters.push({
-        field: 'roleId',
-        value: 11,
-      });
-    }
-
     const users = await this.userRepository.findAllBy(paginationDto, {
       exclude: ['password'],
+      relations: [
+        {
+          model: RoleEntity,
+          as: 'role',
+          attributes: ['id', 'name'],
+        },
+      ],
     });
 
     return users;
   }
+
 
   async createUser(currentUser: CurrentUserDto, createUserDto: CreateUserDto) {
     return await this.sequelize.transaction(async () => {
