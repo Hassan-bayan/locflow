@@ -7,9 +7,9 @@ import {
   HasMany,
   Table,
 } from 'sequelize-typescript';
-import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
-import { CurrencyEntity } from 'src/app/modules/setting/currency/entities/currency.entity';
-import { UserEntity } from 'src/app/modules/user/entities/user.entity';
+import { TenantEntity } from '../../../../../app/modules/tenant/entities/tenant.entity';
+import { CurrencyEntity } from '../../../../../app/modules/setting/currency/entities/currency.entity';
+import { UserEntity } from '../../../../../app/modules/user/entities/user.entity';
 import { PriceRateEntity } from './price-rate.entity';
 
 @Table({

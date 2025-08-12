@@ -14,10 +14,11 @@ import {
 } from '@nestjs/common';
 // import { RoleGuard } from 'src/app/shared/guards/role.guard';
 // import { Roles } from 'src/app/shared/decorators/role.decorator';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 
+@ApiBearerAuth()
 @ApiTags('roles')
 @Controller('roles')
 // @UseGuards(RoleGuard)
@@ -35,12 +36,11 @@ export class RoleController {
     return roles;
   }
 
-  @Get(':id')
+  @Get(':uuid')
   async findOne(
-    @GetUser('tenantId') user: CurrentUserDto,
-    @Param('id') id: string,
+    @Param('uuid') uuid: string,
   ) {
-    const role = await this.roleService.findRoleByUuid(user, id);
+    const role = await this.roleService.findRoleByUuid(uuid);
     return role;
   }
 

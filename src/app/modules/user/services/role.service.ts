@@ -14,7 +14,7 @@ import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()
 export class RoleService extends BaseService {
-  
+
   constructor(
     private readonly roleRepository: RoleRepository,
     private readonly permissionRepository: PermissionRepository,
@@ -58,13 +58,10 @@ export class RoleService extends BaseService {
   }
 
   async findRoleByUuid(
-    user: CurrentUserDto,
-    id: string,
+    uuid: string,
   ): Promise<RoleEntity> {
-    const { tenantId } = user;
     const role = await this.roleRepository.findRoleBy({
-      id,
-      tenantId,
+      uuid,
     });
     if (!role) {
       throw new NotFoundException('Role not found');
