@@ -16,7 +16,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
-    let errorsMsg: string | string[] = 'Internal server error';
+    let errorsMsg: string | string[] = exception?.message || 'Internal server error';
 
     // Handle NestJS HttpException
     if (exception instanceof HttpException) {
@@ -43,6 +43,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         exception.message ||
         'External service error';
     }
+
+    // Log for developers (server only, not sent to client)
+    console.error('🔥 Exception caught:', exception);
+
+    // Send clean response
     response.status(status).json({
       success: false,
       message: errorsMsg,

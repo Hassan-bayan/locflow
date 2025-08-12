@@ -246,10 +246,10 @@ export class ProjectService extends BaseService {
             ]
             : [],
         },
-        {
-          association: 'primaryPM',
-          attributes: ['id', 'firstName', 'lastName', 'email'],
-        },
+        // {
+        //   association: 'primaryPM',
+        //   attributes: ['id', 'firstName', 'lastName', 'email'],
+        // },
         {
           association: 'jobs',
           attributes: ['name'],
@@ -341,7 +341,7 @@ export class ProjectService extends BaseService {
         uuid,
         tenantId,
       },
-      { tracking: true },
+      // { tracking: true },
     );
 
     if (!project) {

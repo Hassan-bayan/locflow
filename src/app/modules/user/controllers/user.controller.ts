@@ -38,12 +38,12 @@ export class UserController {
     return await this.userService.findAllUsers(user, paginationDto);
   }
 
-  @Get(':id')
+  @Get(':uuid')
   async findOne(
     @GetUser('tenantId') user: CurrentUserDto,
-    @Param('id') id: number,
+    @Param('uuid') uuid: string,
   ) {
-    return await this.userService.findOneById(user, id);
+    return await this.userService.findOneUserByUUID(user, uuid);
   }
 
   @Get(':userId/roles')
@@ -69,13 +69,13 @@ export class UserController {
     return newUser;
   }
 
-  @Put(':id')
+  @Put(':uuid')
   async update(
     @GetUser('tenantId') user: CurrentUserDto,
-    @Param('id') id: number,
+    @Param('uuid') uuid: string,
     @Body() updateUserDto: UpdateUserDto,
   ) {
-    return await this.userService.updateUser(user, id, updateUserDto);
+    return await this.userService.updateUser(user, uuid, updateUserDto);
   }
 
   @Post(':id/assign-role')

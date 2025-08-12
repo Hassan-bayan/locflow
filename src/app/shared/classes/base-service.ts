@@ -47,6 +47,20 @@ export abstract class BaseService {
     return data;
   }
 
+  async findOneByUUID(currentUser: CurrentUserDto, uuid: string) {
+    const { tenantId } = currentUser;
+    const query = { uuid };
+    if (tenantId) {
+      query['tenantId'] = tenantId;
+    }
+
+    const data = await this.repository.findOneBy(query);
+    if (!data) {
+      throw new NotFoundException(`${this.repository.entityName} Not Found`);
+    }
+    return data;
+  }
+
   async findOneByIdWithoutTenancy(id: number) {
     const query = { id };
 

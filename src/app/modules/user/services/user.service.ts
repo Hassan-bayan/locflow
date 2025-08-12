@@ -31,7 +31,6 @@ export class UserService extends BaseService {
       paginationDto.filters = [];
     }
 
-    // If you want tenant filtering:
     if (tenantId) {
       paginationDto.filters.push({
         field: 'tenantId',
@@ -53,6 +52,31 @@ export class UserService extends BaseService {
     return users;
   }
 
+  async findOneUserByUUID(user: CurrentUserDto, uuid: string) {
+    const { tenantId } = user;
+    const query: any = { uuid };
+
+    if (tenantId !== null && tenantId !== undefined) {
+      query.tenantId = tenantId;
+    }
+
+    const data = await this.userRepository.findOneBy(query, {
+      relations: [
+        {
+          model: RoleEntity,
+          as: 'role',
+          attributes: ['id', 'name'],
+        },
+      ],
+      exclude: ['password'],
+    });
+
+    if (!data) {
+      throw new NotFoundException(`${this.userRepository.entityName} Not Found`);
+    }
+
+    return data;
+  }
 
   async createUser(currentUser: CurrentUserDto, createUserDto: CreateUserDto) {
     return await this.sequelize.transaction(async () => {
@@ -269,12 +293,12 @@ export class UserService extends BaseService {
 
   async updateUser(
     user: CurrentUserDto,
-    id: number,
+    uuid: string,
     updateUserDto: UpdateUserDto,
   ): Promise<UserEntity> {
     return await this.sequelize.transaction(async () => {
       const { tenantId } = user;
-      const query = { id };
+      const query = { uuid };
 
       if (tenantId) {
         query['tenantId'] = tenantId;
