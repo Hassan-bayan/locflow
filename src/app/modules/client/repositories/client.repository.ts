@@ -45,7 +45,7 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
                       attributes: ['name', 'symbol', 'ISOCode2L'],
                     },
                     {
-                      association: 'targetLanguages',
+                      association: 'targetLanguage',
                       attributes: ['name', 'symbol', 'ISOCode2L'],
                     },
                     {

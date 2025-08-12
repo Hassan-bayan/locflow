@@ -12,9 +12,9 @@ import {
   BelongsTo,
 } from 'sequelize-typescript';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
-import { ClientEntity } from '../../client/entities/client.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { BaseEntity } from '../../../../app/shared/classes/base-entity';
+import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 
 @Table({
   tableName: 'purchase_orders',
@@ -48,12 +48,12 @@ export class PurchaseOrder extends BaseEntity {
   currency: CurrencyEntity;
 
   @AllowNull(false)
-  @ForeignKey(() => ClientEntity)
+  @ForeignKey(() => ClientOfficeEntity)
   @Column(DataType.BIGINT)
-  clientId: number;
+  clientOfficeId: number;
 
-  @BelongsTo(() => ClientEntity)
-  client: ClientEntity;
+  @BelongsTo(() => ClientOfficeEntity)
+  clientOffice: ClientOfficeEntity;
 
   @AllowNull(false)
   @ForeignKey(() => TenantEntity)

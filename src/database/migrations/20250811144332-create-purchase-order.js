@@ -54,11 +54,19 @@ module.exports = {
           key: 'id',
         },
       },
-      clientId: {
+      clientOfficeId: {
         type: Sequelize.BIGINT,
         allowNull: false,
         references: {
-          model: 'clients',
+          model: 'client_offices',
+          key: 'id',
+        },
+      },
+      jobId: {
+        type: Sequelize.BIGINT,
+        allowNull: false,
+        references: {
+          model: 'jobs',
           key: 'id',
         },
       },
