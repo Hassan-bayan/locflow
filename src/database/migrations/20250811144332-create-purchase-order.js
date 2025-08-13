@@ -30,7 +30,7 @@ module.exports = {
       },
       referenceLink: {
         type: Sequelize.STRING,
-        allowNull: false,
+        allowNull: true,
       },
       createdAt: {
         allowNull: false,

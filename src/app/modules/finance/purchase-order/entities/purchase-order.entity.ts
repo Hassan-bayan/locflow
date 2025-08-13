@@ -11,10 +11,11 @@ import {
   ForeignKey,
   BelongsTo,
 } from 'sequelize-typescript';
-import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
-import { TenantEntity } from '../../tenant/entities/tenant.entity';
-import { BaseEntity } from '../../../../app/shared/classes/base-entity';
-import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
+import { ClientOfficeEntity } from '../../../../../app/modules/client/entities/client-office.entity';
+import { CurrencyEntity } from '../../../../../app/modules/setting/currency/entities/currency.entity';
+import { TenantEntity } from '../../../../../app/modules/tenant/entities/tenant.entity';
+import { BaseEntity } from '../../../../../app/shared/classes/base-entity';
+import { JobEntity } from 'src/app/modules/project/entities/job.entity';
 
 @Table({
   tableName: 'purchase_orders',
@@ -35,7 +36,7 @@ export class PurchaseOrder extends BaseEntity {
   @Column(DataType.STRING)
   attachmentUrl: string;
 
-  @AllowNull(false)
+  @AllowNull(true)
   @Column(DataType.STRING)
   referenceLink: string;
 
@@ -62,4 +63,12 @@ export class PurchaseOrder extends BaseEntity {
 
   @BelongsTo(() => TenantEntity)
   tenant: TenantEntity;
+
+  @AllowNull(false)
+  @ForeignKey(() => JobEntity)
+  @Column(DataType.BIGINT)
+  jobId: number;
+
+  @BelongsTo(() => JobEntity)
+  job: JobEntity;
 }

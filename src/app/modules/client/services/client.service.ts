@@ -46,16 +46,16 @@ export class ClientService extends BaseService {
 
   async create(user: CurrentUserDto, createClientDto: CreateClientDto) {
     const { tenantId, userId } = user;
-  
+
     const checkIfExists = await this.clientRepository.findOneBy({
       tenantId,
       name: createClientDto.name,
     });
-  
+
     if (checkIfExists) {
       throw new BadRequestException(`Name already exists.`);
     }
-  
+
     if (createClientDto.countryId) {
       await this.lookupService.findLookupBy(
         user,
@@ -63,21 +63,21 @@ export class ClientService extends BaseService {
         LookupTypeEnum.COUNTRY,
       );
     }
-  
+
     // const currency = await this.currencyService.findOneBy({
     //   field: 'default',
     //   value: true,
     // });
-  
+
     const client = await this.clientRepository.create({
       ...createClientDto,
       // tenantId,
       // currencyId: currency.id,
       // createdById: userId,
     });
-  
+
     let clientOfficeIds: number[] = [];
-  
+
     if (createClientDto.clientOffices?.length) {
       const savedOffices = await Promise.all(
         createClientDto.clientOffices.map((office) => {
@@ -85,7 +85,7 @@ export class ClientService extends BaseService {
             ...wwc,
             clientOfficeId: undefined,
           })) as WWCEntity[];
-  
+
           return this.clientOfficeRepository.create({
             ...office,
             tenantId,
@@ -105,7 +105,7 @@ export class ClientService extends BaseService {
       });
       clientOfficeIds = [mainOffice.id];
     }
-  
+
     if (createClientDto.clientOffices) {
       await Promise.all(
         createClientDto.clientOffices.map((office, index) => {
@@ -123,7 +123,7 @@ export class ClientService extends BaseService {
         }),
       );
     }
-  
+
     if (createClientDto.customFieldValues?.length) {
       await this.customFieldsService.createCustomField({
         customFieldValues: createClientDto.customFieldValues,
@@ -131,10 +131,10 @@ export class ClientService extends BaseService {
         model: CustomFieldValueEntity,
       });
     }
-  
+
     return client;
   }
-  
+
   async findAllClients(user: CurrentUserDto, paginationDto: PaginationDto) {
     // only show the clients where has projects with my brand as pm or brand manager
     const client = await ClientEntity.findAll({})
@@ -142,10 +142,13 @@ export class ClientService extends BaseService {
 
   async findOneDetails(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;
-    const client = await this.clientRepository.findClientDetails({
-      uuid,
-      tenantId,
-    });
+
+    const filters: any = { uuid };
+    if (tenantId) {
+      filters.tenantId = tenantId;
+    }
+
+    const client = await this.clientRepository.findClientDetails(filters);
 
     if (!client) {
       throw new NotFoundException('Client not found');
@@ -153,6 +156,7 @@ export class ClientService extends BaseService {
 
     return client;
   }
+
 
   async listClientContact(
     currentUser: CurrentUserDto,
@@ -208,16 +212,16 @@ export class ClientService extends BaseService {
     updateClientDto: UpdateClientDto,
   ) {
     const { tenantId, userId } = currentUser;
-  
+
     const client = await this.clientRepository.findOneBy(
       { uuid, tenantId },
       { tracking: true },
     );
-  
+
     if (!client) {
       throw new NotFoundException('Client not found');
     }
-  
+
     if (updateClientDto.countryId) {
       await this.lookupService.findLookupBy(
         currentUser,
@@ -225,9 +229,9 @@ export class ClientService extends BaseService {
         LookupTypeEnum.COUNTRY,
       );
     }
-  
-    Object.assign(client, updateClientDto, {updatedById: userId});
-  
+
+    Object.assign(client, updateClientDto, { updatedById: userId });
+
     if (updateClientDto.customFieldValues && updateClientDto.customFieldValues.length > 0) {
       const customFieldUpdatePromises = updateClientDto.customFieldValues.map(
         async (customField) => {
@@ -241,7 +245,7 @@ export class ClientService extends BaseService {
               },
             ],
           });
-  
+
           if (!customFieldValue) {
             throw new NotFoundException(`Custom field value not found for ID ${customField.id}`);
           }
@@ -251,19 +255,19 @@ export class ClientService extends BaseService {
               `Custom field is not associated with 'Client' model`,
             );
           }
-  
+
           customFieldValue.attrValue = customField.attrValue;
           return this.customFieldValueRepository.save(customFieldValue);
         },
       );
-  
+
       await Promise.all(customFieldUpdatePromises);
     }
-  
+
     return await this.clientRepository.save(client);
   }
-  
-  
+
+
 
   async updateClientSetting(
     currentUser: CurrentUserDto,
@@ -302,6 +306,6 @@ export class ClientService extends BaseService {
     }
 
     Object.assign(client, updateClientSettingDto);
-    return await this.clientRepository.save({...client,updatedById: userId});
+    return await this.clientRepository.save({ ...client, updatedById: userId });
   }
 }
