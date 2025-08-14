@@ -18,6 +18,7 @@ import { PriceListEntity } from '../../finance/price-list/entities/price-list.en
 import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-type.enum';
 import { WWCEntity } from './wwc-entity';
 import { ProjectEntity } from '../../project/entities/project.entity';
+import { PoClosing } from '../enums/po-closing.enum';
 
 @Table({
   tableName: 'client_offices',
@@ -41,10 +42,22 @@ export class ClientOfficeEntity extends BaseEntity {
   address: string;
 
   @Column({
+    allowNull: true,
+  })
+  code: string;
+
+  @Column({
     type: DataType.BOOLEAN,
     defaultValue: false,
   })
   default: boolean;
+
+  @Column({
+    type: DataType.ENUM(...Object.values(PoClosing)),
+    allowNull: false,
+    defaultValue: PoClosing.WEEKLY,
+  })
+  poClosing: PoClosing;
 
   @ForeignKey(() => LookupEntity)
   @Column({

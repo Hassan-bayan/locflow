@@ -26,6 +26,7 @@ module.exports = {
             tenantId: 1,
             createdAt: new Date(),
             updatedAt: new Date(),
+            note: 'Prefers early delivery of translations; very detail-oriented on press releases.',
           },
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
@@ -40,6 +41,7 @@ module.exports = {
             tenantId: 1,
             createdAt: new Date(),
             updatedAt: new Date(),
+            note: 'Often requests urgent turnarounds; values concise and direct communication.',
           },
           {
             uuid: Sequelize.literal('uuid_generate_v4()'),
@@ -54,6 +56,7 @@ module.exports = {
             tenantId: 2,
             createdAt: new Date(),
             updatedAt: new Date(),
+            note: 'Specializes in legal translation; appreciates extra proofreading.',
           },
         ],
         {},

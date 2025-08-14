@@ -24,9 +24,18 @@ module.exports = {
         type: Sequelize.STRING,
         allowNull: true,
       },
+      code: { // missing in your migration
+        type: Sequelize.STRING,
+        allowNull: true,
+      },
       default: {
         type: Sequelize.BOOLEAN,
         defaultValue: false,
+      },
+      poClosing: { // missing in your migration
+        type: Sequelize.ENUM('WEEKLY', 'MONTHLY', 'QUARTERLY'), // match PoClosing enum values
+        allowNull: false,
+        defaultValue: 'WEEKLY',
       },
       countryId: {
         type: Sequelize.BIGINT,
@@ -41,7 +50,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'currencies', // name of the CurrencyEntity table
+          model: 'currencies',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -77,7 +86,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -86,7 +95,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',

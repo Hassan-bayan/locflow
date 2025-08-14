@@ -26,6 +26,13 @@ import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.
 import { WWCRepository } from '../repositories/wwc.repository';
 import { WWCEntity } from '../entities/wwc-entity';
 import { ClientEntity } from '../entities/client.entity';
+import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
+import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
+import { PriceRateEntity } from '../../finance/price-list/entities/price-rate.entity';
+import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
+import { LanguageEntity } from '../../setting/language/entities/language.entity';
+import { ServiceEntity } from '../../setting/service/entities/service.entity';
+import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -158,21 +165,64 @@ export class ClientService extends BaseService {
   }
 
 
-  async listClientContact(
-    currentUser: CurrentUserDto,
-    clientId: number,
-    paginationDto: PaginationDto,
-  ) {
-    const { tenantId } = currentUser;
-    paginationDto.filters.push(
-      { field: 'tenantId', value: tenantId },
-      { field: 'contactId', value: clientId },
-      { field: 'contactType', value: ContactTypeEnum.CLIENT },
-    );
+  async clientPriceList(user: CurrentUserDto, uuid: string) {
+    const client = await ClientEntity.findOne({
+      where: { uuid, tenantId: user.tenantId },
+      include: [
+        {
+          model: PriceListEntity,
+          as: 'priceLists',
+          attributes: ['name'],
+          required: false,
+          include: [
+            {
+              model: CurrencyEntity,
+              as: 'currency',
+              attributes: ['name']
+            },
+            {
+              model: PriceRateEntity,
+              as: 'priceRate',
+              attributes: ['unitPrice'],
+              include: [
+                {
+                  model: LanguageEntity,
+                  as: 'sourceLanguage',
+                  attributes: ['name']
+                },
+                {
+                  model: LanguageEntity,
+                  as: 'targetLanguage',
+                  attributes: ['name']
+                },
+                {
+                  model: ServiceEntity,
+                  as: 'service',
+                  attributes: ['name']
+                },
+                {
+                  model: CalculationUnitEntity,
+                  as: 'workUnit',
+                  attributes: ['name', 'exchangeRatio', 'type']
+                },
+                {
+                  model: LookupEntity,
+                  as: 'specialization',
+                  attributes: ['name']
+                },
+                {
+                  model: LookupEntity,
+                  as: 'accounts',
+                  attributes: ['name']
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
 
-    const contacts = await this.contactRepository.findAllBy(paginationDto);
-
-    return contacts;
+    return client;
   }
 
   async findClientByNameOrCreate(
@@ -191,19 +241,6 @@ export class ClientService extends BaseService {
     }
 
     return client;
-  }
-
-  async clientPerson(currentUser: CurrentUserDto, clientUuid: string) {
-    const { tenantId } = currentUser;
-    const persons = await this.clientRepository.getClientPersons({
-      tenantId,
-      uuid: clientUuid,
-    });
-
-    if (!persons) {
-      throw new NotFoundException('Client not found');
-    }
-    return persons;
   }
 
   async update(

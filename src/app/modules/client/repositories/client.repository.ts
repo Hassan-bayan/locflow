@@ -18,7 +18,7 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
   async findClientDetails(filters: WhereOptions<Attributes<ClientEntity>>) {
     const client = await this.clientModel.findOne({
       where: filters,
-      attributes: ['id', 'uuid', 'name', 'email', 'contactNumber', 'taxNo'],
+      attributes: ['id', 'uuid', 'name', 'email', 'contactNumber', 'taxNo', 'note'],
       include: [
         {
           association: 'contacts',

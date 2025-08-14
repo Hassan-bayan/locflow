@@ -6,7 +6,7 @@ import {
   HasMany,
   Table,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 // import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { SourceEnum } from '../enums/source.enum';
@@ -15,6 +15,7 @@ import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
+import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 
 @Table({
   tableName: 'clients',
@@ -126,6 +127,13 @@ export class ClientEntity extends BaseEntity {
     foreignKey: 'clientId',
   })
   contacts: ClientOfficeEntity[];
+
+  @HasMany(() => PriceListEntity, {
+    foreignKey: 'priceListableId',
+    scope: { priceListableType: 'client' },
+    as: 'priceLists',
+  })
+  priceLists: PriceListEntity[];
 
   static associate() {
     ClientEntity.hasMany(AddOnesEntity, {

@@ -38,25 +38,12 @@ export class ClientController {
     return await this.clientService.findAll(user, paginationDto);
   }
 
-  @Get(':clientId/contacts')
-  async findAllClientContacts(
-    @GetUser('tenantId') user: CurrentUserDto,
-    @Param('clientId') clientId: number,
-    @Query() paginationDto: PaginationDto,
-  ) {
-    return await this.clientService.listClientContact(
-      user,
-      clientId,
-      paginationDto,
-    );
-  }
-
-  @Get(':clientUuid/persons')
+  @Get(':uuid/pricelists')
   async getClientPerson(
     @GetUser('tenantId') user: CurrentUserDto,
-    @Param('clientUuid') clientUuid: string,
+    @Param('uuid') uuid: string,
   ) {
-    return await this.clientService.clientPerson(user, clientUuid);
+    return await this.clientService.clientPriceList(user, uuid);
   }
 
   @Get(':uuid')
