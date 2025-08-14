@@ -1,5 +1,6 @@
 import {
   BelongsTo,
+  BelongsToMany,
   Column,
   DataType,
   ForeignKey,
@@ -14,6 +15,8 @@ import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/c
 import { ServiceEntity } from '../../setting/service/entities/service.entity';
 import { TaskEntity } from './task.entity';
 import { UserEntity } from "../../user/entities/user.entity";
+import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
+import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
 
 
 @Table({
@@ -159,4 +162,7 @@ export class JobEntity extends BaseEntity {
     onDelete: 'SET NULL',
   })
   updatedBy?: UserEntity;
+
+  @BelongsToMany(() => PurchaseOrder, () => PurchaseOrderJobEntity)
+  purchaseOrders: PurchaseOrder[];
 }

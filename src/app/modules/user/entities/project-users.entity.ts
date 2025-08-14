@@ -11,7 +11,7 @@ import { ProjectEntity } from '../../project/entities/project.entity';
 
 @Table({
   tableName: 'project_users',
-  timestamps: true,
+  timestamps: false,
 })
 export class ProjectUserEntity extends Model<ProjectUserEntity> {
   @ForeignKey(() => ProjectEntity)

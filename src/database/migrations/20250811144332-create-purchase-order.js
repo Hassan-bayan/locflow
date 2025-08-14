@@ -62,14 +62,6 @@ module.exports = {
           key: 'id',
         },
       },
-      jobId: {
-        type: Sequelize.BIGINT,
-        allowNull: false,
-        references: {
-          model: 'jobs',
-          key: 'id',
-        },
-      },
       tenantId: {
         allowNull: false,
         type: Sequelize.BIGINT,

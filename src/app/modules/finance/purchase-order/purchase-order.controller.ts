@@ -1,4 +1,4 @@
-import {Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInterceptors, UploadedFile, BadRequestException, ValidationPipe } from '@nestjs/common';
+import { Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInterceptors, UploadedFile, BadRequestException, ValidationPipe } from '@nestjs/common';
 import { PurchaseOrderService } from './purchase-order.service';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
@@ -12,7 +12,7 @@ import { extname } from 'path';
 import { Request } from 'express';
 
 
- 
+
 @ApiTags('Purchase Order')
 @Controller('purchase-order')
 export class PurchaseOrderController {
@@ -23,42 +23,41 @@ export class PurchaseOrderController {
       type: 'object',
       properties: {
         name: { type: 'code' },
-        clientOfficeId: { type: 'number'},
-        currencyId: { type: 'number'},
-        totalPrice: { type: 'number'},
+        clientOfficeId: { type: 'number' },
+        currencyId: { type: 'number' },
+        totalPrice: { type: 'number' },
         attachmentUrl: { type: 'string', format: 'binary' },
       },
     },
   })
-   @Post()
-@UseInterceptors(FileInterceptor('attachmentUrl', {
-  dest: './uploads',
-}))
-create(
-  @GetUser('tenantId') user: CurrentUserDto,
-  @Body(new ValidationPipe()) createPurchaseOrderDto: CreatePurchaseOrderDto,
-  @UploadedFile() attachmentUrl: Express.Multer.File,
-  @Req() req: Request
-) {
-  if (!attachmentUrl) {
-    throw new BadRequestException('File is required');
+  @Post()
+  @UseInterceptors(FileInterceptor('attachmentUrl', {
+    dest: './uploads',
+  }))
+  create(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Body(new ValidationPipe()) createPurchaseOrderDto: CreatePurchaseOrderDto,
+    @UploadedFile() attachmentUrl: Express.Multer.File,
+    @Req() req: Request
+  ) {
+    if (!attachmentUrl) {
+      throw new BadRequestException('File is required');
+    }
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
+    const fileUrl = `${baseUrl}/uploads/${attachmentUrl.filename}`;
+
+    return this.purchaseOrderService.create(user, {
+      ...createPurchaseOrderDto,
+      attachmentUrl: fileUrl,
+    });
   }
-
-  // Detect base URL automatically from request
-  const baseUrl = `${req.protocol}://${req.get('host')}`;
-  const fileUrl = `${baseUrl}/uploads/${attachmentUrl.filename}`;
-
-  return this.purchaseOrderService.create(user, {
-    ...createPurchaseOrderDto,
-    attachmentUrl: fileUrl,
-  });
-}
 
 
   @Get()
   findAll(@GetUser() user: CurrentUserDto,
     @Query() paginationDto: PaginationDto) {
-    return this.purchaseOrderService.findAll(user, paginationDto);
+    return this.purchaseOrderService.findAllPos(user, paginationDto);
   }
 
   @Get(':uuid')

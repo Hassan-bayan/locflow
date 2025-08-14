@@ -8,12 +8,12 @@ import {
   Get,
   UseGuards,
 } from '@nestjs/common';
-import { GetUser } from 'src/app/shared/decorators/user.decorator';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { GetUser } from '../../../../app/shared/decorators/user.decorator';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { JobService } from '../services/jobs.service';
 import { CreateJobDto } from '../dto/create-job.dto';
 import { UpdateJobDto } from '../dto/update-job.dto';
-import { Public } from 'src/app/shared/decorators/public.decorator';
+import { Public } from '../../../../app/shared/decorators/public.decorator';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';

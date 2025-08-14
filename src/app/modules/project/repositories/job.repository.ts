@@ -22,10 +22,15 @@ export class JobRepository extends BaseRepository<JobEntity> {
         { association: 'service', attributes: ['id', 'name'] },
         { association: 'sourceLanguage', attributes: ['id', 'name', 'symbol'] },
         {
-          association: 'targetLanguages',
+          association: 'targetLanguage',
           attributes: ['id', 'name', 'symbol'],
         },
         { association: 'calculationUnit', attributes: ['id', 'name'] },
+        {
+          association: 'purchaseOrders',
+          attributes: ['id', 'code', 'totalPrice', 'attachmentUrl'],
+          through: { attributes: [] },
+        },
       ],
     });
 

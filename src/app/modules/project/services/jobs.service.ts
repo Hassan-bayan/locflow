@@ -14,6 +14,8 @@ import { ServiceService } from '../../setting/service/service.service';
 import { UpdateJobDto } from '../dto/update-job.dto';
 import { BaseService } from 'src/app/shared/classes/base-service';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
+import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
+import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -84,7 +86,7 @@ export class JobService extends BaseService {
 
   async createJob(currentUser: CurrentUserDto, createJobDto: CreateJobDto) {
     return await this.sequelize.transaction(async () => {
-      const { tenantId,userId } = currentUser;
+      const { tenantId, userId } = currentUser;
       //   validate job
       await this.validateJob(currentUser, createJobDto);
       const checkProject = await this.projectService.findOneById(
@@ -159,25 +161,56 @@ export class JobService extends BaseService {
     uuid: string,
     updateJobDto: UpdateJobDto,
   ) {
-    return await this.sequelize.transaction(async () => {
-      const { tenantId , userId} = currentUser;
+    return await this.sequelize.transaction(async (transaction) => {
+      const { tenantId, userId } = currentUser;
+
       const checkJob = await this.jobRepository.findOneBy(
-        {
-          tenantId,
-          uuid,
-        },
-        { tracking: true },
+        { tenantId, uuid },
+        { tracking: true }
       );
 
       if (!checkJob) {
         throw new NotFoundException('Job not found');
       }
+
       await this.validateJob(currentUser, updateJobDto);
 
-      Object.assign(checkJob, updateJobDto);
-      return await this.jobRepository.save({...checkJob,updatedById: userId});
+      // ✅ Keep as instance and save
+      Object.assign(checkJob, updateJobDto, { updatedById: userId });
+      await checkJob.save({ transaction });
+
+      
+      
+      // ✅ Add purchase order link if provided
+      if (updateJobDto.purchaseOrderId) {
+        const po = await PurchaseOrder.findOne({where:{id: updateJobDto.purchaseOrderId, tenantId:checkJob.tenantId}}) 
+        if (!po){
+          throw new BadRequestException('tenancy mismatch');
+        }
+        const exists = await PurchaseOrderJobEntity.findOne({
+          where: {
+            purchaseOrderId: updateJobDto.purchaseOrderId,
+            jobId: checkJob.id,
+          },
+          transaction,
+        });
+
+        if (!exists) {
+          await PurchaseOrderJobEntity.create(
+            {
+              purchaseOrderId: updateJobDto.purchaseOrderId,
+              jobId: checkJob.id,
+            },
+            { transaction }
+          );
+        }
+      }
+
+
+      return checkJob.get({ plain: true });
     });
   }
+
 
   async findJobDetails(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;

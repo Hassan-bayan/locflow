@@ -4,11 +4,12 @@ import { PurchaseOrderController } from './purchase-order.controller';
 import { PurchaseOrder } from './entities/purchase-order.entity';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { PurchaseOrderRepository } from './repositories/payment-method.repository';
+import { PurchaseOrderJobEntity } from './entities/purchase-order-job.entity';
 
 @Module({
   imports: [
       SequelizeModule.forFeature([
-        PurchaseOrder
+        PurchaseOrder, PurchaseOrderJobEntity
       ]),
 
     ],
