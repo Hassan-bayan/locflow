@@ -29,6 +29,7 @@ module.exports = {
         workQuantity: 50,
         serviceId: 1,
         jobInstructions: `Instructions for Job${index + 1}`,
+        createdById: 2,
         createdAt: new Date(),
         updatedAt: new Date(),
       }));

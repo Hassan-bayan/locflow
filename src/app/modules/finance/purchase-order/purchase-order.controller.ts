@@ -60,18 +60,15 @@ export class PurchaseOrderController {
     return this.purchaseOrderService.findAllPos(user, paginationDto);
   }
 
-  @Get(':uuid')
-  findOne(@Param('uuid') uuid: string) {
-    return this.purchaseOrderService.findOne(uuid);
+  @Delete(':purchaseOrderId/job/:jobId')
+  async removeJobFromPurchaseOrder(
+    @Param('purchaseOrderId') purchaseOrderId: number,
+    @Param('jobId') jobId: number,
+  ) {
+    return this.purchaseOrderService.remove(
+      purchaseOrderId,
+      jobId,
+    );
   }
 
-  @Patch(':uuid')
-  update(@Param('uuid') uuid: string, @Body() updatePurchaseOrderDto: UpdatePurchaseOrderDto) {
-    return this.purchaseOrderService.update(uuid, updatePurchaseOrderDto);
-  }
-
-  @Delete(':uuid')
-  remove(@Param('uuid') uuid: string) {
-    return this.purchaseOrderService.remove(uuid);
-  }
 }

@@ -3,6 +3,7 @@ import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { JobEntity } from '../entities/job.entity';
 import { Attributes, WhereOptions } from 'sequelize';
+import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 
 @Injectable()
 export class JobRepository extends BaseRepository<JobEntity> {
@@ -28,8 +29,15 @@ export class JobRepository extends BaseRepository<JobEntity> {
         { association: 'calculationUnit', attributes: ['id', 'name'] },
         {
           association: 'purchaseOrders',
-          attributes: ['id', 'code', 'totalPrice', 'attachmentUrl'],
+          attributes: ['id', 'code', 'totalPrice', 'attachmentUrl', 'referenceLink'],
           through: { attributes: [] },
+          include: [
+            {
+              model: CurrencyEntity,
+              as: 'currency',
+              attributes: ['name', 'symbol'],
+            }
+          ]
         },
       ],
     });

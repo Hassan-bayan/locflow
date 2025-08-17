@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
@@ -9,6 +9,7 @@ import { PurchaseOrderJobEntity } from './entities/purchase-order-job.entity';
 import { Sequelize } from 'sequelize-typescript';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { JobEntity } from '../../project/entities/job.entity';
+import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 
 @Injectable()
 export class PurchaseOrderService extends BaseService {
@@ -38,6 +39,11 @@ export class PurchaseOrderService extends BaseService {
           as: 'jobs',
           through: { attributes: [] }
         },
+        {
+          model: CurrencyEntity,
+          as: 'currency',
+          attributes: ['name', 'symbol'],
+        }
       ],
     });
 
@@ -98,21 +104,23 @@ export class PurchaseOrderService extends BaseService {
     }
   }
 
+  async remove(purchaseOrderId: number, jobId: number) {
+    const deletedCount = await PurchaseOrderJobEntity.destroy({
+      where: {
+        purchaseOrderId,
+        jobId,
+      },
+    });
 
+    if (deletedCount === 0) {
+      throw new NotFoundException(
+        `No relation found for purchaseOrderId=${purchaseOrderId} and jobId=${jobId}`,
+      );
+    }
 
-  // findAll() {
-  //   return `This action returns all purchaseOrder`;
-  // }
-
-  findOne(uuid: string) {
-    return `This action returns a #${uuid} purchaseOrder`;
+    return {
+      message: `Removed successfully`,
+    };
   }
 
-  update(uuid: string, updatePurchaseOrderDto: UpdatePurchaseOrderDto) {
-    return `This action updates a #${uuid} purchaseOrder`;
-  }
-
-  remove(uuid: string) {
-    return `This action removes a #${uuid} purchaseOrder`;
-  }
 }
