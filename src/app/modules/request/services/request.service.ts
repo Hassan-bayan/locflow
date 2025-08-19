@@ -52,9 +52,7 @@ export class RequestService extends BaseService {
     }
   }
 
-  private async getTaskProjectManagers(
-    taskId: number,
-  ): Promise<{ primaryPMId: number | null; secondaryPMId: number | null }> {
+  private async getTaskProjectUsers(taskId: number): Promise<string[]> {
     const task =
       await this.requestRepository.findTaskWithProjectDetails(taskId);
 
@@ -63,21 +61,18 @@ export class RequestService extends BaseService {
     }
 
     if (!task.job || !task.job.project) {
-      throw new NotFoundException('Task or associated project not found');
+      console.warn(
+        'Task or associated project not found, returning empty user list',
+      );
+      return [];
     }
 
-    // if (task.job.project.tenantId !== user.tenantId) {
-    //   throw new NotFoundException('Task does not belong to your tenant');
-    // }
+    // Get all users assigned to this project
+    const projectUsers = await this.requestRepository.findProjectUsers(
+      task.job.project.id,
+    );
 
-    return {
-      primaryPMId: task.job.project.primaryPMId
-        ? Number(task.job.project.primaryPMId)
-        : null,
-      secondaryPMId: task.job.project.secondaryPMId
-        ? Number(task.job.project.secondaryPMId)
-        : null,
-    };
+    return projectUsers;
   }
 
   private async validate(
@@ -94,6 +89,17 @@ export class RequestService extends BaseService {
         throw new BadRequestException('Deadline must be in the future');
       }
     }
+
+    if (requestDto.taskId) {
+      const task = await this.requestRepository.findTaskWithProjectDetails(
+        requestDto.taskId,
+      );
+      if (!task) {
+        throw new NotFoundException(
+          `Task with ID ${requestDto.taskId} not found`,
+        );
+      }
+    }
   }
 
   async create(
@@ -103,22 +109,26 @@ export class RequestService extends BaseService {
     return await this.sequelize.transaction(async (transaction) => {
       await this.validate(currentUser, createRequestDto);
 
-      const { primaryPMId, secondaryPMId } = await this.getTaskProjectManagers(
-        createRequestDto.taskId,
-      );
+      const peopleArray: string[] = [];
 
-      let peopleArray: string[] = [];
+      if (createRequestDto.taskId) {
+        const projectUsers = await this.getTaskProjectUsers(
+          createRequestDto.taskId,
+        );
+
+        for (const userId of projectUsers) {
+          if (!peopleArray.includes(userId)) {
+            peopleArray.push(userId);
+          }
+        }
+      }
 
       if (createRequestDto.people && createRequestDto.people.length > 0) {
-        peopleArray = [...createRequestDto.people];
-      }
-
-      if (primaryPMId && !peopleArray.includes(primaryPMId.toString())) {
-        peopleArray.push(primaryPMId.toString());
-      }
-
-      if (secondaryPMId && !peopleArray.includes(secondaryPMId.toString())) {
-        peopleArray.push(secondaryPMId.toString());
+        for (const userId of createRequestDto.people) {
+          if (!peopleArray.includes(userId)) {
+            peopleArray.push(userId);
+          }
+        }
       }
 
       const { ...requestData } = createRequestDto;

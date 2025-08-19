@@ -50,7 +50,7 @@ export class RequestResponseDto {
   deadlineDate: Date;
 
   @ApiProperty({ description: 'Task this request is related to' })
-  taskId: number;
+  taskId?: number;
 
   @ApiPropertyOptional({
     description: 'Client information object containing client details',

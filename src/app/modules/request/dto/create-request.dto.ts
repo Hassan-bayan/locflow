@@ -106,7 +106,7 @@ export class CreateRequestDto {
   deadlineDate: string; // ISO string format
 
   @IsNumber()
-  @IsNotEmpty()
+  @IsOptional()
   taskId: number;
 
   @IsObject()

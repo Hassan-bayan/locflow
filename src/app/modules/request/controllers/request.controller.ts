@@ -10,6 +10,7 @@ import {
   UploadedFiles,
   UseInterceptors,
   Res,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { FilesInterceptor } from '@nestjs/platform-express';
@@ -110,6 +111,9 @@ export class RequestController {
     @Param('taskId') taskId: number,
     @GetUser() user: CurrentUserDto,
   ): Promise<RequestResponseDto[]> {
+    if (!taskId) {
+      throw new BadRequestException('Task ID is required');
+    }
     return this.requestService.getRequestsByTask(taskId, user);
   }
 

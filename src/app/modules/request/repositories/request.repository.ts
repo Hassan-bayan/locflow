@@ -8,6 +8,7 @@ import { TaskEntity } from '../../project/entities/task.entity';
 import { ProjectEntity } from '../../project/entities/project.entity';
 import { JobEntity } from '../../project/entities/job.entity';
 import { FileEntity } from '../../file-manager/entities/file.entity';
+import { ProjectUserEntity } from '../../user/entities/project-users.entity';
 
 @Injectable()
 export class RequestRepository extends BaseRepository<RequestEntity> {
@@ -24,7 +25,7 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
         taskId,
         tenantId,
       },
-      include: [{ association: 'client' }, { association: 'assignedTo' }],
+      include: [{ association: 'task' }],
       order: [['createdAt', 'DESC']],
     });
   }
@@ -78,25 +79,16 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
         },
         {
           model: TaskEntity,
+          as: 'task',
           include: [
             {
               model: JobEntity,
+              as: 'job',
               include: [
                 {
                   model: ProjectEntity,
-                  attributes: ['id', 'name', 'primaryPMId', 'secondaryPMId'],
-                  include: [
-                    {
-                      model: UserEntity,
-                      as: 'primaryPM',
-                      attributes: ['id', 'firstName', 'lastName', 'email'],
-                    },
-                    {
-                      model: UserEntity,
-                      as: 'secondaryPM',
-                      attributes: ['id', 'firstName', 'lastName', 'email'],
-                    },
-                  ],
+                  as: 'project',
+                  attributes: ['id', 'name'],
                 },
               ],
             },
@@ -126,13 +118,16 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
         },
         {
           model: TaskEntity,
+          as: 'task',
           include: [
             {
               model: JobEntity,
+              as: 'job',
               include: [
                 {
                   model: ProjectEntity,
-                  attributes: ['id', 'name', 'primaryPMId', 'secondaryPMId'],
+                  as: 'project',
+                  attributes: ['id', 'name'],
                 },
               ],
             },
@@ -189,12 +184,14 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
       include: [
         {
           model: JobEntity,
+          as: 'job',
           required: false,
           include: [
             {
               model: ProjectEntity,
+              as: 'project',
               required: false,
-              attributes: ['id', 'primaryPMId', 'secondaryPMId', 'tenantId'],
+              attributes: ['id', 'tenantId'],
             },
           ],
         },
@@ -211,5 +208,22 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
         id: userId,
       },
     });
+  }
+
+  async findProjectUsers(projectId: number): Promise<string[]> {
+    const projectUsers = await ProjectUserEntity.findAll({
+      where: {
+        projectId,
+      },
+      include: [
+        {
+          model: UserEntity,
+          as: 'user',
+          attributes: ['id'],
+        },
+      ],
+    });
+
+    return projectUsers.map((pu) => pu.userId.toString());
   }
 }

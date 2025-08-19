@@ -109,15 +109,15 @@ export class RequestEntity extends BaseEntity {
   @ForeignKey(() => TaskEntity)
   @Column({
     type: DataType.BIGINT,
-    allowNull: false,
+    allowNull: true,
     field: 'task_id',
     comment: 'Task this request is related to',
   })
-  taskId: number;
+  taskId?: number;
 
   @BelongsTo(() => TaskEntity, {
     foreignKey: 'taskId',
-    onDelete: 'CASCADE',
+    onDelete: 'SET NULL',
   })
   task?: TaskEntity;
 
