@@ -1,6 +1,9 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsDate,
+  IsEnum,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -8,40 +11,69 @@ import {
   Validate,
 } from 'class-validator';
 import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfterStartDate';
+import { TaskType } from '../enums/task-type.enum';
 
 export class CreateTaskDto {
+
+  @ApiProperty()
   @IsNotEmpty()
   @IsString()
   readonly name: string;
 
+  @ApiProperty()
   @IsNotEmpty()
   @IsNumber()
   readonly jobId: number;
 
-  @IsNotEmpty()
+  @ApiProperty()
+  @IsOptional()
   @IsNumber()
   readonly calculationUnitId: number;
 
+  @ApiProperty()
   @IsOptional()
   @IsString()
   readonly description: string;
 
+  @ApiProperty()
   @IsNotEmpty()
   @IsDate()
   @Type(() => Date)
   readonly startDate: Date;
 
+  @ApiProperty()
   @IsNotEmpty()
   @IsDate()
   @Type(() => Date)
   @Validate(IsEndDateAfterStartDate)
   readonly endDate: Date;
 
-  @IsNotEmpty()
+  @ApiProperty()
+  @IsOptional()
   @IsNumber()
   readonly vendorId: number;
 
-  @IsNotEmpty()
+  @ApiProperty()
+  @IsOptional()
   @IsNumber()
   readonly workQuantity: number;
+
+  @ApiProperty({ type: [Number], required: false, example: [1, 2, 3] })
+  @IsOptional()
+  @IsArray()
+  @IsNumber({}, { each: true })
+  @Type(() => Number)
+  readonly leTeam?: number[];
+
+  @ApiProperty({ enum: TaskType, example: TaskType.TRANSLATION })
+  @IsNotEmpty()
+  @IsEnum(TaskType)
+  readonly type: TaskType;
+
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'string', format: 'binary' },
+    required: false,
+  })
+  readonly files?: Express.Multer.File[];
 }

@@ -243,6 +243,10 @@ export class JobService extends BaseService {
                 association: 'calculationUnit',
                 attributes: ['id', 'uuid', 'name'],
               },
+              {
+                association:'status',
+                attributes:['name']
+              }
             ],
           },
         ],

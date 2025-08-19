@@ -136,6 +136,21 @@ module.exports = {
             roleId: 8,
             tenantId: 2,
           },
+          {
+            firstName: 'Hossam',
+            lastName: 'Sherif',
+            email: 'hossam@bayan-tech.com',
+            password: hashSync('123456', salt),
+            gender: 'male',
+            roleId: 7,
+          },
+          {
+            firstName: 'Nada',
+            email: 'nade@bayan-tech.com',
+            password: hashSync('123456', salt),
+            gender: 'female',
+            roleId: 7,
+          },
         ],
         {},
       );

@@ -24,6 +24,8 @@ module.exports = {
         endDate: new Date(new Date().setDate(new Date().getDate() + 6)),
         vendorId: 1,
         workQuantity: 50,
+        statusId:1,
+        createdById:2,
         description: '',
         createdAt: new Date(),
         updatedAt: new Date(),
