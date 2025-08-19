@@ -9,7 +9,7 @@ import {
   Query,
   BadRequestException,
 } from '@nestjs/common';
-import { AvailabilityService } from '../services/availabilty.service';
+import { AvailabilityService } from '../services/availability.service';
 import {
   CreateAvailabilityDto,
   AvailabilityStatus,

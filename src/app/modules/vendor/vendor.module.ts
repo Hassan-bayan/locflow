@@ -36,7 +36,7 @@ import { VendorQuotationController } from './controllers/vendor-quotation.contro
 import { VendorQuotationEntity } from './entities/vendor-quotation.entity';
 import { VendorQuotationService } from './services/vendor-quotation.service';
 import { AvailabilityController } from './controllers/availabilty.controller';
-import { AvailabilityService } from './services/availabilty.service';
+import { AvailabilityService } from './services/availability.service';
 import { AvailabilityRepository } from './repositories/availability.repository';
 import { Availability } from './entities/availability.entity';
 

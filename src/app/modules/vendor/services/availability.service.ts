@@ -40,7 +40,6 @@ export class AvailabilityService {
           userId,
           date,
         );
-      console.log('Existing records for date:', existingRecords);
       if (existingRecords.length > 0) {
         throw new ConflictException(
           'Cannot set day off - existing time slots found for this date',
