@@ -137,7 +137,7 @@ module.exports = {
   },
 
   down: async (queryInterface, Sequelize) => {
-    await queryInterface.dropTable('journal_entries');
     await queryInterface.dropTable('journal_entry_lines');
+    await queryInterface.dropTable('journal_entries');
   },
 };

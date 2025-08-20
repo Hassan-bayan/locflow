@@ -49,7 +49,6 @@ export class VendorService extends BaseService {
         // userId: id,
         // createdById: userId,
       });
-
       if (createVendorDto.customFieldValues?.length) {
         await this.customFieldsService.createCustomField({
           customFieldValues: createVendorDto.customFieldValues,
