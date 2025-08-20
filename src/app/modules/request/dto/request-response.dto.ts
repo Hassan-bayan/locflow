@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { ITaskService, IAttachment } from '../entities/request.entity';
+import { ITaskService } from '../entities/request.entity';
 import { UserEntity } from '../../user/entities/user.entity';
+import { RequestFileEntity } from '../entities/request-file.entity';
 
 export class RequestResponseDto {
   @ApiProperty({ description: 'Request UUID' })
@@ -69,11 +70,11 @@ export class RequestResponseDto {
   taskServices?: ITaskService[];
 
   @ApiPropertyOptional({
-    description: 'Array of file attachment references',
+    description: 'Array of file attachments with URLs and directions',
     type: 'array',
     items: { type: 'object' },
   })
-  attachments?: IAttachment[];
+  files?: RequestFileEntity[];
 
   //   @ApiPropertyOptional({
   //     description: 'Array of user IDs assigned to this request',
@@ -113,7 +114,7 @@ export class RequestResponseDto {
       clientInfo: entity.clientInfo,
       //   task: entity.task,
       taskServices: entity.taskServices,
-      attachments: entity.attachments,
+      files: entity.files,
       //   people: entity.people,
       assignedPeople: entity.assignedPeople,
       createdAt: entity.createdAt,

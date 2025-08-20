@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestEntity } from '../entities/request.entity';
+import { RequestFileEntity } from '../entities/request-file.entity';
 import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { Attributes, WhereOptions } from 'sequelize';
@@ -94,6 +95,11 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
             },
           ],
         },
+        {
+          model: RequestFileEntity,
+          as: 'files',
+          attributes: ['id', 'uuid', 'direction', 'attachmentUrl', 'createdAt'],
+        },
       ],
     });
 
@@ -132,6 +138,11 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
               ],
             },
           ],
+        },
+        {
+          model: RequestFileEntity,
+          as: 'files',
+          attributes: ['id', 'uuid', 'direction', 'attachmentUrl', 'createdAt'],
         },
       ],
       order: [['createdAt', 'DESC']],

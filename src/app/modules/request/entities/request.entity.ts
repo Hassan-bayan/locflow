@@ -4,6 +4,7 @@ import {
   DataType,
   ForeignKey,
   BelongsTo,
+  HasMany,
   BeforeCreate,
   BeforeUpdate,
   CreatedAt,
@@ -15,6 +16,7 @@ import { BaseEntity } from '../../../shared/classes/base-entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { TaskEntity } from '../../project/entities/task.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
+import { RequestFileEntity } from './request-file.entity';
 
 export interface IAttachment {
   fileId: number;
@@ -180,13 +182,8 @@ export class RequestEntity extends BaseEntity {
   })
   taskServices?: ITaskService[];
 
-  @Column({
-    type: DataType.JSON,
-    allowNull: true,
-    comment:
-      'Array of file attachment references to uploaded files in file manager',
-  })
-  attachments?: IAttachment[];
+  @HasMany(() => RequestFileEntity, { foreignKey: 'requestId' })
+  files?: RequestFileEntity[];
 
   @Column({
     type: DataType.JSON,

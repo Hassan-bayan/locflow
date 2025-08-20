@@ -4,8 +4,9 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
+import { InjectModel } from '@nestjs/sequelize';
 import { BaseService } from '../../../shared/classes/base-service';
-import { ITaskService, IAttachment } from '../entities/request.entity';
+import { ITaskService } from '../entities/request.entity';
 import { CreateRequestDto } from '../dto/create-request.dto';
 import { UpdateRequestDto } from '../dto/update-request.dto';
 import { AddTaskServiceDto } from '../dto/add-task-service.dto';
@@ -14,42 +15,18 @@ import { RequestResponseDto } from '../dto/request-response.dto';
 import { CurrentUserDto } from '../../../shared/dtos/current-user.dto';
 import { UserEntity } from '../../user/entities/user.entity';
 import { RequestRepository } from '../repositories/request.repository';
-import * as fs from 'fs/promises';
-import { join } from 'path';
-import { UploadFileDto } from '../dto/upload-file.dto';
+import { RequestFileEntity } from '../entities/request-file.entity';
+import { UploadRequestFileDto } from '../dto/upload-request-file.dto';
 
 @Injectable()
 export class RequestService extends BaseService {
-  private readonly uploadsDir = join('uploads', 'requests');
-
   constructor(
     private readonly requestRepository: RequestRepository,
     private readonly sequelize: Sequelize,
+    @InjectModel(RequestFileEntity)
+    private readonly requestFileModel: typeof RequestFileEntity,
   ) {
     super(requestRepository);
-  }
-  private async validateFileAttachments(
-    attachments?: Array<{
-      fileId: number;
-      attachmentType: string;
-      description?: string;
-      isPublic: boolean;
-    }>,
-  ): Promise<void> {
-    if (!attachments || attachments.length === 0) {
-      return;
-    }
-
-    const fileIds = attachments.map((att) => att.fileId);
-    const files = await this.requestRepository.validateFiles(fileIds);
-
-    if (files.length !== fileIds.length) {
-      const foundFileIds = files.map((f) => f.id);
-      const missingFileIds = fileIds.filter((id) => !foundFileIds.includes(id));
-      throw new BadRequestException(
-        `Files not found: ${missingFileIds.join(', ')}`,
-      );
-    }
   }
 
   private async getTaskProjectUsers(taskId: number): Promise<string[]> {
@@ -79,10 +56,6 @@ export class RequestService extends BaseService {
     currentUser: CurrentUserDto,
     requestDto: CreateRequestDto | UpdateRequestDto,
   ): Promise<void> {
-    if (requestDto.attachments && requestDto.attachments.length > 0) {
-      await this.validateFileAttachments(requestDto.attachments);
-    }
-
     if (requestDto.deadlineDate) {
       const deadlineDate = new Date(requestDto.deadlineDate);
       if (deadlineDate <= new Date()) {
@@ -142,7 +115,6 @@ export class RequestService extends BaseService {
           status: 'pending',
           people: peopleArray,
           clientInfo: createRequestDto.clientInfo || null,
-          attachments: [],
         },
         { transaction },
       );
@@ -502,7 +474,8 @@ export class RequestService extends BaseService {
     requestUuid: string,
     user: CurrentUserDto,
     files: Express.Multer.File[],
-    uploadFileDto?: UploadFileDto,
+    uploadFileDto: UploadRequestFileDto,
+    baseUrl: string,
   ): Promise<RequestResponseDto> {
     const { tenantId, userId } = user;
 
@@ -519,96 +492,101 @@ export class RequestService extends BaseService {
       throw new BadRequestException('No files provided');
     }
 
-    await this.ensureUploadsDirectory();
+    return await this.sequelize.transaction(async (transaction) => {
+      const uploadedFiles = files.map((file) => ({
+        requestId: request.id,
+        attachmentUrl: `${baseUrl}/uploads/${file.filename}`,
+        direction: uploadFileDto.direction,
+        createdById: userId,
+        updatedById: userId,
+        tenantId,
+      }));
 
-    const currentAttachments = request.attachments || [];
-    const newAttachments = [];
+      await this.requestFileModel.bulkCreate(uploadedFiles, { transaction });
 
-    for (const file of files) {
-      const fileId = Math.random();
-      const fileName = `${fileId}-${file.originalname}`;
-      const filePath = join(this.uploadsDir, fileName);
+      await request.update(
+        {
+          updatedById: userId,
+        },
+        { transaction },
+      );
 
-      await fs.writeFile(filePath, file.buffer);
-
-      const attachment = {
-        fileId: Number(fileId),
-        originalName: file.originalname,
-        fileName,
-        filePath: `uploads/requests/${fileName}`,
-        fileSize: file.size,
-        mimeType: file.mimetype,
-        attachmentType: uploadFileDto?.attachmentType || 'other',
-        description: uploadFileDto?.description || file.originalname,
-        isPublic: uploadFileDto?.isPublic || false,
-        uploadedAt: new Date(),
-        uploadedById: userId,
-      };
-
-      newAttachments.push(attachment);
-    }
-
-    const updatedAttachments = [...currentAttachments, ...newAttachments];
-
-    await request.update({
-      attachments: updatedAttachments,
-      updatedById: userId,
+      return this.findOneByUuid(user, request.uuid);
     });
-
-    return this.findOneByUuid(user, request.uuid);
   }
 
   async getRequestFile(
     requestUuid: string,
-    fileId: string,
-  ): Promise<{
-    filePath: string;
-    originalName: string;
-    mimeType: string;
-  }> {
-    try {
-      const request = await this.requestRepository.findOne({
-        uuid: requestUuid,
-      });
+    fileId: number,
+  ): Promise<RequestFileEntity> {
+    const request = await this.requestRepository.findOne({
+      uuid: requestUuid,
+    });
 
-      if (!request) {
-        throw new NotFoundException('Request not found');
-      }
-
-      const attachments = (request.attachments as IAttachment[]) || [];
-      const fileAttachment = attachments.find(
-        (att) => att.fileId.toString() === fileId,
-      );
-
-      if (!fileAttachment) {
-        throw new NotFoundException('File not found in request attachments');
-      }
-
-      const absoluteFilePath = join(process.cwd(), fileAttachment.filePath);
-      try {
-        await fs.access(absoluteFilePath);
-      } catch {
-        console.error(`File not found on disk: ${absoluteFilePath}`);
-        throw new NotFoundException('File not found on disk');
-      }
-
-      console.log(`Serving file: ${absoluteFilePath}`);
-      return {
-        filePath: absoluteFilePath,
-        originalName: fileAttachment.originalName,
-        mimeType: fileAttachment.mimeType || 'application/octet-stream',
-      };
-    } catch (error) {
-      console.error('Error in getRequestFile:', error);
-      throw error;
+    if (!request) {
+      throw new NotFoundException('Request not found');
     }
+
+    const file = await this.requestFileModel.findOne({
+      where: {
+        id: fileId,
+        requestId: request.id,
+      },
+    });
+
+    if (!file) {
+      throw new NotFoundException('File not found');
+    }
+
+    return file;
   }
 
-  private async ensureUploadsDirectory(): Promise<void> {
-    try {
-      await fs.access(this.uploadsDir);
-    } catch {
-      await fs.mkdir(this.uploadsDir, { recursive: true });
+  async deleteRequestFile(
+    requestUuid: string,
+    fileId: number,
+    user: CurrentUserDto,
+  ): Promise<void> {
+    const request = await this.requestRepository.findOne({
+      uuid: requestUuid,
+      tenantId: user.tenantId,
+    });
+
+    if (!request) {
+      throw new NotFoundException('Request not found');
     }
+
+    const file = await this.requestFileModel.findOne({
+      where: {
+        id: fileId,
+        requestId: request.id,
+      },
+    });
+
+    if (!file) {
+      throw new NotFoundException('File not found');
+    }
+
+    await file.destroy();
+  }
+
+  async getRequestFiles(
+    requestUuid: string,
+    user: CurrentUserDto,
+  ): Promise<RequestFileEntity[]> {
+    const request = await this.requestRepository.findOne({
+      uuid: requestUuid,
+      tenantId: user.tenantId,
+    });
+
+    if (!request) {
+      throw new NotFoundException('Request not found');
+    }
+
+    return await this.requestFileModel.findAll({
+      where: {
+        requestId: request.id,
+      },
+      order: [['createdAt', 'DESC']],
+    });
   }
 }

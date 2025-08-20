@@ -11,10 +11,11 @@ import {
   UseInterceptors,
   Res,
   BadRequestException,
+  Req,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
-import { FilesInterceptor } from '@nestjs/platform-express';
-import { Response } from 'express';
+import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { AnyFilesInterceptor } from '@nestjs/platform-express';
+import { Response, Request } from 'express';
 import { RequestService } from '../services/request.service';
 import { CreateRequestDto } from '../dto/create-request.dto';
 import { UpdateRequestDto } from '../dto/update-request.dto';
@@ -23,7 +24,7 @@ import { CurrentUserDto } from '../../../shared/dtos/current-user.dto';
 import { AddTaskServiceDto } from '../dto/add-task-service.dto';
 import { UpdateTaskServiceDto } from '../dto/update-task-service.dto';
 import { RequestResponseDto } from '../dto/request-response.dto';
-import { UploadFileDto } from '../dto/upload-file.dto';
+import { UploadRequestFileDto } from '../dto/upload-request-file.dto';
 
 @ApiTags('requests')
 @ApiBearerAuth()
@@ -178,56 +179,56 @@ export class RequestController {
     return this.requestService.removeTaskService(uuid, index, user);
   }
 
-  @Post(':uuid/upload-files')
+  @Post(':uuid/files')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FilesInterceptor('files', 10))
-  async uploadFilesToRequest(
-    @Param('uuid') requestUuid: string,
+  @ApiBody({ type: UploadRequestFileDto })
+  @UseInterceptors(AnyFilesInterceptor({ dest: './uploads' }))
+  async uploadFiles(
+    @Param('uuid') uuid: string,
     @GetUser() user: CurrentUserDto,
+    @Body() uploadFileDto: UploadRequestFileDto,
     @UploadedFiles() files: Express.Multer.File[],
-    @Body() uploadFileDto?: UploadFileDto,
+    @Req() req: Request,
   ): Promise<RequestResponseDto> {
+    if (!files || files.length === 0) {
+      throw new BadRequestException('At least one file is required');
+    }
+
+    const baseUrl = `${req.protocol}://${req.get('host')}`;
     return this.requestService.uploadFilesToRequest(
-      requestUuid,
+      uuid,
       user,
       files,
       uploadFileDto,
+      baseUrl,
     );
   }
 
-  @Get(':uuid/files/:fileId/download')
-  async downloadRequestFile(
-    @Param('uuid') requestUuid: string,
-    @Param('fileId') fileId: string,
+  @Get(':uuid/files')
+  async getRequestFiles(
+    @Param('uuid') uuid: string,
+    @GetUser() user: CurrentUserDto,
+  ) {
+    return this.requestService.getRequestFiles(uuid, user);
+  }
+
+  @Get(':uuid/files/:fileId')
+  async downloadFile(
+    @Param('uuid') uuid: string,
+    @Param('fileId') fileId: number,
     @Res() res: Response,
-  ): Promise<void> {
-    try {
-      const fileData = await this.requestService.getRequestFile(
-        requestUuid,
-        fileId,
-      );
+  ) {
+    const file = await this.requestService.getRequestFile(uuid, fileId);
+    res.redirect(file.attachmentUrl);
+  }
 
-      res.setHeader('Content-Type', fileData.mimeType);
-      res.setHeader(
-        'Content-Disposition',
-        `attachment; filename="${fileData.originalName}"`,
-      );
-
-      res.sendFile(fileData.filePath, (err) => {
-        if (err) {
-          console.error('Error sending file:', err);
-          if (!res.headersSent) {
-            res.status(500).json({ message: 'Error downloading file' });
-          }
-        }
-      });
-    } catch (error) {
-      console.error('Download error:', error);
-      if (!res.headersSent) {
-        res.status(error.status || 500).json({
-          message: error.message || 'Internal server error',
-        });
-      }
-    }
+  @Delete(':uuid/files/:fileId')
+  async deleteFile(
+    @Param('uuid') uuid: string,
+    @Param('fileId') fileId: number,
+    @GetUser() user: CurrentUserDto,
+  ) {
+    await this.requestService.deleteRequestFile(uuid, fileId, user);
+    return { message: 'File deleted successfully' };
   }
 }
