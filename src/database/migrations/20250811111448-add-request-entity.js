@@ -59,13 +59,13 @@ module.exports = {
       },
       task_id: {
         type: Sequelize.BIGINT,
-        allowNull: false,
+        allowNull: true,
         comment: 'Task this request is related to',
         references: {
           model: 'tasks',
           key: 'id',
         },
-        onDelete: 'CASCADE',
+        onDelete: 'SET NULL',
       },
       tenant_id: {
         type: Sequelize.BIGINT,
@@ -143,6 +143,11 @@ module.exports = {
     await queryInterface.addIndex('requests', {
       fields: ['task_id'],
       name: 'requests_task_id',
+      where: {
+        task_id: {
+          [Sequelize.Op.ne]: null,
+        },
+      },
     });
 
     await queryInterface.addIndex('requests', {
