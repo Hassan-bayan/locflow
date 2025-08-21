@@ -12,6 +12,7 @@ import {
   Res,
   BadRequestException,
   Req,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
@@ -25,6 +26,7 @@ import { AddTaskServiceDto } from '../dto/add-task-service.dto';
 import { UpdateTaskServiceDto } from '../dto/update-task-service.dto';
 import { RequestResponseDto } from '../dto/request-response.dto';
 import { UploadRequestFileDto } from '../dto/upload-request-file.dto';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @ApiTags('requests')
 @ApiBearerAuth()
@@ -43,8 +45,19 @@ export class RequestController {
   @Get()
   async findAll(
     @GetUser() currentUser: CurrentUserDto,
-  ): Promise<RequestResponseDto[]> {
-    return this.requestService.findAllRequests(currentUser);
+    @Query() paginationDto: PaginationDto,
+  ): Promise<{
+    data: RequestResponseDto[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    return this.requestService.findAllRequests(currentUser, paginationDto);
   }
 
   @Get(':uuid')
@@ -142,8 +155,11 @@ export class RequestController {
   }
 
   @Get(':uuid/task-services')
-  async getTaskServices(@Param('uuid') uuid: string) {
-    return this.requestService.getTaskServices(uuid);
+  async getTaskServices(
+    @Param('uuid') uuid: string,
+    @Query() paginationDto?: PaginationDto,
+  ) {
+    return this.requestService.getTaskServices(uuid, paginationDto);
   }
 
   @Post(':uuid/task-services')

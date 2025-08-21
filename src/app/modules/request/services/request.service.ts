@@ -17,6 +17,7 @@ import { UserEntity } from '../../user/entities/user.entity';
 import { RequestRepository } from '../repositories/request.repository';
 import { RequestFileEntity } from '../entities/request-file.entity';
 import { UploadRequestFileDto } from '../dto/upload-request-file.dto';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()
 export class RequestService extends BaseService {
@@ -125,13 +126,25 @@ export class RequestService extends BaseService {
 
   async findAllRequests(
     currentUser: CurrentUserDto,
-  ): Promise<RequestResponseDto[]> {
-    const requests = await this.requestRepository.findAllRequestsWithDetails({
-      tenantId: currentUser.tenantId,
-    });
+    paginationDto: PaginationDto,
+  ): Promise<{
+    data: RequestResponseDto[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
+    const result = await this.requestRepository.findAllRequestsWithDetails(
+      paginationDto,
+      currentUser.tenantId,
+    );
 
     const allUserIds = new Set<string>();
-    for (const request of requests) {
+    for (const request of result.data) {
       if (request.people && request.people.length > 0) {
         request.people.forEach((userId) => allUserIds.add(userId));
       }
@@ -146,7 +159,7 @@ export class RequestService extends BaseService {
       usersMap = new Map(allUsers.map((user) => [user.id.toString(), user]));
     }
 
-    for (const request of requests) {
+    for (const request of result.data) {
       if (request.people && request.people.length > 0) {
         const assignedUsers = request.people
           .map((userId) => usersMap.get(userId))
@@ -156,7 +169,17 @@ export class RequestService extends BaseService {
       }
     }
 
-    return RequestResponseDto.fromEntities(requests);
+    return {
+      data: RequestResponseDto.fromEntities(result.data),
+      pagination: {
+        page: paginationDto.page,
+        limit: paginationDto.limit,
+        total: result.totalCount,
+        totalPages: result.totalPage,
+        hasNext: paginationDto.page < result.totalPage,
+        hasPrev: paginationDto.page > 1,
+      },
+    };
   }
 
   async findOneByUuid(
@@ -420,7 +443,20 @@ export class RequestService extends BaseService {
     return this.findOneByUuid(user, request.uuid);
   }
 
-  async getTaskServices(requestUuid: string): Promise<ITaskService[]> {
+  async getTaskServices(
+    requestUuid: string,
+    paginationDto?: PaginationDto,
+  ): Promise<{
+    data: ITaskService[];
+    pagination?: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNext: boolean;
+      hasPrev: boolean;
+    };
+  }> {
     const request = await this.requestRepository.findOne({
       uuid: requestUuid,
     });
@@ -429,7 +465,31 @@ export class RequestService extends BaseService {
       throw new NotFoundException('Request not found');
     }
 
-    return request.taskServices || [];
+    const allTaskServices = request.taskServices || [];
+
+    if (!paginationDto) {
+      return {
+        data: allTaskServices,
+      };
+    }
+
+    const { page, limit } = paginationDto;
+    const total = allTaskServices.length;
+    const totalPages = Math.ceil(total / limit);
+    const offset = (page - 1) * limit;
+    const paginatedTaskServices = allTaskServices.slice(offset, offset + limit);
+
+    return {
+      data: paginatedTaskServices,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages,
+        hasNext: page < totalPages,
+        hasPrev: page > 1,
+      },
+    };
   }
 
   async removeTaskService(
