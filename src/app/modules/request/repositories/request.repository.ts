@@ -10,6 +10,8 @@ import { ProjectEntity } from '../../project/entities/project.entity';
 import { JobEntity } from '../../project/entities/job.entity';
 import { FileEntity } from '../../file-manager/entities/file.entity';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { ExtendPaginationDto } from 'src/app/shared/dtos/extend-pagination.dto';
 
 @Injectable()
 export class RequestRepository extends BaseRepository<RequestEntity> {
@@ -107,11 +109,19 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
   }
 
   async findAllRequestsWithDetails(
-    filters: WhereOptions<Attributes<RequestEntity>>,
+    paginationDto: PaginationDto,
+    tenantId: number,
   ) {
-    const requests = await this.requestModel.findAll({
-      where: filters,
-      include: [
+    const enhancedPaginationDto = {
+      ...paginationDto,
+      filters: [
+        ...(paginationDto.filters || []),
+        { field: 'tenantId', value: tenantId },
+      ],
+    };
+
+    const extendPaginationDto: ExtendPaginationDto = {
+      relations: [
         {
           model: UserEntity,
           as: 'createdBy',
@@ -145,10 +155,13 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
           attributes: ['id', 'uuid', 'direction', 'attachmentUrl', 'createdAt'],
         },
       ],
-      order: [['createdAt', 'DESC']],
-    });
+      softDelete: false,
+      select: [],
+      exclude: [],
+      groupBy: [],
+    };
 
-    return requests;
+    return await this.findAllBy(enhancedPaginationDto, extendPaginationDto);
   }
 
   async findAssignedUsers(userIds: string[]) {
