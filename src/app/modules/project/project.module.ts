@@ -23,10 +23,14 @@ import { FileManagerModule } from '../file-manager/file-manager.module';
 import { AddOnesService } from '../../../app/shared/utils/addOnesService';
 import { AddOnesEntity } from '../../../app/shared/entities/addOnes.entity';
 import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
+import { TaskStatusEntity } from './entities/task-status.entity';
+import { TaskFileEntity } from './entities/task-files.entity';
+import { LETaskTeamMemberEntity } from './entities/le-team-task-.entity';
+import { UserEntity } from '../user/entities/user.entity';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([ProjectEntity, JobEntity, TaskEntity]),
+    SequelizeModule.forFeature([ProjectEntity, JobEntity, TaskEntity, TaskStatusEntity, TaskFileEntity, LETaskTeamMemberEntity, UserEntity]),
     UserModule,
     LookupModule,
     LanguageModule,

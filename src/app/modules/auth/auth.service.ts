@@ -81,8 +81,8 @@ export class AuthService {
       roleId,
     };
 
-    // const token = this.jwtService.sign(tokenPayload, { expiresIn: '10m' });
-    const token = this.jwtService.sign(tokenPayload, { expiresIn: '7d' });
+    const token = this.jwtService.sign(tokenPayload, { expiresIn: '10m' });
+    // const token = this.jwtService.sign(tokenPayload, { expiresIn: '7d' });
     const refreshToken = this.jwtService.sign(tokenPayload, { expiresIn: '7d' });
 
     return {

@@ -20,6 +20,8 @@ import { VendorEntity } from '../../vendor/entities/vendor.entity';
 import { ClientEntity } from '../../client/entities/client.entity';
 import { ProjectUserEntity } from './project-users.entity';
 import { ProjectEntity } from '../../project/entities/project.entity';
+import { TaskEntity } from '../../project/entities/task.entity';
+import { LETaskTeamMemberEntity } from '../../project/entities/le-team-task-.entity';
 
 @Table({
   tableName: 'users',
@@ -133,6 +135,14 @@ export class UserEntity extends BaseEntity {
 
   @BelongsToMany(() => ProjectEntity, () => ProjectUserEntity)
   projects: ProjectEntity[];
+
+  @BelongsToMany(() => TaskEntity, {
+  through: () => LETaskTeamMemberEntity,
+  foreignKey: 'userId',
+  otherKey: 'taskId',
+})
+tasks?: TaskEntity[];
+
 
   @BeforeCreate
   @BeforeUpdate

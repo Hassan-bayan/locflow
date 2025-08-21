@@ -7,9 +7,7 @@ module.exports = {
     await queryInterface.sequelize.query(
       'DROP INDEX IF EXISTS "vendors_name";',
     );
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "vendors_";',
-    );
+    await queryInterface.sequelize.query('DROP INDEX IF EXISTS "vendors_";');
 
     // Create the table
     await queryInterface.createTable('vendors', {
@@ -58,6 +56,16 @@ module.exports = {
       note: {
         type: Sequelize.TEXT,
         allowNull: true,
+      },
+      createdAt: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
+      },
+      updatedAt: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       deletedAt: {
         type: Sequelize.DATE,

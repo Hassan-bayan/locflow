@@ -1,0 +1,240 @@
+import { Injectable } from '@nestjs/common';
+import { RequestEntity } from '../entities/request.entity';
+import { RequestFileEntity } from '../entities/request-file.entity';
+import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { InjectModel } from '@nestjs/sequelize';
+import { Attributes, WhereOptions } from 'sequelize';
+import { UserEntity } from '../../user/entities/user.entity';
+import { TaskEntity } from '../../project/entities/task.entity';
+import { ProjectEntity } from '../../project/entities/project.entity';
+import { JobEntity } from '../../project/entities/job.entity';
+import { FileEntity } from '../../file-manager/entities/file.entity';
+import { ProjectUserEntity } from '../../user/entities/project-users.entity';
+
+@Injectable()
+export class RequestRepository extends BaseRepository<RequestEntity> {
+  constructor(
+    @InjectModel(RequestEntity)
+    private readonly requestModel: typeof RequestEntity,
+  ) {
+    super(requestModel);
+  }
+
+  async findRequestsByTask(taskId: number, tenantId: number) {
+    return await this.requestModel.findAll({
+      where: {
+        taskId,
+        tenantId,
+      },
+      include: [{ association: 'task' }],
+      order: [['createdAt', 'DESC']],
+    });
+  }
+
+  async findRequestWithAttachments(requestId: number, tenantId: number) {
+    return await this.requestModel.findOne({
+      where: {
+        id: requestId,
+        tenantId,
+      },
+      include: [
+        {
+          association: 'attachments',
+          include: [{ association: 'file' }],
+        },
+      ],
+    });
+  }
+
+  async findRequestWithAttachmentsByUuid(
+    requestUuid: string,
+    tenantId: number,
+  ) {
+    return await this.requestModel.findOne({
+      where: {
+        uuid: requestUuid,
+        tenantId,
+      },
+      include: [
+        {
+          association: 'attachments',
+          include: [{ association: 'file' }],
+        },
+      ],
+    });
+  }
+
+  async findRequestDetails(filters: WhereOptions<Attributes<RequestEntity>>) {
+    const request = await this.requestModel.findOne({
+      where: filters,
+      include: [
+        {
+          model: UserEntity,
+          as: 'createdBy',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+        {
+          model: UserEntity,
+          as: 'updatedBy',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+        {
+          model: TaskEntity,
+          as: 'task',
+          include: [
+            {
+              model: JobEntity,
+              as: 'job',
+              include: [
+                {
+                  model: ProjectEntity,
+                  as: 'project',
+                  attributes: ['id', 'name'],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          model: RequestFileEntity,
+          as: 'files',
+          attributes: ['id', 'uuid', 'direction', 'attachmentUrl', 'createdAt'],
+        },
+      ],
+    });
+
+    return request?.get({ plain: true }) ?? null;
+  }
+
+  async findAllRequestsWithDetails(
+    filters: WhereOptions<Attributes<RequestEntity>>,
+  ) {
+    const requests = await this.requestModel.findAll({
+      where: filters,
+      include: [
+        {
+          model: UserEntity,
+          as: 'createdBy',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+        {
+          model: UserEntity,
+          as: 'updatedBy',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+        {
+          model: TaskEntity,
+          as: 'task',
+          include: [
+            {
+              model: JobEntity,
+              as: 'job',
+              include: [
+                {
+                  model: ProjectEntity,
+                  as: 'project',
+                  attributes: ['id', 'name'],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          model: RequestFileEntity,
+          as: 'files',
+          attributes: ['id', 'uuid', 'direction', 'attachmentUrl', 'createdAt'],
+        },
+      ],
+      order: [['createdAt', 'DESC']],
+    });
+
+    return requests;
+  }
+
+  async findAssignedUsers(userIds: string[]) {
+    return await UserEntity.findAll({
+      where: {
+        id: userIds.map((id) => Number(id)),
+      },
+      attributes: ['id', 'firstName', 'lastName', 'email'],
+    });
+  }
+
+  async findFilesById(fileIds: number[]) {
+    return await FileEntity.findAll({
+      where: { id: fileIds },
+      include: [
+        {
+          model: UserEntity,
+          as: 'createdBy',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+        },
+      ],
+    });
+  }
+
+  async validateFiles(fileIds: number[]) {
+    return await FileEntity.findAll({
+      where: {
+        id: fileIds,
+      },
+    });
+  }
+
+  async findTaskWithProjectDetails(taskId: number) {
+    const basicTask = await TaskEntity.findOne({
+      where: { id: taskId },
+    });
+
+    if (!basicTask) {
+      return null;
+    }
+
+    const task = await TaskEntity.findOne({
+      where: { id: taskId },
+      include: [
+        {
+          model: JobEntity,
+          as: 'job',
+          required: false,
+          include: [
+            {
+              model: ProjectEntity,
+              as: 'project',
+              required: false,
+              attributes: ['id', 'tenantId'],
+            },
+          ],
+        },
+      ],
+    });
+
+    return task;
+  }
+
+  async findUserById(userId: number) {
+    console.log('Finding user by ID:', userId);
+    return await UserEntity.findOne({
+      where: {
+        id: userId,
+      },
+    });
+  }
+
+  async findProjectUsers(projectId: number): Promise<string[]> {
+    const projectUsers = await ProjectUserEntity.findAll({
+      where: {
+        projectId,
+      },
+      include: [
+        {
+          model: UserEntity,
+          as: 'user',
+          attributes: ['id'],
+        },
+      ],
+    });
+
+    return projectUsers.map((pu) => pu.userId.toString());
+  }
+}

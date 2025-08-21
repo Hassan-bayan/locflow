@@ -23,20 +23,25 @@ module.exports = {
         allowNull: false,
         type: Sequelize.STRING,
       },
+      type: {
+        type: Sequelize.ENUM('Translation', 'File Preparing'),
+        allowNull: false,
+        defaultValue: 'Translation',
+      },
       jobId: {
         type: Sequelize.BIGINT,
         allowNull: false,
         references: {
-          model: 'jobs', // Name of the JobEntity table
+          model: 'jobs', // JobEntity table
           key: 'id',
         },
         onDelete: 'CASCADE',
       },
       calculationUnitId: {
         type: Sequelize.BIGINT,
-        allowNull: false,
+        allowNull: true,
         references: {
-          model: 'calculation_units', // Name of the CalculationUnitEntity table
+          model: 'calculation_units', // CalculationUnitEntity table
           key: 'id',
         },
       },
@@ -56,20 +61,30 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'vendors', // Name of the VendorEntity table
+          model: 'vendors', // VendorEntity table
           key: 'id',
         },
         onDelete: 'SET NULL',
       },
       workQuantity: {
-        type: Sequelize.INTEGER, // Changed to INTEGER for better alignment
+        type: Sequelize.INTEGER,
+        allowNull: true,
+      },
+      statusId: {
+        type: Sequelize.BIGINT,
         allowNull: false,
+        references: {
+          model: 'task_statuses',
+          key: 'id',
+        },
+        onDelete: 'RESTRICT',
+        defaultValue: 1, // pending
       },
       createdById: {
         type: Sequelize.BIGINT,
-        allowNull: true,
+        allowNull: false,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users', // UserEntity table
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -78,7 +93,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users', // UserEntity table
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -102,6 +117,10 @@ module.exports = {
     // Add the indexes
     await queryInterface.addIndex('tasks', ['jobId'], {
       name: 'tasks_jobId',
+    });
+
+    await queryInterface.addIndex('tasks', ['statusId'], {
+      name: 'tasks_statusId',
     });
   },
 
