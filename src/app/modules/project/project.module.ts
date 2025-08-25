@@ -27,6 +27,12 @@ import { TaskStatusEntity } from './entities/task-status.entity';
 import { TaskFileEntity } from './entities/task-files.entity';
 import { LETaskTeamMemberEntity } from './entities/le-team-task-.entity';
 import { UserEntity } from '../user/entities/user.entity';
+import { NotificationGateway } from './services/notification-gateway';
+import { CurrencyService } from '../setting/currency/currency.service';
+import { CurrencyRepository } from '../setting/currency/repositories/currency.repository';
+import { CurrencyExchangeHistoryRepository } from '../setting/currency/repositories/currency-exchange-history.repository';
+import { CurrencyModule } from '../setting/currency/currency.module';
+import { CurrencyEntity } from '../setting/currency/entities/currency.entity';
 
 @Module({
   imports: [
@@ -39,7 +45,8 @@ import { UserEntity } from '../user/entities/user.entity';
     ServiceModule,
     VendorModule,
     FileManagerModule,
-    CustomFieldsModule
+    CustomFieldsModule,
+    CurrencyModule
   ],
   controllers: [ProjectController, JobController, TaskController],
   providers: [
@@ -49,7 +56,8 @@ import { UserEntity } from '../user/entities/user.entity';
     JobRepository,
     TaskRepository,
     TaskService,
-    AddOnesService
+    AddOnesService,
+    NotificationGateway,
   ],
   exports: [ProjectService, JobService],
 })

@@ -11,7 +11,7 @@ import {
   HasMany,
   Table,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 import { EducationEntity } from './education.entity';
 import { FieldEntity } from './field.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';

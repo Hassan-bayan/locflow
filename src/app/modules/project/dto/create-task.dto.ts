@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsArray,
+  IsBoolean,
   IsDate,
   IsEnum,
   IsNotEmpty,
@@ -10,7 +11,7 @@ import {
   IsString,
   Validate,
 } from 'class-validator';
-import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfterStartDate';
+import { IsEndDateAfterStartDate } from '../../../../app/shared/validations/endDateAfterStartDate';
 import { TaskType } from '../enums/task-type.enum';
 
 export class CreateTaskDto {
@@ -76,4 +77,9 @@ export class CreateTaskDto {
     required: false,
   })
   readonly files?: Express.Multer.File[];
+
+  @ApiProperty({ required: false, example: true })
+  @IsOptional()
+  @IsBoolean()
+  readonly vendorBillable?: boolean;
 }

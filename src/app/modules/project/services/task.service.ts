@@ -7,11 +7,10 @@ import { VendorService } from '../../vendor/vendor.service';
 import { CalculationUnitService } from '../../setting/calculation-unit/calculation-unit.service';
 import { JobService } from './jobs.service';
 import { UpdateTaskDto } from '../dto/update-task.dto';
-import { AssignVendorTaskDto } from '../dto/assign-vendor-task.dto';
-import { BaseService } from 'src/app/shared/classes/base-service';
+import { BaseService } from '../../../../app/shared/classes/base-service';
 import { TaskStatusEntity } from '../entities/task-status.entity';
 import { InjectModel } from '@nestjs/sequelize';
-import { CreateTaskStatusDto } from '../dto/create-task-status.dto';
+import { CreateTaskStatusDto, SendProposalDto, UpdateProposalDto } from '../dto/create-task-status.dto';
 import { TaskEntity } from '../entities/task.entity';
 import { JobEntity } from '../entities/job.entity';
 import { ProjectEntity } from '../entities/project.entity';
@@ -21,6 +20,9 @@ import { LETaskTeamMemberEntity } from '../entities/le-team-task-.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { unlink } from 'fs/promises';
 import { join } from 'path';
+import { NotificationGateway } from './notification-gateway';
+import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
+import { CurrencyService } from '../../setting/currency/currency.service';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -29,6 +31,7 @@ export class TaskService extends BaseService {
     private readonly taskRepository: TaskRepository,
     private readonly jobService: JobService,
     private readonly vendorService: VendorService,
+    private readonly currencyService: CurrencyService,
     private readonly calculationUnitService: CalculationUnitService,
     private readonly sequelize: Sequelize,
     @InjectModel(TaskStatusEntity)
@@ -42,6 +45,8 @@ export class TaskService extends BaseService {
 
     @InjectModel(UserEntity)
     private readonly userModel: typeof UserEntity,
+
+    private readonly notificationGateway: NotificationGateway,
 
   ) {
     super(taskRepository);
@@ -74,10 +79,8 @@ export class TaskService extends BaseService {
 
       const { userId } = currentUser;
 
-      // Destructure to exclude `files` and `leTeam` from createTaskDto
-      const { files, leTeam, ...taskData } = createTaskDto as any;
+      const { files, leTeam, proposalVendors, ...taskData } = createTaskDto as any;
 
-      // Create the task (no more leTeam array inside task table)
       const task = await this.taskRepository.create(
         {
           ...taskData,
@@ -86,7 +89,6 @@ export class TaskService extends BaseService {
         { transaction: t },
       );
 
-      // Insert uploaded files (if any)
       if (uploadedFiles && uploadedFiles.length > 0) {
         await this.taskFilesModel.bulkCreate(
           uploadedFiles.map((file) => ({
@@ -97,7 +99,6 @@ export class TaskService extends BaseService {
         );
       }
 
-      // Insert leTeam members into join table
       if (leTeam && leTeam.length > 0) {
         await this.leTask.bulkCreate(
           leTeam.map((memberId: number) => ({
@@ -107,18 +108,15 @@ export class TaskService extends BaseService {
           { transaction: t },
         );
       }
-
       return task;
     });
   }
 
 
-
-
   async assignVendor(
     currentUser: CurrentUserDto,
     uuid: string,
-    assignVendor: AssignVendorTaskDto,
+    vendorId: number,
   ) {
     return await this.sequelize.transaction(async () => {
       const task = await this.taskRepository.findOneBy(
@@ -128,8 +126,8 @@ export class TaskService extends BaseService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
-      await this.vendorService.findOne(currentUser, assignVendor.vendorId);
-      Object.assign(task, assignVendor);
+      await this.vendorService.findOneByIdWithoutTenancy(vendorId);
+      task.vendorId = vendorId;
       return await this.taskRepository.save(task);
     });
   }
@@ -158,7 +156,7 @@ export class TaskService extends BaseService {
         { uuid },
         {
           include: [
-            { model: this.userModel, as: 'leTeamUsers' }, // ✅ goes through LETaskTeamMemberEntity
+            { model: this.userModel, as: 'leTeamUsers' },
             this.taskFilesModel,
           ],
           transaction: t,
@@ -173,25 +171,20 @@ export class TaskService extends BaseService {
 
       await this.validateTask(currentUser, updateTaskDto);
 
-      // Destructure to exclude `files` and `leTeam` from dto
       const { files, leTeam, ...taskData } = updateTaskDto as any;
 
-      // update task core fields
       Object.assign(task, {
         ...taskData,
         updatedById: userId,
       });
       await task.save({ transaction: t });
 
-      // ---- Update team members ----
       if (leTeam) {
-        // Remove old members
         await this.leTask.destroy({
           where: { taskId: task.id },
           transaction: t,
         });
 
-        // Insert new members
         if (leTeam.length > 0) {
           await this.leTask.bulkCreate(
             leTeam.map((memberId) => ({
@@ -203,9 +196,7 @@ export class TaskService extends BaseService {
         }
       }
 
-      // ---- Update files ----
       if (uploadedFiles && uploadedFiles.length > 0) {
-        // Insert new files
         await this.taskFilesModel.bulkCreate(
           uploadedFiles.map((file) => ({
             taskId: task.id,
@@ -233,7 +224,6 @@ export class TaskService extends BaseService {
   async createStatus(dto: CreateTaskStatusDto) {
     let order = dto.order;
 
-    // resolve projectId if taskId is provided
     let projectId: number | null = null;
     if (dto.taskId) {
       const task = await TaskEntity.findByPk(dto.taskId, {
@@ -364,8 +354,8 @@ export class TaskService extends BaseService {
     await fileRecord.destroy({ force: true });
 
     // remove from filesystem
-    const fileUrl = fileRecord.attachmentUrl; // e.g. http://localhost:8000/uploads/abc.png
-    const filename = fileUrl.split('/').pop(); // extract "abc.png"
+    const fileUrl = fileRecord.attachmentUrl;
+    const filename = fileUrl.split('/').pop();
     const filePath = join(process.cwd(), 'uploads', filename);
 
     try {
@@ -376,4 +366,283 @@ export class TaskService extends BaseService {
 
     return { success: true, message: 'File deleted successfully' };
   }
+
+  async sendProposal(currentUser: CurrentUserDto, uuid: string, body: SendProposalDto) {
+    // 1. Find the task
+    const task = await TaskEntity.findOne({
+      where: { uuid },
+      include: [
+        {
+          model: CalculationUnitEntity,
+          attributes: ['id', 'name'],
+        },
+        {
+          model: TaskFileEntity,
+          attributes: ['id', 'attachmentUrl'],
+        },
+      ],
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with uuid ${uuid} not found`);
+    }
+
+    // 2. Extract vendor IDs and fetch vendors in parallel
+    const vendorIds = body.vendors.map(v => v.vendorId);
+    const vendors = await Promise.all(
+      vendorIds.map(id => this.vendorService.findOneByIdWithoutTenancy(id)),
+    );
+
+    // 4. Filter out invalid vendors & add status field with individual pricing
+    const proposalVendors = await Promise.all(
+      body.vendors.map(async (vendorRequest, index) => {
+        const vendor = vendors[index];
+        if (!vendor) return null;
+
+        let currencyName = null;
+        if (vendorRequest.currencyId) {
+          const currency = await this.currencyService.findOneByIdWithoutTenancy(vendorRequest.currencyId);
+          currencyName = currency?.name || null;
+        }
+
+        return {
+          id: vendor.id,
+          name: vendor.name,
+          status: 'Proposal Sent',
+          unitPrice: vendorRequest.unitPrice,
+          currencyId: vendorRequest.currencyId,
+          currency: currencyName,
+        };
+      })
+    );
+
+    // Filter out null values
+    const validProposalVendors = proposalVendors.filter(v => v);
+
+    if (validProposalVendors.length === 0) {
+      throw new BadRequestException('No valid vendors found');
+    }
+
+    // 5. Save to JSONB column and update task status
+    task.proposalVendors = validProposalVendors;
+    task.setDataValue('status', 'proposal');
+    await task.save();
+
+    // 6. Send notifications in parallel
+    await Promise.all(
+      validProposalVendors.map(vendor =>
+        this.notificationGateway.emitToUser(
+          vendor.id,
+          'new_task_proposed',
+          { task },
+        ),
+      ),
+    );
+
+    return {
+      message: 'Proposals sent successfully',
+      proposalVendors: validProposalVendors,
+    };
+  }
+
+  async proposalAction(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    status: 'Accepted' | 'Declined',
+  ) {
+    const task = await TaskEntity.findOne({ where: { uuid } });
+    if (!task) throw new NotFoundException(`Task with uuid ${uuid} not found`);
+
+    const vendorId = Number(currentUser.userId);
+    let proposalVendors: any[] = Array.isArray(task.proposalVendors) ? task.proposalVendors : [];
+
+    const alreadyAccepted = proposalVendors.some(v => v.status === 'Proposal Accepted');
+    if (alreadyAccepted && status === 'Accepted') {
+      throw new BadRequestException('This task already assigned');
+    }
+
+    const idx = proposalVendors.findIndex(v => String(v.id) === String(vendorId));
+    if (idx === -1) {
+      throw new NotFoundException(`Vendor ${vendorId} not found in proposal list`);
+    }
+
+    const newStatus = status === 'Accepted' ? 'Proposal Accepted' : 'Proposal Declined';
+
+    const nextVendors = proposalVendors.map((v, i) =>
+      i === idx ? { ...v, status: newStatus } : v,
+    );
+    task.set('proposalVendors', nextVendors);
+
+    if (status === 'Accepted') {
+      task.set('vendorId', vendorId);
+      task.set('statusId', 2);
+    } else if (Number(task.vendorId) === vendorId) {
+      task.set('vendorId', null);
+    }
+
+    await task.save({ fields: ['proposalVendors', 'vendorId', 'statusId'] });
+
+    if (status === 'Accepted' && task.createdById) {
+      this.notificationGateway.emitToUser(task.createdById, 'proposal_accepted', {
+        task: {
+          uuid: task.uuid,
+          name: task.name,
+          vendorId: vendorId,
+        },
+        message: `Vendor ${vendorId} accepted the proposal for task "${task.name}".`,
+      });
+    }
+
+    return {
+      message: `Proposal ${status.toLowerCase()} successfully`,
+      task: {
+        uuid: task.uuid,
+        vendorId: task.vendorId,
+        proposalVendors: task.proposalVendors,
+        statusId: task.statusId,
+      },
+    };
+  }
+
+  async updateProposal(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: UpdateProposalDto,
+  ) {
+    const task = await TaskEntity.findOne({
+      where: { uuid },
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with uuid ${uuid} not found`);
+    }
+
+    if (!task.proposalVendors || !Array.isArray(task.proposalVendors)) {
+      throw new BadRequestException('Task has no proposal vendors to update');
+    }
+
+    const hasAcceptedProposal = task.proposalVendors.some(
+      (vendor) => vendor.status === 'Proposal Accepted',
+    );
+
+    if (hasAcceptedProposal) {
+      throw new BadRequestException(
+        'Cannot update proposal since it is already calimed by vendor',
+      );
+    }
+
+    const updatedProposalVendors = [...task.proposalVendors];
+
+    if (body.vendors && body.vendors.length > 0) {
+      for (const vendorUpdate of body.vendors) {
+        const vendorIndex = updatedProposalVendors.findIndex(
+          (v) =>
+            v.id === vendorUpdate.vendorId ||
+            v.id === vendorUpdate.vendorId.toString(),
+        );
+
+        if (vendorIndex === -1) {
+          throw new BadRequestException(
+            `Vendor with ID ${vendorUpdate.vendorId} not found in proposal`,
+          );
+        }
+
+        const existingVendor = { ...updatedProposalVendors[vendorIndex] };
+
+        if (vendorUpdate.unitPrice !== undefined) {
+          existingVendor.unitPrice = vendorUpdate.unitPrice;
+        }
+
+        if (vendorUpdate.currencyId !== undefined) {
+          const currency =
+            await this.currencyService.findOneByIdWithoutTenancy(
+              vendorUpdate.currencyId,
+            );
+
+          if (!currency) {
+            throw new BadRequestException(
+              `Currency with ID ${vendorUpdate.currencyId} not found`,
+            );
+          }
+
+          existingVendor.currencyId = vendorUpdate.currencyId;
+          existingVendor.currency = currency.name;
+        }
+
+        updatedProposalVendors[vendorIndex] = existingVendor;
+      }
+    }
+
+    await TaskEntity.update(
+      { proposalVendors: updatedProposalVendors },
+      { where: { uuid } }
+    );
+
+    const updatedVendorIds = body.vendors?.map((v) => v.vendorId) || [];
+    if (updatedVendorIds.length > 0) {
+      await Promise.all(
+        updatedVendorIds.map((vendorId) =>
+          this.notificationGateway.emitToUser(vendorId, 'task_proposal_updated', { task }),
+        ),
+      );
+    }
+
+    return {
+      message: 'Proposal updated successfully',
+      proposalVendors: updatedProposalVendors,
+    };
+  }
+
+  async deleteVendorProposal(currentUser: CurrentUserDto, uuid: string, vendorId: number) {
+    const task = await TaskEntity.findOne({
+      where: { uuid },
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with uuid ${uuid} not found`);
+    }
+
+    if (!task.proposalVendors || !Array.isArray(task.proposalVendors)) {
+      throw new BadRequestException('Task has no proposal vendors');
+    }
+
+    const hasAcceptedProposal = task.proposalVendors.some(
+      vendor => vendor.status === 'Proposal Accepted',
+    );
+
+    if (hasAcceptedProposal) {
+      throw new BadRequestException(
+        'Cannot delete vendor proposal when one or more vendors have "Proposal Accepted" status',
+      );
+    }
+
+    const vendorIndex = task.proposalVendors.findIndex(
+      vendor => vendor.id == vendorId || vendor.id === vendorId.toString(),
+    );
+
+    if (vendorIndex === -1) {
+      throw new NotFoundException(`Vendor with ID ${vendorId} not found in proposal`);
+    }
+
+    const deletedVendor = task.proposalVendors[vendorIndex];
+
+    const updatedProposalVendors = task.proposalVendors.filter(
+      vendor => vendor.id != vendorId && vendor.id !== vendorId.toString(),
+    );
+
+    task.proposalVendors = updatedProposalVendors;
+    await task.save();
+
+    await this.notificationGateway.emitToUser(vendorId, 'task_proposal_revoked', {
+      taskId: task.id,
+    });
+
+    return {
+      message: 'Vendor proposal deleted successfully',
+      deletedVendor,
+      remainingVendors: updatedProposalVendors,
+      totalVendorsRemaining: updatedProposalVendors.length,
+    };
+  }
+
 }

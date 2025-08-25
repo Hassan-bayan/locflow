@@ -8,8 +8,10 @@ import {
   Patch,
   Post,
   Put,
+  Query,
   Req,
   UploadedFiles,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { TaskService } from '../services/task.service';
@@ -18,10 +20,10 @@ import { GetUser } from '../../../../app/shared/decorators/user.decorator';
 import { CreateTaskDto } from '../dto/create-task.dto';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
 import { UpdateTaskDto } from '../dto/update-task.dto';
-import { AssignVendorTaskDto } from '../dto/assign-vendor-task.dto';
-import { CreateTaskStatusDto, SortStatusesDto } from '../dto/create-task-status.dto';
+import { CreateTaskStatusDto, SendProposalDto, SortStatusesDto, UpdateProposalDto } from '../dto/create-task-status.dto';
 import { AnyFilesInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
+import { VendorGuard } from '../../auth/guards/vendor.guard';
 
 @ApiBearerAuth()
 @ApiTags('Tasks')
@@ -85,7 +87,6 @@ export class TaskController {
     @Req() req: Request,
   ) {
 
-    // map Multer files → attachmentUrl objects
     const baseUrl = `${req.protocol}://${req.get('host')}`;
     const uploadedFiles = files.map((file, index) => ({
       attachmentUrl: `${baseUrl}/uploads/${file.filename}`,
@@ -94,14 +95,13 @@ export class TaskController {
     return await this.taskService.update(user, uuid, updateTaskDto, uploadedFiles);
   }
 
-
-  @Put(':uuid/assign-vendor')
+  @Put(':uuid/assign-vendor/:vendorId')
   async assignVendor(
     @GetUser() user: CurrentUserDto,
     @Param('uuid') uuid: string,
-    @Body() assignVendorTaskDto: AssignVendorTaskDto,
+    @Param('vendorId') vendorId: number,
   ) {
-    return await this.taskService.assignVendor(user, uuid, assignVendorTaskDto);
+    return await this.taskService.assignVendor(user, uuid, vendorId);
   }
 
   @Delete(':uuid')
@@ -111,7 +111,6 @@ export class TaskController {
   ) {
     return await this.taskService.delete(user, uuid);
   }
-
 
   @Post('statuses')
   async createStatus(@Body() dto: CreateTaskStatusDto) {
@@ -128,6 +127,47 @@ export class TaskController {
     return await this.taskService.sortStatuses(orderDto.ids);
   }
 
+  @Post(':uuid/send-proposal')
+  async sendProposal(
+    @GetUser() currentUser: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() body: SendProposalDto,
+  ) {
+    return await this.taskService.sendProposal(currentUser, uuid, body);
+  }
+
+  @UseGuards(VendorGuard)
+  @Post(':uuid/proposal-action')
+  async proposalAction(
+    @GetUser() currentUser: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Query('status') status: string,
+  ) {
+    // strict validation
+    if (status !== 'Accepted' && status !== 'Declined') {
+      throw new BadRequestException(`Status must be either 'Accepted' or 'Declined'`);
+    }
+
+    return await this.taskService.proposalAction(currentUser, uuid, status as 'Accepted' | 'Declined');
+  }
+
+  @Put(':uuid/proposal')
+  async updateProposal(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() body: UpdateProposalDto,
+  ) {
+    return this.taskService.updateProposal(user, uuid, body);
+  }
+
+  @Delete(':uuid/vendorProposal/:vendorId')
+  async deleteVendorProposal(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Param('vendorId') vendorId: string,
+  ) {
+    return this.taskService.deleteVendorProposal(user, uuid, parseInt(vendorId));
+  }
 
   // @Put(':uuid/restore')
   // async restore(

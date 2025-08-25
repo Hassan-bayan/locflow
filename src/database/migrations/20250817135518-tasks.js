@@ -61,10 +61,14 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'vendors', // VendorEntity table
+          model: 'vendors',
           key: 'id',
         },
         onDelete: 'SET NULL',
+      },
+      proposalVendors: {
+        type: Sequelize.JSONB,
+        allowNull: true,
       },
       workQuantity: {
         type: Sequelize.INTEGER,
@@ -79,6 +83,11 @@ module.exports = {
         },
         onDelete: 'RESTRICT',
         defaultValue: 1, // pending
+      },
+      vendorBillable: {
+        type: Sequelize.BOOLEAN,
+        allowNull: true,
+        defaultValue: null,
       },
       createdById: {
         type: Sequelize.BIGINT,

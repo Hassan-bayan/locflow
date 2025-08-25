@@ -50,7 +50,7 @@ export class BrandAdmin_PMGuard extends JwtAuthGuard {
     // Check for either "project.create" or "project.update"
     if (!permissions.includes('project.create') && !permissions.includes('project.update') && !permissions.includes('job.create')&& !permissions.includes('job.update')) {
       throw new HttpException(
-        'You are not authorized to add or update project',
+        'You are not authorized to this action',
         HttpStatus.FORBIDDEN
       );
     }

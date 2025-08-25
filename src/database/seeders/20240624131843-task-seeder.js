@@ -22,7 +22,6 @@ module.exports = {
         calculationUnitId: 1,
         startDate: new Date(),
         endDate: new Date(new Date().setDate(new Date().getDate() + 6)),
-        vendorId: 1,
         workQuantity: 50,
         statusId:1,
         createdById:2,

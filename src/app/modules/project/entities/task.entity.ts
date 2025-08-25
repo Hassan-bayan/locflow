@@ -92,6 +92,12 @@ export class TaskEntity extends BaseEntity {
   vendor: VendorEntity;
 
   @Column({
+    type: DataType.JSONB,
+    allowNull: true,
+  })
+  proposalVendors?: any;
+
+  @Column({
     allowNull: true,
   })
   workQuantity: number;
@@ -132,21 +138,15 @@ export class TaskEntity extends BaseEntity {
   })
   statusId: number;
 
+  @Column({
+    type: DataType.BOOLEAN,
+    allowNull: true,
+    defaultValue: null,
+  })
+  vendorBillable?: boolean;
+
   @BelongsTo(() => TaskStatusEntity, { foreignKey: 'statusId' })
   status: TaskStatusEntity;
-
-  // @Column({
-  //   type: DataType.ARRAY(DataType.BIGINT), // array of user IDs
-  //   allowNull: true,
-  // })
-  // leTeam?: number[];
-
-  // @BelongsToMany(() => UserEntity, {
-  //   through: 'task_team_members', // optional: if you decide to normalize instead of array
-  //   foreignKey: 'taskId',
-  //   otherKey: 'userId',
-  // })
-  // leTeamUsers?: UserEntity[];
 
   @HasMany(() => TaskFileEntity, { onDelete: 'CASCADE' })
   files: TaskFileEntity[];
