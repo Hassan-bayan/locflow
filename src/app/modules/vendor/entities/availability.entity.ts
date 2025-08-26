@@ -1,13 +1,13 @@
 import {
   Table,
   Column,
-  Model,
   DataType,
   ForeignKey,
   BelongsTo,
   Index,
 } from 'sequelize-typescript';
 import { UserEntity } from '../../user/entities/user.entity';
+import { BaseEntity } from 'src/app/shared/classes/base-entity';
 
 export enum AvailabilityStatus {
   AVAILABLE = 'available',
@@ -19,14 +19,7 @@ export enum AvailabilityStatus {
   tableName: 'user_availability',
   timestamps: true,
 })
-export class Availability extends Model {
-  @Column({
-    type: DataType.INTEGER,
-    primaryKey: true,
-    autoIncrement: true,
-  })
-  id: number;
-
+export class Availability extends BaseEntity {
   @ForeignKey(() => UserEntity)
   @Column({
     type: DataType.INTEGER,
