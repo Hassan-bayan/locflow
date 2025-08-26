@@ -23,7 +23,6 @@ import { VendorToolService } from './services/vendor-tool.service';
 import { VendorToolEntity } from './entities/vendor-tool.entity';
 import { CustomFieldsService } from '../setting/custom-fields/custom-fields.service';
 import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
-import { CustomFieldsRepository } from '../setting/custom-fields/repositories/custom-fields.repository';
 import { VendorPaymentMethod } from './entities/vendor-payment-method.entity';
 import { PaymentMethodModule } from '../finance/payment-method/payment-method.module';
 import { VendorPaymentMethodController } from './controllers/vendor-payment-method.controller';
@@ -36,6 +35,10 @@ import { VendorRating } from './entities/vendor-rating.entity';
 import { VendorQuotationController } from './controllers/vendor-quotation.controller';
 import { VendorQuotationEntity } from './entities/vendor-quotation.entity';
 import { VendorQuotationService } from './services/vendor-quotation.service';
+import { AvailabilityController } from './controllers/availabilty.controller';
+import { AvailabilityService } from './services/availability.service';
+import { AvailabilityRepository } from './repositories/availability.repository';
+import { Availability } from './entities/availability.entity';
 
 @Module({
   imports: [
@@ -47,7 +50,8 @@ import { VendorQuotationService } from './services/vendor-quotation.service';
       VendorToolEntity,
       VendorPaymentMethod,
       VendorRating,
-      VendorQuotationEntity
+      VendorQuotationEntity,
+      Availability,
     ]),
     CustomFieldsModule,
     UserModule,
@@ -62,7 +66,8 @@ import { VendorQuotationService } from './services/vendor-quotation.service';
     VendorToolController,
     VendorPaymentMethodController,
     VendorRatingController,
-    VendorQuotationController
+    VendorQuotationController,
+    AvailabilityController,
   ],
   providers: [
     VendorService,
@@ -80,7 +85,9 @@ import { VendorQuotationService } from './services/vendor-quotation.service';
     VendorPaymentMethodService,
     VendorRatingRepository,
     VendorRatingService,
-    VendorQuotationService 
+    VendorQuotationService,
+    AvailabilityService,
+    AvailabilityRepository,
   ],
   exports: [VendorService, VendorRepository],
 })

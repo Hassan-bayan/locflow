@@ -71,6 +71,24 @@ module.exports = {
         type: Sequelize.DATE,
         allowNull: true,
       },
+      createdById: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
+      updatedById: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
     });
 
     // Add the indexes

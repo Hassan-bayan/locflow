@@ -1,4 +1,8 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { CreateVendorDto } from './dtos/create-vendor.dto';
 import { UpdateVendorDto } from './dtos/update-vendor.dto';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
@@ -24,7 +28,7 @@ export class VendorService extends BaseService {
     private readonly userRepository: UserRepository,
     private readonly sequelize: Sequelize,
     private readonly customFieldsService: CustomFieldsService,
-    private readonly customFieldValueRepository: CustomFieldsValueRepository
+    private readonly customFieldValueRepository: CustomFieldsValueRepository,
   ) {
     super(vendorRepository);
   }
@@ -36,7 +40,7 @@ export class VendorService extends BaseService {
       const newUser = new UserEntity();
       Object.assign(newUser, createVendorDto);
       const { id } = await this.userRepository.create({
-        tenantId,
+        // tenantId,
         ...newUser.get({ plain: true }),
       });
       const vendor = await this.vendorRepository.create({
@@ -45,7 +49,6 @@ export class VendorService extends BaseService {
         // userId: id,
         // createdById: userId,
       });
-
       if (createVendorDto.customFieldValues?.length) {
         await this.customFieldsService.createCustomField({
           customFieldValues: createVendorDto.customFieldValues,
@@ -53,23 +56,23 @@ export class VendorService extends BaseService {
           model: CustomFieldValueEntity,
         });
       }
-  
+
       return vendor;
     });
   }
 
   async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {
-    const { tenantId } = currentUser;
-    paginationDto.filters.push({ field: 'tenantId', value: tenantId });
+    // const { tenantId } = currentUser;
+    // paginationDto.filters.push({ field: 'tenantId', value: tenantId });
     const vendors = await this.vendorRepository.findAllBy(paginationDto);
     return vendors;
   }
 
   async findOne(currentUser: CurrentUserDto, id: number) {
-    const { tenantId } = currentUser;
+    // const { tenantId } = currentUser;
     const vendor = await this.vendorRepository.findOneBy({
       id,
-      tenantId,
+      // tenantId,
     });
 
     if (!vendor) {
@@ -79,10 +82,10 @@ export class VendorService extends BaseService {
   }
 
   async findOneByUuId(currentUser: CurrentUserDto, uuid: string) {
-    const { tenantId } = currentUser;
+    // const { tenantId } = currentUser;
     const vendor = await this.vendorRepository.findOneBy({
       uuid,
-      tenantId,
+      // tenantId,
     });
 
     if (!vendor) {
@@ -92,10 +95,10 @@ export class VendorService extends BaseService {
   }
 
   async findVendorByUuId(currentUser: CurrentUserDto, uuid: string) {
-    const { tenantId } = currentUser;
+    // const { tenantId } = currentUser;
     const vendor = await this.vendorRepository.vendorDetails({
       uuid,
-      tenantId,
+      // tenantId,
     });
     if (!vendor) {
       throw new NotFoundException('Vendor not found');
@@ -108,9 +111,9 @@ export class VendorService extends BaseService {
     vendorId: number,
     paginationDto: PaginationDto,
   ) {
-    const { tenantId } = currentUser;
+    // const { tenantId } = currentUser;
     paginationDto.filters.push(
-      { field: 'tenantId', value: tenantId },
+      // { field: 'tenantId', value: tenantId },
       { field: 'contactId', value: vendorId },
       { field: 'contactType', value: ContactTypeEnum.VENDOR },
     );
@@ -126,9 +129,9 @@ export class VendorService extends BaseService {
     updateVendorDto: UpdateVendorDto,
   ) {
     return await this.sequelize.transaction(async (transaction) => {
-      const { tenantId,userId } = currentUser;
+      const { tenantId, userId } = currentUser;
       const vendor = await this.vendorRepository.findOneBy(
-        { uuid, tenantId },
+        { uuid },
         { tracking: true },
       );
 
@@ -145,7 +148,10 @@ export class VendorService extends BaseService {
       Object.assign(user, updateVendorDto);
       await user.save({ transaction });
 
-      if (updateVendorDto.customFieldValues && updateVendorDto.customFieldValues.length > 0) {
+      if (
+        updateVendorDto.customFieldValues &&
+        updateVendorDto.customFieldValues.length > 0
+      ) {
         const customFieldUpdatePromises = updateVendorDto.customFieldValues.map(
           async (customField) => {
             const customFieldValue = await CustomFieldValueEntity.findOne({
@@ -158,25 +164,26 @@ export class VendorService extends BaseService {
                 },
               ],
             });
-      
+
             if (!customFieldValue) {
-              throw new NotFoundException(`Custom field value not found for ID ${customField.id}`);
+              throw new NotFoundException(
+                `Custom field value not found for ID ${customField.id}`,
+              );
             }
-      
+
             if (customFieldValue.customField.modelName !== 'Vendor') {
               throw new ForbiddenException(
                 `Custom field is not associated with 'Vendor' model`,
               );
             }
-      
+
             customFieldValue.attrValue = customField.attrValue;
             return this.customFieldValueRepository.save(customFieldValue);
           },
         );
-      
+
         await Promise.all(customFieldUpdatePromises);
       }
-      
 
       Object.assign(vendor, updateVendorDto, { updatedById: userId });
       await vendor.save({ transaction });
@@ -186,7 +193,7 @@ export class VendorService extends BaseService {
   }
 
   async getListPriceList(currentUser: CurrentUserDto, uuid: string) {
-    const { tenantId } = currentUser;
+    // const { tenantId } = currentUser;
 
     const data = await this.vendorRepository.getVendorPriceList({
       // tenantId,
