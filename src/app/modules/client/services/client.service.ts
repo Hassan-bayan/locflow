@@ -33,6 +33,9 @@ import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/c
 import { LanguageEntity } from '../../setting/language/entities/language.entity';
 import { ServiceEntity } from '../../setting/service/entities/service.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
+import { ClientOfficeEntity } from '../entities/client-office.entity';
+import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
+import { Sequelize } from 'sequelize';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -345,4 +348,66 @@ export class ClientService extends BaseService {
     Object.assign(client, updateClientSettingDto);
     return await this.clientRepository.save({ ...client, updatedById: userId });
   }
+
+  async findAllWithPoCount(user: CurrentUserDto, paginationDto: PaginationDto) {
+  const { page, limit } = paginationDto;
+  const offset = (page - 1) * limit;
+
+  const rows = await this.clientRepository.findAll({
+    limit,
+    offset,
+    where: { tenantId: Number(user.tenantId) },
+    include: [
+      {
+        model: ClientOfficeEntity,
+        as: 'contacts',
+        attributes: [],
+        include: [
+          {
+            model: PurchaseOrder,
+            as: 'purchaseOrders',
+            attributes: [],
+          },
+        ],
+        required: false,
+      },
+    ],
+    attributes: {
+      include: [
+        [
+          Sequelize.fn('COUNT', Sequelize.col('contacts->purchaseOrders.id')),
+          'purchaseOrderCount',
+        ],
+        // window function for totalCount
+        [
+          Sequelize.literal('COUNT(clients.id) OVER()'),
+          'totalCount',
+        ],
+      ],
+    },
+    group: ['clients.id'],
+    subQuery: false,
+    raw: true, // 👉 important: keeps totalCount available
+  });
+
+  // extract totalCount from the first row
+  const totalCount = rows.length > 0 ? Number((rows[0] as any).totalCount) : 0;
+
+const cleanedRows = rows.map((row: any) => {
+  const { totalCount, ...rest } = row;
+  return rest;
+});
+
+
+  return {
+    currentPage: page,
+    totalCount,
+    data: cleanedRows,
+  };
+}
+
+
+
+
+
 }

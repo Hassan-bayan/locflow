@@ -38,7 +38,7 @@ export class CreateJobDto {
   readonly projectId: number;
 
   @ApiProperty()
-  @IsNotEmpty()
+  @IsOptional()
   @IsNumber()
   readonly serviceId: number;
 

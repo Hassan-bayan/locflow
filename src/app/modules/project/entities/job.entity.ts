@@ -62,7 +62,7 @@ export class JobEntity extends BaseEntity {
 
   @ForeignKey(() => ServiceEntity)
   @Column({
-    allowNull: false,
+    allowNull: true,
     type: DataType.BIGINT,
   })
   serviceId: number;

@@ -19,6 +19,7 @@ import { PriceListTypeEnum } from '../../finance/price-list/enums/price-list-typ
 import { WWCEntity } from './wwc-entity';
 import { ProjectEntity } from '../../project/entities/project.entity';
 import { PoClosing } from '../enums/po-closing.enum';
+import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
 
 @Table({
   tableName: 'client_offices',
@@ -134,6 +135,13 @@ export class ClientOfficeEntity extends BaseEntity {
     },
   })
   contacts: ContactEntity[];
+
+  @HasMany(() => PurchaseOrder, {
+    foreignKey: 'clientOfficeId',
+    as: 'purchaseOrders',
+  })
+  purchaseOrders: PurchaseOrder[];
+
 
   @HasMany(() => PriceListEntity, {
     foreignKey: 'priceListableId',

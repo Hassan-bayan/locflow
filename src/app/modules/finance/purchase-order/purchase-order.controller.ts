@@ -2,17 +2,17 @@ import { Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInter
 import { PurchaseOrderService } from './purchase-order.service';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
-import { ApiBody, ApiTags } from '@nestjs/swagger';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
-import { GetUser } from 'src/app/shared/decorators/user.decorator';
-import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
+import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
+import { GetUser } from '../../../../app/shared/decorators/user.decorator';
+import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
 import { Request } from 'express';
+import { PurchaseOrderQueryDto } from './dto/po-query.dto';
 
 
 
+@ApiBearerAuth()
 @ApiTags('Purchase Order')
 @Controller('purchase-order')
 export class PurchaseOrderController {
@@ -55,9 +55,19 @@ export class PurchaseOrderController {
 
 
   @Get()
-  findAll(@GetUser() user: CurrentUserDto,
-    @Query() paginationDto: PaginationDto) {
-    return this.purchaseOrderService.findAllPos(user, paginationDto);
+  findAll(
+    @GetUser() user: CurrentUserDto,
+    @Query() query: PurchaseOrderQueryDto,
+  ) {
+    return this.purchaseOrderService.findAllPos(user, query);
+  }
+
+  @Get(':uuid')
+  async findOne(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return await this.purchaseOrderService.findPOByUuId(user, uuid);
   }
 
   @Delete(':purchaseOrderId/job/:jobId')

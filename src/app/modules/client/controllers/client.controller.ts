@@ -35,7 +35,7 @@ export class ClientController {
     @GetUser() user: CurrentUserDto,
     @Query() paginationDto: PaginationDto,
   ) {
-    return await this.clientService.findAll(user, paginationDto);
+    return await this.clientService.findAllWithPoCount(user, paginationDto);
   }
 
   @Get(':uuid/pricelists')

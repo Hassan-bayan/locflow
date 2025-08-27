@@ -44,7 +44,7 @@ module.exports = {
         onDelete: 'CASCADE',
       },
       serviceId: {
-        allowNull: false,
+        allowNull: true,
         type: Sequelize.BIGINT,
         references: {
           model: 'services', // name of the ServiceEntity table

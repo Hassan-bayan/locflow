@@ -4,12 +4,16 @@ import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { PurchaseOrderRepository } from './repositories/payment-method.repository';
-import { InjectModel } from '@nestjs/sequelize';
+import { InjectConnection, InjectModel } from '@nestjs/sequelize';
 import { PurchaseOrderJobEntity } from './entities/purchase-order-job.entity';
 import { Sequelize } from 'sequelize-typescript';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { JobEntity } from '../../project/entities/job.entity';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
+import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
+import { ClientEntity } from '../../client/entities/client.entity';
+import { PurchaseOrderQueryDto } from './dto/po-query.dto';
+import { col, fn, literal } from 'sequelize';
 
 @Injectable()
 export class PurchaseOrderService extends BaseService {
@@ -17,41 +21,76 @@ export class PurchaseOrderService extends BaseService {
     private readonly purchaseOrderRepository: PurchaseOrderRepository,
     @InjectModel(PurchaseOrderJobEntity)
     private readonly purchaseOrderJobModel: typeof PurchaseOrderJobEntity,
-    private readonly sequelize: Sequelize, // Inject Sequelize instance
+    // private readonly sequelize: Sequelize,
+    @InjectConnection() private readonly sequelize: Sequelize,
 
   ) {
     super(purchaseOrderRepository);
   }
 
-  async findAllPos(user: CurrentUserDto, paginationDto: PaginationDto) {
-    const { limit, page } = paginationDto;
+  async findAllPos(user: CurrentUserDto, paginationDto: PurchaseOrderQueryDto) {
+    const { page, limit, clientId } = paginationDto;
     const offset = (page - 1) * limit;
 
-    const { rows, count } = await this.purchaseOrderRepository.findAndCountAll({
+    const where: any = {};
+
+    const pos = await this.purchaseOrderRepository.findAndCountAll({
       limit,
       offset,
-      where: {
-        tenantId: user.tenantId,
-      },
+      where,
       include: [
         {
           model: JobEntity,
           as: 'jobs',
-          through: { attributes: [] }
+          through: { attributes: [] },
         },
         {
           model: CurrencyEntity,
           as: 'currency',
           attributes: ['name', 'symbol'],
-        }
+        },
+        {
+          model: ClientOfficeEntity,
+          as: 'clientOffice',
+          include: [
+            {
+              model: ClientEntity,
+              as: 'client',
+              attributes: ['id', 'name'],
+              ...(clientId
+                ? { where: { id: clientId }, required: true } // 👈 force join
+                : {}),
+            },
+          ],
+          required: !!clientId, // 👈 ensure clientOffice is required if filtering
+        },
       ],
-    });
+      attributes: {
+        include: [
+          [
+            literal(`(
+            SELECT SUM(po2."totalPrice")
+            FROM purchase_orders po2
+            JOIN purchase_order_jobs poj2
+              ON po2.id = poj2."purchaseOrderId"
+            WHERE poj2."jobId" IN (
+              SELECT poj3."jobId"
+              FROM purchase_order_jobs poj3
+              WHERE poj3."purchaseOrderId" = "purchase_orders".id
+            )
+          )`),
+            'totalPriceForTheSameJob',
+          ],
+        ],
+      },
+      distinct: true,
+    } as any);
 
     return {
-      data: rows,
-      total: count,
-      page,
-      pageCount: Math.ceil(count / limit),
+      totalCount: pos.count,
+      totalPage: Math.ceil(pos.count / limit),
+      currentPage: page,
+      data: pos.rows,
     };
   }
 
@@ -62,11 +101,9 @@ export class PurchaseOrderService extends BaseService {
   ) {
     const { tenantId } = user;
 
-    // Use Sequelize transaction
     const transaction = await this.sequelize.transaction();
 
     try {
-      // 1️⃣ Check for duplicate code
       const checkIfExists = await this.purchaseOrderRepository.findOneBy(
         { tenantId, code: createPurchaseOrderDto.code },
         // { transaction },
@@ -76,13 +113,11 @@ export class PurchaseOrderService extends BaseService {
         throw new BadRequestException(`This code already exists.`);
       }
 
-      // 2️⃣ Create Purchase Order
       const po = await this.purchaseOrderRepository.create(
         { ...createPurchaseOrderDto, tenantId },
         { transaction },
       );
 
-      // 3️⃣ Create Purchase Order Job link
       if (createPurchaseOrderDto.jobId) {
         await this.purchaseOrderJobModel.create(
           {
@@ -93,7 +128,6 @@ export class PurchaseOrderService extends BaseService {
         );
       }
 
-      // 4️⃣ Commit transaction
       await transaction.commit();
 
       return po;
@@ -102,6 +136,19 @@ export class PurchaseOrderService extends BaseService {
       await transaction.rollback();
       throw error;
     }
+  }
+
+  async findPOByUuId(user: CurrentUserDto, uuid: string) {
+    const { tenantId } = user;
+
+    const po = await this.purchaseOrderRepository.poDetails({
+      uuid,
+      tenantId
+    })
+    if (!po) {
+      throw new NotFoundException('PO not found');
+    }
+    return po
   }
 
   async remove(purchaseOrderId: number, jobId: number) {
