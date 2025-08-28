@@ -1,19 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
-import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { PurchaseOrderRepository } from './repositories/payment-method.repository';
 import { InjectConnection, InjectModel } from '@nestjs/sequelize';
 import { PurchaseOrderJobEntity } from './entities/purchase-order-job.entity';
 import { Sequelize } from 'sequelize-typescript';
-import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import { JobEntity } from '../../project/entities/job.entity';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { ClientEntity } from '../../client/entities/client.entity';
 import { PurchaseOrderQueryDto } from './dto/po-query.dto';
 import { col, fn, literal } from 'sequelize';
+import { UserEntity } from '../../user/entities/user.entity';
 
 @Injectable()
 export class PurchaseOrderService extends BaseService {
@@ -32,7 +31,7 @@ export class PurchaseOrderService extends BaseService {
     const { page, limit, clientId } = paginationDto;
     const offset = (page - 1) * limit;
 
-    const where: any = {};
+    const where: any = { tenantId: user.tenantId };
 
     const pos = await this.purchaseOrderRepository.findAndCountAll({
       limit,
@@ -50,6 +49,11 @@ export class PurchaseOrderService extends BaseService {
           attributes: ['name', 'symbol'],
         },
         {
+          model: UserEntity,
+          as: 'createdBy',
+          attributes: ['firstName', 'lastName', 'email'],
+        },
+        {
           model: ClientOfficeEntity,
           as: 'clientOffice',
           include: [
@@ -58,11 +62,11 @@ export class PurchaseOrderService extends BaseService {
               as: 'client',
               attributes: ['id', 'name'],
               ...(clientId
-                ? { where: { id: clientId }, required: true } // 👈 force join
+                ? { where: { id: clientId }, required: true }
                 : {}),
             },
           ],
-          required: !!clientId, // 👈 ensure clientOffice is required if filtering
+          required: !!clientId,
         },
       ],
       attributes: {
@@ -100,6 +104,7 @@ export class PurchaseOrderService extends BaseService {
     createPurchaseOrderDto: CreatePurchaseOrderDto,
   ) {
     const { tenantId } = user;
+    const { userId } = user
 
     const transaction = await this.sequelize.transaction();
 
@@ -114,7 +119,7 @@ export class PurchaseOrderService extends BaseService {
       }
 
       const po = await this.purchaseOrderRepository.create(
-        { ...createPurchaseOrderDto, tenantId },
+        { ...createPurchaseOrderDto, tenantId, createdById: userId },
         { transaction },
       );
 
@@ -132,7 +137,6 @@ export class PurchaseOrderService extends BaseService {
 
       return po;
     } catch (error) {
-      // Rollback transaction if anything fails
       await transaction.rollback();
       throw error;
     }

@@ -18,6 +18,7 @@ import { TenantEntity } from '../../../../../app/modules/tenant/entities/tenant.
 import { BaseEntity } from '../../../../../app/shared/classes/base-entity';
 import { JobEntity } from '../../../../../app/modules/project/entities/job.entity';
 import { PurchaseOrderJobEntity } from './purchase-order-job.entity';
+import { UserEntity } from '../../../../../app/modules/user/entities/user.entity';
 
 enum PurchaseStatusEnum {
   NOTCLOSED = 'NotClosed',
@@ -53,6 +54,20 @@ export class PurchaseOrder extends BaseEntity {
     defaultValue: PurchaseStatusEnum.NOTCLOSED,
   })
   status: PurchaseStatusEnum;
+
+  @ForeignKey(() => UserEntity)
+  @Column({
+    allowNull: false,
+    type: DataType.BIGINT,
+  })
+  createdById: number;
+
+  @BelongsTo(() => UserEntity, {
+    foreignKey: 'createdById',
+    as: 'createdBy',
+    onDelete: 'SET NULL',
+  })
+  createdBy: UserEntity;
 
   @AllowNull(false)
   @ForeignKey(() => CurrencyEntity)

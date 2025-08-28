@@ -37,19 +37,14 @@ module.exports = {
         values: ['NotClosed', 'Closed'],
         defaultValue: 'NotClosed',
       },
-      createdAt: {
+      createdById: {
+        type: Sequelize.BIGINT,
         allowNull: false,
-        type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('now()'),
-      },
-      updatedAt: {
-        allowNull: false,
-        type: Sequelize.DATE,
-        defaultValue: Sequelize.literal('now()'),
-      },
-      deletedAt: {
-        type: Sequelize.DATE,
-        allowNull: true,
+        references: {
+          model: 'users',
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
       },
       currencyId: {
         type: Sequelize.BIGINT,
@@ -74,6 +69,20 @@ module.exports = {
           model: 'tenants',
           key: 'id',
         },
+      },
+      createdAt: {
+        allowNull: false,
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('now()'),
+      },
+      updatedAt: {
+        allowNull: false,
+        type: Sequelize.DATE,
+        defaultValue: Sequelize.literal('now()'),
+      },
+      deletedAt: {
+        type: Sequelize.DATE,
+        allowNull: true,
       },
     });
   },

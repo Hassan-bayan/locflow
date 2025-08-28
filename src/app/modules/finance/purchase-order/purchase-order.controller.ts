@@ -1,11 +1,9 @@
 import { Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInterceptors, UploadedFile, BadRequestException, ValidationPipe } from '@nestjs/common';
 import { PurchaseOrderService } from './purchase-order.service';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
-import { UpdatePurchaseOrderDto } from './dto/update-purchase-order.dto';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { GetUser } from '../../../../app/shared/decorators/user.decorator';
-import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 import { PurchaseOrderQueryDto } from './dto/po-query.dto';
@@ -13,7 +11,7 @@ import { PurchaseOrderQueryDto } from './dto/po-query.dto';
 
 
 @ApiBearerAuth()
-@ApiTags('Purchase Order')
+@ApiTags('Purchase Order') 
 @Controller('purchase-order')
 export class PurchaseOrderController {
   constructor(private readonly purchaseOrderService: PurchaseOrderService) { }
@@ -35,7 +33,7 @@ export class PurchaseOrderController {
     dest: './uploads',
   }))
   create(
-    @GetUser('tenantId') user: CurrentUserDto,
+    @GetUser() user: CurrentUserDto,
     @Body(new ValidationPipe()) createPurchaseOrderDto: CreatePurchaseOrderDto,
     @UploadedFile() attachmentUrl: Express.Multer.File,
     @Req() req: Request

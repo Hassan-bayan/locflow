@@ -1,9 +1,7 @@
-import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { BaseRepository } from '../../../../../app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { PurchaseOrder } from '../entities/purchase-order.entity';
 import { Attributes, WhereOptions } from 'sequelize';
-import { ClientOfficeEntity } from 'src/app/modules/client/entities/client-office.entity';
-import { ClientEntity } from 'src/app/modules/client/entities/client.entity';
 
 export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
   constructor(
@@ -19,6 +17,10 @@ export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
     const vendor = await this.poModel.findOne({
       where: filters,
       include: [
+        {
+          association: 'createdBy',
+          attributes: ['firstName', 'lastName', 'email'],
+        },
         {
           association: 'currency',
           attributes: ['name'],
@@ -48,6 +50,4 @@ export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
 
     return vendor?.get({ plain: true }) ?? null;
   }
-
-
 }
