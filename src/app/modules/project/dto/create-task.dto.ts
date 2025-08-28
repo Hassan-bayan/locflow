@@ -66,7 +66,7 @@ export class CreateTaskDto {
   @Type(() => Number)
   readonly leTeam?: number[];
 
-  @ApiProperty({ enum: TaskType, example: TaskType.TRANSLATION })
+  @ApiProperty({ enum: TaskType, example: TaskType.IN_HOUSE_TRANSLATION })
   @IsNotEmpty()
   @IsEnum(TaskType)
   readonly type: TaskType;

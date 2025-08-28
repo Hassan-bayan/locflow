@@ -24,9 +24,14 @@ module.exports = {
         type: Sequelize.STRING,
       },
       type: {
-        type: Sequelize.ENUM('Translation', 'File Preparing'),
+        type: Sequelize.ENUM,
+        values: [
+          'File Preparing',
+          'In-House Translation',
+          'Freelance Translation',
+        ],
         allowNull: false,
-        defaultValue: 'Translation',
+        defaultValue: 'In-House Translation',
       },
       jobId: {
         type: Sequelize.BIGINT,

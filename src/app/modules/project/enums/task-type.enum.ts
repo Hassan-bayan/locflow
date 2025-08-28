@@ -1,5 +1,6 @@
 
 export enum TaskType {
-  TRANSLATION = 'Translation',
   FILE_PREPARING = 'File Preparing',
+  IN_HOUSE_TRANSLATION = 'In-House Translation',
+  FREELANCE_TRANSLATION = 'Freelance Translation',
 }

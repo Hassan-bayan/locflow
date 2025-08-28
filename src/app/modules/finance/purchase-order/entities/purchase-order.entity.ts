@@ -19,6 +19,12 @@ import { BaseEntity } from '../../../../../app/shared/classes/base-entity';
 import { JobEntity } from '../../../../../app/modules/project/entities/job.entity';
 import { PurchaseOrderJobEntity } from './purchase-order-job.entity';
 
+enum PurchaseStatusEnum {
+  NOTCLOSED = 'NotClosed',
+  CLOSED = 'Closed',
+}
+
+
 @Table({
   tableName: 'purchase_orders',
   modelName: 'purchase_orders',
@@ -41,6 +47,12 @@ export class PurchaseOrder extends BaseEntity {
   @AllowNull(true)
   @Column(DataType.STRING)
   referenceLink: string;
+
+  @Column({
+    type: DataType.ENUM(...Object.values(PurchaseStatusEnum)),
+    defaultValue: PurchaseStatusEnum.NOTCLOSED,
+  })
+  status: PurchaseStatusEnum;
 
   @AllowNull(false)
   @ForeignKey(() => CurrencyEntity)

@@ -35,7 +35,7 @@ export class TaskEntity extends BaseEntity {
   @Column({
     type: DataType.ENUM(...Object.values(TaskType)),
     allowNull: false,
-    defaultValue: TaskType.TRANSLATION,
+    defaultValue: TaskType.IN_HOUSE_TRANSLATION,
   })
   type: TaskType;
 

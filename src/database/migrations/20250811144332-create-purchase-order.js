@@ -32,6 +32,11 @@ module.exports = {
         type: Sequelize.STRING,
         allowNull: true,
       },
+      status: {
+        type: Sequelize.ENUM,
+        values: ['NotClosed', 'Closed'],
+        defaultValue: 'NotClosed',
+      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
