@@ -1,8 +1,6 @@
 export enum JobStatus {
-  New,
-  OnHold,
-  InProgress,
-  Completed,
-  Closed,
-  Cancelled,
+  New = "New",
+  Completed = "Completed",
+  Closed = "Closed",
+  Cancelled = "Cancelled",
 }

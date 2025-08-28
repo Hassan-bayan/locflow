@@ -20,7 +20,7 @@ import { JobEntity } from '../../../../../app/modules/project/entities/job.entit
 import { PurchaseOrderJobEntity } from './purchase-order-job.entity';
 import { UserEntity } from '../../../../../app/modules/user/entities/user.entity';
 
-enum PurchaseStatusEnum {
+export enum PurchaseStatusEnum {
   NOTCLOSED = 'NotClosed',
   CLOSED = 'Closed',
 }

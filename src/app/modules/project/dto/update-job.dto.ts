@@ -1,6 +1,7 @@
 import { ApiProperty, PartialType } from '@nestjs/swagger';
 import { CreateJobDto } from './create-job.dto';
-import { IsNumber, IsOptional } from 'class-validator';
+import { IsEnum, IsNumber, IsOptional } from 'class-validator';
+import { JobStatus } from '../enums/job-status.enum';
 
 export class UpdateJobDto extends PartialType(CreateJobDto) {
   
@@ -12,4 +13,10 @@ export class UpdateJobDto extends PartialType(CreateJobDto) {
   @IsOptional()
   @IsNumber()
   readonly purchaseOrderId?: number;
+
+  @ApiProperty({ enum: JobStatus, example: JobStatus.Completed })
+  @IsOptional()
+  @IsEnum(JobStatus)
+  readonly status?: JobStatus;
+
 }

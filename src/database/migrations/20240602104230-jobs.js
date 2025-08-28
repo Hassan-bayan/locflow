@@ -38,7 +38,7 @@ module.exports = {
         allowNull: false,
         type: Sequelize.BIGINT,
         references: {
-          model: 'tenants', // name of the TenantEntity table
+          model: 'tenants',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -47,7 +47,7 @@ module.exports = {
         allowNull: true,
         type: Sequelize.BIGINT,
         references: {
-          model: 'services', // name of the ServiceEntity table
+          model: 'services',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -56,7 +56,7 @@ module.exports = {
         allowNull: false,
         type: Sequelize.BIGINT,
         references: {
-          model: 'languages', // name of the LanguageEntity table
+          model: 'languages',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -65,7 +65,7 @@ module.exports = {
         allowNull: false,
         type: Sequelize.BIGINT,
         references: {
-          model: 'languages', // name of the LanguageEntity table
+          model: 'languages',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -74,7 +74,7 @@ module.exports = {
         allowNull: false,
         type: Sequelize.BIGINT,
         references: {
-          model: 'projects', // name of the ProjectEntity table
+          model: 'projects',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -83,24 +83,29 @@ module.exports = {
         allowNull: false,
         type: Sequelize.BIGINT,
         references: {
-          model: 'calculation_units', // name of the CalculationUnitEntity table
+          model: 'calculation_units',
           key: 'id',
         },
         onDelete: 'CASCADE',
       },
       workQuantity: {
         allowNull: false,
-        type: Sequelize.FLOAT, // or INTEGER, based on your actual requirement
+        type: Sequelize.FLOAT,
       },
       jobInstructions: {
         type: Sequelize.TEXT,
         allowNull: true,
       },
+      status: {
+        type: Sequelize.ENUM,
+        values: ['New', 'Completed', 'Closed', 'Cancelled'],
+        defaultValue: 'New',
+      },
       createdById: {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -109,7 +114,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -128,7 +133,6 @@ module.exports = {
       },
     });
 
-    // Add the indexes
     await queryInterface.addIndex('jobs', {
       fields: ['tenantId', 'projectId', 'name'],
       name: 'jobs_tenantId_projectId_name',

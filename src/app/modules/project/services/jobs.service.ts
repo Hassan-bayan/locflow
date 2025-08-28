@@ -16,6 +16,9 @@ import { BaseService } from 'src/app/shared/classes/base-service';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
+import { JobStatus } from '../enums/job-status.enum';
+import { JobEntity } from '../entities/job.entity';
+import { Transaction } from 'sequelize';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -156,6 +159,55 @@ export class JobService extends BaseService {
     });
   }
 
+  private async handlePurchaseOrderLink(
+    checkJob: JobEntity,
+    purchaseOrderId: number,
+    transaction: Transaction,
+  ) {
+    if (!purchaseOrderId) return;
+
+    const po = await PurchaseOrder.findOne({
+      where: { id: purchaseOrderId, tenantId: checkJob.tenantId },
+    });
+
+    if (!po) {
+      throw new BadRequestException('tenancy mismatch');
+    }
+
+    const exists = await PurchaseOrderJobEntity.findOne({
+      where: {
+        purchaseOrderId,
+        jobId: checkJob.id,
+      },
+      transaction,
+    });
+
+    if (!exists) {
+      await PurchaseOrderJobEntity.create(
+        { purchaseOrderId, jobId: checkJob.id },
+        { transaction },
+      );
+    }
+
+    await JobEntity.update(
+      { status: JobStatus.Completed },
+      { where: { id: checkJob.id }, transaction },
+    );
+  }
+
+  private handleStatusTransition(checkJob: JobEntity, newStatus: JobStatus) {
+    if (!newStatus) return;
+
+    if (checkJob.status === JobStatus.Completed && newStatus === JobStatus.Closed) {
+      checkJob.status = JobStatus.Closed;
+    } else if (newStatus !== checkJob.status) {
+      throw new BadRequestException(
+        `Invalid status transition from ${checkJob.status} to ${newStatus}`,
+      );
+    }
+  }
+
+
   async updateJob(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -166,7 +218,7 @@ export class JobService extends BaseService {
 
       const checkJob = await this.jobRepository.findOneBy(
         { tenantId, uuid },
-        { tracking: true }
+        { tracking: true },
       );
 
       if (!checkJob) {
@@ -175,41 +227,23 @@ export class JobService extends BaseService {
 
       await this.validateJob(currentUser, updateJobDto);
 
-      // ✅ Keep as instance and save
-      Object.assign(checkJob, updateJobDto, { updatedById: userId });
-      await checkJob.save({ transaction });
-
-      
-      
-      // ✅ Add purchase order link if provided
       if (updateJobDto.purchaseOrderId) {
-        const po = await PurchaseOrder.findOne({where:{id: updateJobDto.purchaseOrderId, tenantId:checkJob.tenantId}}) 
-        if (!po){
-          throw new BadRequestException('tenancy mismatch');
-        }
-        const exists = await PurchaseOrderJobEntity.findOne({
-          where: {
-            purchaseOrderId: updateJobDto.purchaseOrderId,
-            jobId: checkJob.id,
-          },
-          transaction,
-        });
-
-        if (!exists) {
-          await PurchaseOrderJobEntity.create(
-            {
-              purchaseOrderId: updateJobDto.purchaseOrderId,
-              jobId: checkJob.id,
-            },
-            { transaction }
-          );
-        }
+        await this.handlePurchaseOrderLink(checkJob, updateJobDto.purchaseOrderId, transaction);
       }
 
+      if (updateJobDto.status) {
+        await this.handleStatusTransition(checkJob, updateJobDto.status);
+      }
+
+      const { status, ...otherFields } = updateJobDto;
+      Object.assign(checkJob, otherFields, { updatedById: userId });
+
+      await checkJob.save({ transaction });
 
       return checkJob.get({ plain: true });
     });
   }
+
 
 
   async findJobDetails(currentUser: CurrentUserDto, uuid: string) {
@@ -244,8 +278,8 @@ export class JobService extends BaseService {
                 attributes: ['id', 'uuid', 'name'],
               },
               {
-                association:'status',
-                attributes:['name']
+                association: 'status',
+                attributes: ['name']
               }
             ],
           },

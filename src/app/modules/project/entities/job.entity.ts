@@ -7,7 +7,7 @@ import {
   HasMany,
   Table,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { LanguageEntity } from '../../setting/language/entities/language.entity';
 import { ProjectEntity } from './project.entity';
@@ -17,6 +17,7 @@ import { TaskEntity } from './task.entity';
 import { UserEntity } from "../../user/entities/user.entity";
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
 import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
+import { JobStatus } from '../enums/job-status.enum';
 
 
 @Table({
@@ -134,6 +135,11 @@ export class JobEntity extends BaseEntity {
   })
   jobInstructions?: string;
 
+  @Column({
+    type: DataType.ENUM(...Object.values(JobStatus)),
+    defaultValue: JobStatus.New,
+  })
+  status: JobStatus;
 
   @ForeignKey(() => UserEntity)
   @Column({

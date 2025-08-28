@@ -13,6 +13,8 @@ import { ClientEntity } from '../../client/entities/client.entity';
 import { PurchaseOrderQueryDto } from './dto/po-query.dto';
 import { col, fn, literal } from 'sequelize';
 import { UserEntity } from '../../user/entities/user.entity';
+import { JobStatus } from '../../project/enums/job-status.enum';
+import { PurchaseOrder, PurchaseStatusEnum } from './entities/purchase-order.entity';
 
 @Injectable()
 export class PurchaseOrderService extends BaseService {
@@ -123,15 +125,14 @@ export class PurchaseOrderService extends BaseService {
         { transaction },
       );
 
-      if (createPurchaseOrderDto.jobId) {
-        await this.purchaseOrderJobModel.create(
-          {
-            purchaseOrderId: po.id,
-            jobId: createPurchaseOrderDto.jobId,
-          },
-          { transaction },
-        );
-      }
+      await JobEntity.update(
+        { status: JobStatus.Completed },
+        { where: { id: createPurchaseOrderDto.jobId }, transaction },
+      );
+
+      await this.purchaseOrderJobModel.create({ purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
+        { transaction },
+      );
 
       await transaction.commit();
 
@@ -154,6 +155,47 @@ export class PurchaseOrderService extends BaseService {
     }
     return po
   }
+
+  async closePO(user: CurrentUserDto, uuid: string) {
+    const po = await PurchaseOrder.findOne({
+      where: { tenantId: user.tenantId, uuid },
+      include: [
+        {
+          model: JobEntity,
+          through: { attributes: [] },
+          attributes: ['id', 'status'],
+        },
+      ],
+    });
+
+    if (!po) {
+      throw new NotFoundException('Purchase order not found');
+    }
+
+    const hasOpenJobs = po.jobs.some((job) => job.status !== JobStatus.Closed);
+    if (hasOpenJobs) {
+      throw new BadRequestException('Cannot close PO because its related jobs are not closed');
+    }
+
+    await PurchaseOrder.update(
+      {
+        status: PurchaseStatusEnum.CLOSED,
+        updatedById: user.userId,
+      },
+      {
+        where: { tenantId: user.tenantId, uuid },
+      },
+    );
+
+    // 4. Return updated PO
+    const updatedPo = await PurchaseOrder.findOne({
+      where: { tenantId: user.tenantId, uuid },
+    });
+
+    return updatedPo?.get({ plain: true });
+  }
+
+
 
   async remove(purchaseOrderId: number, jobId: number) {
     const deletedCount = await PurchaseOrderJobEntity.destroy({

@@ -1,4 +1,4 @@
-import { Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInterceptors, UploadedFile, BadRequestException, ValidationPipe } from '@nestjs/common';
+import { Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInterceptors, UploadedFile, BadRequestException, ValidationPipe, Put } from '@nestjs/common';
 import { PurchaseOrderService } from './purchase-order.service';
 import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
@@ -67,6 +67,15 @@ export class PurchaseOrderController {
   ) {
     return await this.purchaseOrderService.findPOByUuId(user, uuid);
   }
+
+  @Put(':uuid/close')
+async close(
+  @GetUser() user: CurrentUserDto,
+  @Param('uuid') uuid: string,
+) {
+  return this.purchaseOrderService.closePO(user, uuid);
+}
+
 
   @Delete(':purchaseOrderId/job/:jobId')
   async removeJobFromPurchaseOrder(
