@@ -56,7 +56,9 @@ export class TaskService extends BaseService {
     currentUser: CurrentUserDto,
     taskDto: UpdateTaskDto,
   ) {
-    await this.jobService.findOneById(currentUser, taskDto.jobId);
+    if (taskDto.jobId) {
+      await this.jobService.findOneById(currentUser, taskDto.jobId);
+    }
     if (taskDto.vendorId) {
       await this.vendorService.findOneByIdWithoutTenancy(taskDto.vendorId);
     }
