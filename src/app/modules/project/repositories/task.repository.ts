@@ -19,7 +19,7 @@ export class TaskRepository extends BaseRepository<TaskEntity> {
       include: [
         { association: 'vendor', attributes: ['id', 'name', 'type'] },
         { association: 'calculationUnit', attributes: ['id', 'name', 'type'] },
-        { association: 'files', attributes: ['id', 'direction', 'attachmentUrl'] },
+        { association: 'files', attributes: ['id', 'direction', 'attachmentUrl', 'createdAt', 'updatedAt'] },
         { association: 'calculationUnit', attributes: ['name'] },
         { association: 'status', attributes: ['name'] },
         {
