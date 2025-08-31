@@ -15,28 +15,57 @@ module.exports = {
       );
 
       const jobIds = jobs.map((job) => job.id);
-
       const taskTypes = [
         'In-House Translation',
         'File Preparing',
         'Freelance Translation',
       ];
 
-      const tasks = Array.from({ length: 20 }, (_, index) => ({
-        uuid: Sequelize.literal('uuid_generate_v4()'),
-        name: `Task${index + 1}`,
-        type: taskTypes[index % taskTypes.length],
-        jobId: jobIds[index % jobIds.length],
-        calculationUnitId: 1,
-        startDate: new Date(),
-        endDate: new Date(new Date().setDate(new Date().getDate() + 6)),
-        workQuantity: 50,
-        statusId: 1,
-        createdById: 2,
-        description: '',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      }));
+      const proposalVendors = [
+        {
+          id: '1',
+          name: 'Vendor1',
+          status: 'Proposal Sent',
+          currency: 'Canadian Dollar',
+          unitPrice: 100,
+          currencyId: 2,
+        },
+        {
+          id: '2',
+          name: 'Vendor2',
+          status: 'Proposal Sent',
+          currency: 'US Dollar',
+          unitPrice: 150,
+          currencyId: 1,
+        },
+      ];
+
+      // Track how many Freelance tasks got proposals
+      let freelanceProposalCount = 0;
+
+      const tasks = Array.from({ length: 20 }, (_, index) => {
+        const type = taskTypes[index % taskTypes.length];
+
+        return {
+          uuid: Sequelize.literal('uuid_generate_v4()'),
+          name: `Task${index + 1}`,
+          type,
+          jobId: jobIds[index % jobIds.length],
+          calculationUnitId: 1,
+          startDate: new Date(),
+          endDate: new Date(new Date().setDate(new Date().getDate() + 6)),
+          workQuantity: 50,
+          statusId: 1,
+          createdById: 2,
+          description: '',
+          proposalVendors:
+            type === 'Freelance Translation' && freelanceProposalCount < 2
+              ? (freelanceProposalCount++, JSON.stringify(proposalVendors))
+              : null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+      });
 
       await queryInterface.bulkInsert('tasks', tasks, {});
     }

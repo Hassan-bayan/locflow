@@ -17,6 +17,18 @@ module.exports = {
             type: 'Freelancer',
             userId: 3,
           },
+          {
+            uuid: Sequelize.literal('uuid_generate_v4()'),
+            name: 'Vendor2',
+            type: 'Freelancer',
+            userId: 15,
+          },
+          {
+            uuid: Sequelize.literal('uuid_generate_v4()'),
+            name: 'Vendor3',
+            type: 'Freelancer',
+            userId: 16,
+          },
         ],
         {},
       );

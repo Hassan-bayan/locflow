@@ -151,6 +151,20 @@ module.exports = {
             gender: 'female',
             roleId: 7,
           },
+          {
+            firstName: 'vendor',
+            email: 'v2@v2.com',
+            password: hashSync('123456', salt),
+            gender: 'female',
+            roleId: 4,
+          },
+          {
+            firstName: 'vendor',
+            email: 'v3@v3.com',
+            password: hashSync('123456', salt),
+            gender: 'female',
+            roleId: 4,
+          },
         ],
         {},
       );
