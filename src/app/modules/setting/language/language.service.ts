@@ -3,12 +3,18 @@ import { LanguageRepository } from './language.repository';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { BaseService } from 'src/app/shared/classes/base-service';
+import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()
 export class LanguageService extends BaseService {
   constructor(private readonly languageRepository: LanguageRepository) {
     super(languageRepository);
   }
+
+  async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {  
+      return await this.languageRepository.findAllBy(paginationDto, {
+      });
+    }
 
   async findByName(currentUser: CurrentUserDto, name: string) {
     const { tenantId } = currentUser;
