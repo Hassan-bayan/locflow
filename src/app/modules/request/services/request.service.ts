@@ -15,8 +15,10 @@ import { RequestResponseDto } from '../dto/request-response.dto';
 import { CurrentUserDto } from '../../../shared/dtos/current-user.dto';
 import { UserEntity } from '../../user/entities/user.entity';
 import { RequestRepository } from '../repositories/request.repository';
-import { RequestFileEntity } from '../entities/request-file.entity';
-import { UploadRequestFileDto } from '../dto/upload-request-file.dto';
+import {
+  RequestFileDirection,
+  RequestFileEntity,
+} from '../entities/request-file.entity';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @Injectable()
@@ -534,7 +536,6 @@ export class RequestService extends BaseService {
     requestUuid: string,
     user: CurrentUserDto,
     files: Express.Multer.File[],
-    uploadFileDto: UploadRequestFileDto,
     baseUrl: string,
   ): Promise<RequestResponseDto> {
     const { tenantId, userId } = user;
@@ -556,7 +557,7 @@ export class RequestService extends BaseService {
       const uploadedFiles = files.map((file) => ({
         requestId: request.id,
         attachmentUrl: `${baseUrl}/uploads/${file.filename}`,
-        direction: uploadFileDto.direction,
+        direction: RequestFileDirection.IN,
         createdById: userId,
         updatedById: userId,
         tenantId,

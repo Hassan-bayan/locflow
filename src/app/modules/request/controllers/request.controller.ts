@@ -14,7 +14,7 @@ import {
   Req,
   Query,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiConsumes } from '@nestjs/swagger';
 import { AnyFilesInterceptor } from '@nestjs/platform-express';
 import { Response, Request } from 'express';
 import { RequestService } from '../services/request.service';
@@ -25,7 +25,6 @@ import { CurrentUserDto } from '../../../shared/dtos/current-user.dto';
 import { AddTaskServiceDto } from '../dto/add-task-service.dto';
 import { UpdateTaskServiceDto } from '../dto/update-task-service.dto';
 import { RequestResponseDto } from '../dto/request-response.dto';
-import { UploadRequestFileDto } from '../dto/upload-request-file.dto';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 
 @ApiTags('requests')
@@ -197,12 +196,10 @@ export class RequestController {
 
   @Post(':uuid/files')
   @ApiConsumes('multipart/form-data')
-  @ApiBody({ type: UploadRequestFileDto })
   @UseInterceptors(AnyFilesInterceptor({ dest: './uploads' }))
   async uploadFiles(
     @Param('uuid') uuid: string,
     @GetUser() user: CurrentUserDto,
-    @Body() uploadFileDto: UploadRequestFileDto,
     @UploadedFiles() files: Express.Multer.File[],
     @Req() req: Request,
   ): Promise<RequestResponseDto> {
@@ -211,13 +208,7 @@ export class RequestController {
     }
 
     const baseUrl = `${req.protocol}://${req.get('host')}`;
-    return this.requestService.uploadFilesToRequest(
-      uuid,
-      user,
-      files,
-      uploadFileDto,
-      baseUrl,
-    );
+    return this.requestService.uploadFilesToRequest(uuid, user, files, baseUrl);
   }
 
   @Get(':uuid/files')
