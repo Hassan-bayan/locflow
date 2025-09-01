@@ -38,6 +38,20 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
   ): Promise<VendorEntity> {
     const vendor = await this.vendorModel.findOne({
       where: filters,
+      attributes: [
+        'id',
+        'uuid',
+        'name',
+        'type',
+        'contactNumber',
+        'note',
+        'position',
+        'status',
+        'countryId',
+        'userId',
+        'createdAt',
+        'updatedAt',
+      ],
       include: [
         {
           model: CustomFieldValueEntity,
@@ -98,7 +112,16 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
         },
         {
           association: 'education',
-          attributes: ['id', 'uuid', 'organization', 'fieldOfStudy', 'degree', 'grade', 'from', 'to'],
+          attributes: [
+            'id',
+            'uuid',
+            'organization',
+            'fieldOfStudy',
+            'degree',
+            'grade',
+            'from',
+            'to',
+          ],
         },
         {
           association: 'tools',
@@ -106,7 +129,13 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
         },
         {
           association: 'field',
-          attributes: ['id', 'uuid', 'yearOfExperience', 'experienceLevel', 'wordCount'],
+          attributes: [
+            'id',
+            'uuid',
+            'yearOfExperience',
+            'experienceLevel',
+            'wordCount',
+          ],
           include: [
             {
               association: 'accounts',
@@ -115,9 +144,9 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
             {
               association: 'specialization',
               attributes: ['id', 'uuid', 'name', 'lookupType'],
-            }
-          ]
-        }
+            },
+          ],
+        },
       ],
     });
 
@@ -127,7 +156,7 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
   async getVendorPriceList(filters: WhereOptions<VendorEntity>) {
     const data = await this.vendorModel.findOne({
       where: filters,
-      attributes: ['id', 'uuid', 'name'],
+      attributes: ['id', 'uuid', 'name', 'position', 'status'],
       include: [
         {
           association: 'priceList',

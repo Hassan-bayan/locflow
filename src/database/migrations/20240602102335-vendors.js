@@ -44,6 +44,16 @@ module.exports = {
         },
         constraints: false,
       },
+      position: {
+        type: Sequelize.STRING,
+        allowNull: true,
+      },
+      status: {
+        type: Sequelize.ENUM,
+        values: ['active', 'blocked'],
+        defaultValue: 'active',
+        allowNull: false,
+      },
       type: {
         type: Sequelize.ENUM,
         values: ['Freelancer', 'In-House', 'Company'], // Enum values

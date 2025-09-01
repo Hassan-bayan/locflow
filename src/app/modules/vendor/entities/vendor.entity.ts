@@ -2,6 +2,7 @@ import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 // import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { VendorTypeEnum } from '../enums/vendor-type.enum';
+import { VendorStatusEnum } from '../enums/vendor-status.enum';
 import {
   BelongsTo,
   BelongsToMany,
@@ -78,6 +79,17 @@ export class VendorEntity extends BaseEntity {
 
   @Column({ type: DataType.TEXT })
   note?: string;
+
+  @Column
+  position?: string;
+
+  @Column({
+    values: Object.values(VendorStatusEnum),
+    type: DataType.ENUM,
+    allowNull: false,
+    defaultValue: VendorStatusEnum.ACTIVE,
+  })
+  status: VendorStatusEnum;
 
   @ForeignKey(() => UserEntity)
   @Column({
