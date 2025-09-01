@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { CreateUserDto } from '../../user/dtos/create-user.dto';
 import { VendorTypeEnum } from '../enums/vendor-type.enum';
+import { VendorStatusEnum } from '../enums/vendor-status.enum';
 import { OmitType } from '@nestjs/mapped-types';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -18,7 +19,6 @@ export class CreateVendorDto extends OmitType(CreateUserDto, [
   'password',
   'roleId',
 ] as const) {
-  
   @ApiProperty()
   @IsNotEmpty()
   @IsString()
@@ -42,6 +42,16 @@ export class CreateVendorDto extends OmitType(CreateUserDto, [
   @IsOptional()
   @IsString()
   readonly note: string;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsString()
+  readonly position?: string;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsEnum(VendorStatusEnum)
+  readonly status?: VendorStatusEnum;
 
   @ApiProperty({
     type: Array,
