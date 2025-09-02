@@ -29,7 +29,7 @@ export class CreateProjectDto {
   readonly accountId?: number;
 
   @ApiProperty()
-  @IsNotEmpty()
+  @IsOptional()
   @IsNumber()
   readonly primaryPMId: number;
 

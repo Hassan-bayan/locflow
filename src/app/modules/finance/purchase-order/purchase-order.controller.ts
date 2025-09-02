@@ -11,7 +11,7 @@ import { PurchaseOrderQueryDto } from './dto/po-query.dto';
 
 
 @ApiBearerAuth()
-@ApiTags('Purchase Order') 
+@ApiTags('Purchase Order')
 @Controller('purchase-order')
 export class PurchaseOrderController {
   constructor(private readonly purchaseOrderService: PurchaseOrderService) { }
@@ -69,12 +69,12 @@ export class PurchaseOrderController {
   }
 
   @Put(':uuid/close')
-async close(
-  @GetUser() user: CurrentUserDto,
-  @Param('uuid') uuid: string,
-) {
-  return this.purchaseOrderService.closePO(user, uuid);
-}
+  async close(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return this.purchaseOrderService.closePO(user, uuid);
+  }
 
 
   @Delete(':purchaseOrderId/job/:jobId')
