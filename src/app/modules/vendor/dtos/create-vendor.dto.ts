@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsBoolean,
   IsEnum,
   IsNotEmpty,
   IsNumber,
@@ -14,6 +15,7 @@ import { OmitType } from '@nestjs/mapped-types';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { CustomFieldValueDto } from '../../setting/custom-fields/dto/custom-field.dto';
+import { BankDetailsDto } from './bank-details.dto';
 
 export class CreateVendorDto extends OmitType(CreateUserDto, [
   'password',
@@ -46,12 +48,40 @@ export class CreateVendorDto extends OmitType(CreateUserDto, [
   @ApiProperty()
   @IsOptional()
   @IsString()
+  readonly paymentTerms?: string;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsArray()
+  readonly languages?: string[];
+
+  @ApiProperty()
+  @IsOptional()
+  @IsBoolean()
+  readonly agreedToTermsAndNDA?: boolean;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsBoolean()
+  readonly isoCompliance?: boolean;
+
+  @IsString()
   readonly position?: string;
 
   @ApiProperty()
   @IsOptional()
   @IsEnum(VendorStatusEnum)
   readonly status?: VendorStatusEnum;
+
+  @ApiProperty({
+    type: BankDetailsDto,
+    required: false,
+    description: 'Bank details for vendor payments',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BankDetailsDto)
+  readonly bankDetails?: BankDetailsDto;
 
   @ApiProperty({
     type: Array,

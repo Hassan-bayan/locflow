@@ -35,8 +35,6 @@ export class VendorService extends BaseService {
 
   async create(currentUser: CurrentUserDto, createVendorDto: CreateVendorDto) {
     return this.sequelize.transaction(async () => {
-      const { tenantId, userId } = currentUser;
-
       const newUser = new UserEntity();
       Object.assign(newUser, createVendorDto);
       const { id } = await this.userRepository.create({
@@ -45,6 +43,7 @@ export class VendorService extends BaseService {
       });
       const vendor = await this.vendorRepository.create({
         ...createVendorDto,
+        bankDetails: createVendorDto.bankDetails,
         // tenantId,
         // userId: id,
         // createdById: userId,
@@ -64,16 +63,38 @@ export class VendorService extends BaseService {
   async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {
     // const { tenantId } = currentUser;
     // paginationDto.filters.push({ field: 'tenantId', value: tenantId });
-    const vendors = await this.vendorRepository.findAllBy(paginationDto);
+    const extendPaginationDto = {
+      relations: [
+        {
+          association: 'country',
+          attributes: ['id', 'name'],
+        },
+      ],
+    };
+    const vendors = await this.vendorRepository.findAllBy(
+      paginationDto,
+      extendPaginationDto,
+    );
     return vendors;
   }
 
   async findOne(currentUser: CurrentUserDto, id: number) {
     // const { tenantId } = currentUser;
-    const vendor = await this.vendorRepository.findOneBy({
-      id,
-      // tenantId,
-    });
+    const queryOption = {
+      relations: [
+        {
+          association: 'country',
+          attributes: ['id', 'name'],
+        },
+      ],
+    };
+    const vendor = await this.vendorRepository.findOneBy(
+      {
+        id,
+        // tenantId,
+      },
+      queryOption,
+    );
 
     if (!vendor) {
       throw new NotFoundException('Vendor not found');
@@ -83,10 +104,21 @@ export class VendorService extends BaseService {
 
   async findOneByUuId(currentUser: CurrentUserDto, uuid: string) {
     // const { tenantId } = currentUser;
-    const vendor = await this.vendorRepository.findOneBy({
-      uuid,
-      // tenantId,
-    });
+    const queryOption = {
+      relations: [
+        {
+          association: 'country',
+          attributes: ['id', 'name'],
+        },
+      ],
+    };
+    const vendor = await this.vendorRepository.findOneBy(
+      {
+        uuid,
+        // tenantId,
+      },
+      queryOption,
+    );
 
     if (!vendor) {
       throw new NotFoundException('Vendor not found');
@@ -185,7 +217,10 @@ export class VendorService extends BaseService {
         await Promise.all(customFieldUpdatePromises);
       }
 
-      Object.assign(vendor, updateVendorDto, { updatedById: userId });
+      Object.assign(vendor, updateVendorDto, {
+        updatedById: userId,
+        bankDetails: updateVendorDto.bankDetails,
+      });
       await vendor.save({ transaction });
 
       return vendor;
