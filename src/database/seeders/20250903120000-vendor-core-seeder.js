@@ -27,9 +27,9 @@ module.exports = {
           {
             id: 1,
             uuid: '550e8400-e29b-41d4-a716-446655440001',
-            userId: 1,
+            userId: null,
             name: 'Ahmed Hassan',
-            countryId: 1, // Egypt
+            countryId: 5, // Egypt
             position: 'Legal Translator',
             status: 'active',
             type: 'Freelancer',
@@ -43,9 +43,9 @@ module.exports = {
           {
             id: 2,
             uuid: '550e8400-e29b-41d4-a716-446655440002',
-            userId: 2,
+            userId: null,
             name: 'Sarah Smith',
-            countryId: 2, // UK
+            countryId: 6, // UK
             position: 'Medical Translator',
             status: 'active',
             type: 'Freelancer',
@@ -61,7 +61,7 @@ module.exports = {
             uuid: '550e8400-e29b-41d4-a716-446655440003',
             userId: null,
             name: 'Legal Translation Inc.',
-            countryId: 3, // USA
+            countryId: 5, // USA
             position: 'Translation Company',
             status: 'active',
             type: 'Company',
@@ -77,7 +77,7 @@ module.exports = {
             uuid: '550e8400-e29b-41d4-a716-446655440004',
             userId: null,
             name: 'Maria Rodriguez',
-            countryId: 4, // Spain
+            countryId: 6, // Spain
             position: 'Technical Translator',
             status: 'active',
             type: 'Freelancer',
@@ -125,7 +125,7 @@ module.exports = {
             uuid: '550e8400-e29b-41d4-a716-446655440007',
             userId: null,
             name: 'TechLingo Solutions',
-            countryId: 7, // Germany
+            countryId: 5, // Germany
             position: 'Technical Translation Company',
             status: 'active',
             type: 'Company',
@@ -141,7 +141,7 @@ module.exports = {
             uuid: '550e8400-e29b-41d4-a716-446655440008',
             userId: null,
             name: 'Anna Kowalski',
-            countryId: 8, // Poland
+            countryId: 6, // Poland
             position: 'Financial Translator',
             status: 'active',
             type: 'Freelancer',
