@@ -23,6 +23,7 @@ import { join } from 'path';
 import { NotificationGateway } from './notification-gateway';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { CurrencyService } from '../../setting/currency/currency.service';
+import { TaskType } from '../enums/task-type.enum';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -387,6 +388,10 @@ export class TaskService extends BaseService {
 
     if (!task) {
       throw new NotFoundException(`Task with uuid ${uuid} not found`);
+    }
+
+    if (task.type !== TaskType.FREELANCE_TRANSLATION) {
+      throw new BadRequestException(`Task with uuid ${uuid} is not freelance type`)
     }
 
     // 2. Extract vendor IDs and fetch vendors in parallel
