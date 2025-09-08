@@ -18,12 +18,13 @@ import { TaskService } from '../services/task.service';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { GetUser } from '../../../../app/shared/decorators/user.decorator';
 import { CreateTaskDto } from '../dto/create-task.dto';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { UpdateTaskDto } from '../dto/update-task.dto';
 import { CreateTaskStatusDto, SendProposalDto, SortStatusesDto, UpdateProposalDto } from '../dto/create-task-status.dto';
 import { AnyFilesInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 import { VendorGuard } from '../../auth/guards/vendor.guard';
+import { ProposalStatus } from '../enums/proposal-status.enum';
 
 @ApiBearerAuth()
 @ApiTags('Tasks')
@@ -137,18 +138,14 @@ export class TaskController {
   }
 
   @UseGuards(VendorGuard)
+  @ApiQuery({ name: 'status', enum: ProposalStatus, required: true })
   @Post(':uuid/proposal-action')
   async proposalAction(
     @GetUser() currentUser: CurrentUserDto,
     @Param('uuid') uuid: string,
-    @Query('status') status: string,
+    @Query('status') status: ProposalStatus,
   ) {
-    // strict validation
-    if (status !== 'Accepted' && status !== 'Declined') {
-      throw new BadRequestException(`Status must be either 'Accepted' or 'Declined'`);
-    }
-
-    return await this.taskService.proposalAction(currentUser, uuid, status as 'Accepted' | 'Declined');
+    return await this.taskService.proposalAction(currentUser, uuid, status);
   }
 
   @Put(':uuid/proposal')

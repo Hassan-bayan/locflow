@@ -27,7 +27,7 @@ export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
         },
         {
           association: 'jobs',
-          attributes: ['id', 'name', 'workQuantity'],
+          attributes: ['id', 'name', 'workQuantity', 'startDate', 'endDate'],
           include: [
             {
               association: 'calculationUnit',

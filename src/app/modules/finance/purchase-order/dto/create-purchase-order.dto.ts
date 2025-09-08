@@ -62,11 +62,11 @@ export class CreatePurchaseOrderDto {
 
     @ApiProperty({
         type: Number,
-        required: true,
+        required: false,
         description: 'Job',
         example: 1,
     })
-    @IsNotEmpty()
+    @IsOptional()
     @IsNumber()
     jobId?: number;
 

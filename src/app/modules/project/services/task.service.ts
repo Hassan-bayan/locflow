@@ -24,6 +24,7 @@ import { NotificationGateway } from './notification-gateway';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { CurrencyService } from '../../setting/currency/currency.service';
 import { TaskType } from '../enums/task-type.enum';
+import { ProposalStatus } from '../enums/proposal-status.enum';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -457,7 +458,7 @@ export class TaskService extends BaseService {
   async proposalAction(
     currentUser: CurrentUserDto,
     uuid: string,
-    status: 'Accepted' | 'Declined',
+    status: ProposalStatus,
   ) {
     const task = await TaskEntity.findOne({ where: { uuid } });
     if (!task) throw new NotFoundException(`Task with uuid ${uuid} not found`);
@@ -466,7 +467,7 @@ export class TaskService extends BaseService {
     let proposalVendors: any[] = Array.isArray(task.proposalVendors) ? task.proposalVendors : [];
 
     const alreadyAccepted = proposalVendors.some(v => v.status === 'Proposal Accepted');
-    if (alreadyAccepted && status === 'Accepted') {
+    if (alreadyAccepted && status === ProposalStatus.Accepted) {
       throw new BadRequestException('This task already assigned');
     }
 
@@ -475,14 +476,14 @@ export class TaskService extends BaseService {
       throw new NotFoundException(`Vendor ${vendorId} not found in proposal list`);
     }
 
-    const newStatus = status === 'Accepted' ? 'Proposal Accepted' : 'Proposal Declined';
+    const newStatus = status === ProposalStatus.Accepted ? 'Proposal Accepted' : 'Proposal Declined';
 
     const nextVendors = proposalVendors.map((v, i) =>
       i === idx ? { ...v, status: newStatus } : v,
     );
     task.set('proposalVendors', nextVendors);
 
-    if (status === 'Accepted') {
+    if (status === ProposalStatus.Accepted) {
       task.set('vendorId', vendorId);
       task.set('statusId', 2);
     } else if (Number(task.vendorId) === vendorId) {
@@ -491,7 +492,7 @@ export class TaskService extends BaseService {
 
     await task.save({ fields: ['proposalVendors', 'vendorId', 'statusId'] });
 
-    if (status === 'Accepted' && task.createdById) {
+    if (status === ProposalStatus.Accepted && task.createdById) {
       this.notificationGateway.emitToUser(task.createdById, 'proposal_accepted', {
         task: {
           uuid: task.uuid,
@@ -587,18 +588,28 @@ export class TaskService extends BaseService {
       { where: { uuid } }
     );
 
-    const updatedVendorIds = body.vendors?.map((v) => v.vendorId) || [];
+    const updatedVendorIds = body.vendors?.map((v) => String(v.vendorId)) || [];
+
+    let updatedVendorsOnly: any[] = [];
     if (updatedVendorIds.length > 0) {
+      updatedVendorsOnly = updatedProposalVendors.filter((vendor) =>
+        updatedVendorIds.includes(String(vendor.id)),
+      );
+
       await Promise.all(
         updatedVendorIds.map((vendorId) =>
-          this.notificationGateway.emitToUser(vendorId, 'task_proposal_updated', { task }),
+          this.notificationGateway.emitToUser(
+            Number(vendorId),
+            'task_proposal_updated',
+            { task, updatedVendorsOnly },
+          ),
         ),
       );
     }
 
     return {
       message: 'Proposal updated successfully',
-      proposalVendors: updatedProposalVendors,
+      proposalVendors: updatedVendorsOnly,
     };
   }
 

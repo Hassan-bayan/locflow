@@ -125,14 +125,15 @@ export class PurchaseOrderService extends BaseService {
         { transaction },
       );
 
-      await JobEntity.update(
-        { status: JobStatus.Completed },
-        { where: { id: createPurchaseOrderDto.jobId }, transaction },
-      );
-
-      await this.purchaseOrderJobModel.create({ purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
-        { transaction },
-      );
+      if (createPurchaseOrderDto.jobId) {
+        await JobEntity.update(
+          { status: JobStatus.Completed },
+          { where: { id: createPurchaseOrderDto.jobId }, transaction },
+        );
+        await this.purchaseOrderJobModel.create({ purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
+          { transaction },
+        );
+      }
 
       await transaction.commit();
 
