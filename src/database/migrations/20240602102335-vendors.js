@@ -54,6 +54,16 @@ module.exports = {
         defaultValue: 'active',
         allowNull: false,
       },
+      agreedToTermsAndNDA: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+      isoCompliance: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
       type: {
         type: Sequelize.ENUM,
         values: ['Freelancer', 'In-House', 'Company'], // Enum values
@@ -67,6 +77,14 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: true,
       },
+      paymentTerms: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+      bankDetails: {
+        type: Sequelize.JSON,
+        allowNull: true,
+      },
       createdAt: {
         type: Sequelize.DATE,
         allowNull: false,
@@ -77,6 +95,16 @@ module.exports = {
         allowNull: false,
         defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
+      email: {
+        type: Sequelize.STRING,
+        allowNull: true,
+        unique: true,
+      },
+      languages: {
+        type: Sequelize.ARRAY(Sequelize.STRING),
+        allowNull: true,
+      },
+
       deletedAt: {
         type: Sequelize.DATE,
         allowNull: true,

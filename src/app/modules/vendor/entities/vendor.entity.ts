@@ -80,8 +80,31 @@ export class VendorEntity extends BaseEntity {
   @Column({ type: DataType.TEXT })
   note?: string;
 
+  @Column({ type: DataType.TEXT })
+  paymentTerms?: string;
+
   @Column
   position?: string;
+
+  @Column
+  email?: string;
+
+  @Column({
+    type: DataType.JSON,
+    allowNull: true,
+  })
+  bankDetails?: {
+    fullName?: string;
+    bankName?: string;
+    paymentMethod?: string;
+    accountNumber?: string;
+  };
+
+  @Column({
+    type: DataType.ARRAY(DataType.STRING),
+    allowNull: true,
+  })
+  languages?: string[];
 
   @Column({
     values: Object.values(VendorStatusEnum),
@@ -90,6 +113,12 @@ export class VendorEntity extends BaseEntity {
     defaultValue: VendorStatusEnum.ACTIVE,
   })
   status: VendorStatusEnum;
+
+  @Column
+  agreedToTermsAndNDA?: boolean;
+
+  @Column
+  isoCompliance?: boolean;
 
   @ForeignKey(() => UserEntity)
   @Column({

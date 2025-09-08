@@ -1,11 +1,9 @@
-import { ApiProperty, OmitType, PartialType } from '@nestjs/swagger';
-import { CreateVendorDto } from './create-vendor.dto';
+import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { CreateUserDto } from '../../user/dtos/create-user.dto';
 import {
   IsArray,
-  isArray,
+  IsBoolean,
   IsEnum,
-  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -15,15 +13,16 @@ import { VendorTypeEnum } from '../enums/vendor-type.enum';
 import { VendorStatusEnum } from '../enums/vendor-status.enum';
 import { Type } from 'class-transformer';
 import { UpdateNestedCustomFieldValueDto } from '../../setting/custom-fields/dto/update-nested-custom-field.dto';
+import { BankDetailsDto } from './bank-details.dto';
 
 export class UpdateVendorDto extends OmitType(CreateUserDto, [
   'password',
   'roleId',
 ] as const) {
   @ApiProperty()
-  @IsNotEmpty()
+  @IsOptional()
   @IsString()
-  readonly name: string;
+  readonly name?: string;
 
   @ApiProperty()
   @IsOptional()
@@ -33,16 +32,36 @@ export class UpdateVendorDto extends OmitType(CreateUserDto, [
   @ApiProperty()
   @IsOptional()
   @IsEnum(VendorTypeEnum)
-  readonly type: VendorTypeEnum;
+  readonly type?: VendorTypeEnum;
 
   @ApiProperty()
   @IsOptional()
-  readonly contactNumber: number;
+  readonly contactNumber?: number;
 
   @ApiProperty()
   @IsOptional()
   @IsString()
-  readonly note: string;
+  readonly note?: string;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsString()
+  readonly paymentTerms?: string;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsArray()
+  readonly languages?: string[];
+
+  @ApiProperty()
+  @IsOptional()
+  @IsBoolean()
+  readonly agreedToTermsAndNDA?: boolean;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsBoolean()
+  readonly isoCompliance?: boolean;
 
   @ApiProperty()
   @IsOptional()
@@ -53,6 +72,16 @@ export class UpdateVendorDto extends OmitType(CreateUserDto, [
   @IsOptional()
   @IsEnum(VendorStatusEnum)
   readonly status?: VendorStatusEnum;
+
+  @ApiProperty({
+    type: BankDetailsDto,
+    required: false,
+    description: 'Bank details for vendor payments',
+  })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BankDetailsDto)
+  readonly bankDetails?: BankDetailsDto;
 
   @ApiProperty({
     type: Array,
