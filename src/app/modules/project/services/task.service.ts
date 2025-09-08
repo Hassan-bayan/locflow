@@ -371,7 +371,6 @@ export class TaskService extends BaseService {
   }
 
   async sendProposal(currentUser: CurrentUserDto, uuid: string, body: SendProposalDto) {
-    // 1. Find the task
     const task = await TaskEntity.findOne({
       where: { uuid },
       include: [
@@ -394,13 +393,19 @@ export class TaskService extends BaseService {
       throw new BadRequestException(`Task with uuid ${uuid} is not freelance type`)
     }
 
-    // 2. Extract vendor IDs and fetch vendors in parallel
+    const existingVendors = task.proposalVendors ?? [];
+
+    if (existingVendors.some(vendor => vendor.status === "Proposal Sent")) {
+      throw new BadRequestException(
+        `Task with uuid ${uuid} already sent as proposal`,
+      );
+    }
+
     const vendorIds = body.vendors.map(v => v.vendorId);
     const vendors = await Promise.all(
       vendorIds.map(id => this.vendorService.findOneByIdWithoutTenancy(id)),
     );
 
-    // 4. Filter out invalid vendors & add status field with individual pricing
     const proposalVendors = await Promise.all(
       body.vendors.map(async (vendorRequest, index) => {
         const vendor = vendors[index];
@@ -423,19 +428,16 @@ export class TaskService extends BaseService {
       })
     );
 
-    // Filter out null values
     const validProposalVendors = proposalVendors.filter(v => v);
 
     if (validProposalVendors.length === 0) {
       throw new BadRequestException('No valid vendors found');
     }
 
-    // 5. Save to JSONB column and update task status
     task.proposalVendors = validProposalVendors;
     task.setDataValue('status', 'proposal');
     await task.save();
 
-    // 6. Send notifications in parallel
     await Promise.all(
       validProposalVendors.map(vendor =>
         this.notificationGateway.emitToUser(
