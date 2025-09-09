@@ -188,7 +188,6 @@ export class PurchaseOrderService extends BaseService {
       },
     );
 
-    // 4. Return updated PO
     const updatedPo = await PurchaseOrder.findOne({
       where: { tenantId: user.tenantId, uuid },
     });

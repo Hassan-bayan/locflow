@@ -8,14 +8,15 @@ import {
   Query,
   Put,
 } from '@nestjs/common';
-import { ApiTags } from '@nestjs/swagger';
-import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
-import { GetUser } from 'src/app/shared/decorators/user.decorator';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
+import { GetUser } from '../../../../app/shared/decorators/user.decorator';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { ClientOfficeService } from '../services/client-office.service';
 import { CreateClientOfficeDto } from '../dto/create-client-office.dto';
 import { UpdateClientOfficeDto } from '../dto/update-client-office.dto';
 
+@ApiBearerAuth()
 @ApiTags('client-offices')
 @Controller('client-offices')
 export class ClientOfficeController {
@@ -83,5 +84,13 @@ export class ClientOfficeController {
     @Param('uuid') uuid: string,
   ) {
     return await this.clientOfficeService.delete(user, uuid);
+  }
+  
+  @Get(':uuid/jobsList')
+  async getClientPerson(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+  ) {
+    return await this.clientOfficeService.clientOfficeJobs(user, uuid);
   }
 }

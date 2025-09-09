@@ -17,6 +17,9 @@ import { WWCEntity } from '../entities/wwc-entity';
 import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
 import { WWCRepository } from '../repositories/wwc.repository';
 import { ClientOfficeEntity } from '../entities/client-office.entity';
+import { ProjectEntity } from '../../project/entities/project.entity';
+import { JobEntity } from '../../project/entities/job.entity';
+import { LanguageEntity } from '../../setting/language/entities/language.entity';
 
 @Injectable()
 export class ClientOfficeService extends BaseService {
@@ -70,17 +73,17 @@ export class ClientOfficeService extends BaseService {
     createClientOfficeDto: CreateClientOfficeDto,
   ) {
     const { tenantId, userId } = currentUser;
-  
+
     const checkClient = await this.clientOfficeRepository.findOneBy({
       tenantId,
       clientId: createClientOfficeDto.clientId,
       name: createClientOfficeDto.name,
     });
-  
+
     if (checkClient) {
       throw new BadRequestException('Name already exists');
     }
-  
+
     await this.validate(currentUser, {
       ...createClientOfficeDto,
       wwc: createClientOfficeDto.wwc?.map((wwc) => ({
@@ -88,27 +91,27 @@ export class ClientOfficeService extends BaseService {
         id: wwc.id ?? undefined,
       })),
     } as UpdateClientOfficeDto);
-  
+
     const { wwc, ...clientOfficeData } = createClientOfficeDto;
-  
+
     const clientOffice = await this.clientOfficeRepository.create({
       ...clientOfficeData,
       tenantId,
       createdById: userId,
     });
-  
+
     if (wwc?.length) {
       const wwcEntities = wwc.map((wwcData) => ({
         ...wwcData,
         clientOfficeId: clientOffice.id,
       }));
-  
+
       await this.wwcRepository.bulkCreate(wwcEntities);
     }
-  
+
     return clientOffice;
   }
-  
+
   async findAllClientOffices(user: CurrentUserDto, paginationDto: PaginationDto) {
     const { tenantId } = user;
     paginationDto.filters.push({ field: 'tenantId', value: tenantId });
@@ -151,18 +154,18 @@ export class ClientOfficeService extends BaseService {
     updateClientOfficeDto: UpdateClientOfficeDto,
   ) {
     const { tenantId, userId } = currentUser;
-  
+
     const clientOffice = await ClientOfficeEntity.findOne({
       where: { uuid, tenantId },
       include: [{ model: WWCEntity }],
     });
-  
+
     if (!clientOffice) {
       throw new NotFoundException('Client office not found');
     }
-    
+
     await this.validate(currentUser, updateClientOfficeDto);
-  
+
     for (const key in updateClientOfficeDto) {
       if (
         Object.prototype.hasOwnProperty.call(updateClientOfficeDto, key) &&
@@ -171,14 +174,14 @@ export class ClientOfficeService extends BaseService {
         clientOffice[key] = updateClientOfficeDto[key];
       }
     }
-  
+
     if (updateClientOfficeDto.wwc) {
       const existingWWC = clientOffice.wwc || [];
-  
+
       const existingWWCMap = new Map(
         existingWWC.map((wwc) => [wwc.id.toString(), wwc]),
       );
-    
+
       const updatedWWC = await Promise.all(
         updateClientOfficeDto.wwc.map(async (wwcEntry) => {
           const existingEntry = existingWWCMap.get(wwcEntry.id?.toString());
@@ -198,12 +201,12 @@ export class ClientOfficeService extends BaseService {
           }
         }),
       );
-  
+
       await Promise.all(updatedWWC.map((wwc) => this.wwcRepository.save(wwc)));
     }
-  
+
     clientOffice.updatedById = userId;
-  
+
     return await this.clientOfficeRepository.save(clientOffice);
   }
 
@@ -263,5 +266,38 @@ export class ClientOfficeService extends BaseService {
     }
 
     return data;
+  }
+
+  async clientOfficeJobs(user: CurrentUserDto, uuid: string) {
+    return await this.clientOfficeRepository.findAll({
+      where: { uuid, tenantId: user.tenantId },
+      include: [
+        {
+          model: ProjectEntity,
+          as: 'projects',
+          required: false,
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: JobEntity,
+              as: 'jobs',
+              required: false,
+              attributes: ['id', 'uuid', 'name', 'startDate', 'endDate'],
+              include: [
+                {
+                  model: LanguageEntity,
+                  as: 'sourceLanguage',
+                  attributes: ['name']
+                },{
+                  model: LanguageEntity,
+                  as: 'targetLanguage',
+                  attributes: ['name']
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    })
   }
 }
