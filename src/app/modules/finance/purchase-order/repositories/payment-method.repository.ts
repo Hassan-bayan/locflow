@@ -1,7 +1,7 @@
 import { BaseRepository } from '../../../../../app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { PurchaseOrder } from '../entities/purchase-order.entity';
-import { Attributes, WhereOptions } from 'sequelize';
+import { Attributes, literal, WhereOptions } from 'sequelize';
 
 export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
   constructor(
@@ -27,13 +27,34 @@ export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
         },
         {
           association: 'jobs',
-          attributes: ['id', 'name', 'workQuantity', 'startDate', 'endDate'],
+          attributes: [
+            'id',
+            'name',
+            'workQuantity',
+            'startDate',
+            'endDate',
+            [
+              literal(`(
+      SELECT SUM(po2."totalPrice")
+      FROM purchase_orders po2
+      JOIN purchase_order_jobs poj2
+        ON po2.id = poj2."purchaseOrderId"
+      WHERE poj2."jobId" = "jobs".id
+    )`),
+              'totalPriceForTheSameJob',
+            ],
+          ],
+
           include: [
             {
               association: 'calculationUnit',
               attributes: ['name'],
             },
-          ]
+            {
+              association: 'createdBy',
+              attributes: ['firstName', 'lastName', 'email'],
+            }
+          ],
         },
         {
           association: 'clientOffice',
@@ -50,4 +71,5 @@ export class PurchaseOrderRepository extends BaseRepository<PurchaseOrder> {
 
     return vendor?.get({ plain: true }) ?? null;
   }
+
 }
