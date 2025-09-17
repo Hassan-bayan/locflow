@@ -57,12 +57,27 @@ module.exports = {
         allowNull: false,
         comment: 'Expected completion deadline',
       },
+      expected_tat: {
+        type: Sequelize.DATE,
+        allowNull: true,
+        comment: 'Expected Turnaround Time',
+      },
       task_id: {
         type: Sequelize.BIGINT,
         allowNull: true,
         comment: 'Task this request is related to',
         references: {
           model: 'tasks',
+          key: 'id',
+        },
+        onDelete: 'SET NULL',
+      },
+      job_id: {
+        type: Sequelize.BIGINT,
+        allowNull: true,
+        comment: 'Job this request is related to',
+        references: {
+          model: 'jobs',
           key: 'id',
         },
         onDelete: 'SET NULL',

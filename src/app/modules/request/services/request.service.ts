@@ -47,9 +47,29 @@ export class RequestService extends BaseService {
       return [];
     }
 
-    // Get all users assigned to this project
     const projectUsers = await this.requestRepository.findProjectUsers(
       task.job.project.id,
+    );
+
+    return projectUsers;
+  }
+
+  private async getJobProjectUsers(jobId: number): Promise<string[]> {
+    const job = await this.requestRepository.findJobWithProjectDetails(jobId);
+
+    if (!job) {
+      throw new NotFoundException(`Job with ID ${jobId} not found`);
+    }
+
+    if (!job.project) {
+      console.warn(
+        'Job or associated project not found, returning empty user list',
+      );
+      return [];
+    }
+
+    const projectUsers = await this.requestRepository.findProjectUsers(
+      job.project.id,
     );
 
     return projectUsers;
@@ -66,6 +86,23 @@ export class RequestService extends BaseService {
       }
     }
 
+    const createDto = requestDto as CreateRequestDto;
+
+    if (createDto.taskId && createDto.requestType === 'vm') {
+      throw new BadRequestException(
+        'VM requests cannot have a taskId, only jobId is allowed',
+      );
+    }
+
+    if (
+      createDto.jobId &&
+      (createDto.requestType === 'dtp' || createDto.requestType === 'le')
+    ) {
+      throw new BadRequestException(
+        `${createDto.requestType.toUpperCase()} requests cannot have a jobId, only taskId is allowed`,
+      );
+    }
+
     if (requestDto.taskId) {
       const task = await this.requestRepository.findTaskWithProjectDetails(
         requestDto.taskId,
@@ -73,6 +110,17 @@ export class RequestService extends BaseService {
       if (!task) {
         throw new NotFoundException(
           `Task with ID ${requestDto.taskId} not found`,
+        );
+      }
+    }
+
+    if ((requestDto as CreateRequestDto).jobId) {
+      const job = await this.requestRepository.findJobWithProjectDetails(
+        (requestDto as CreateRequestDto).jobId,
+      );
+      if (!job) {
+        throw new NotFoundException(
+          `Job with ID ${(requestDto as CreateRequestDto).jobId} not found`,
         );
       }
     }
@@ -87,7 +135,17 @@ export class RequestService extends BaseService {
 
       const peopleArray: string[] = [];
 
-      if (createRequestDto.taskId) {
+      if (createRequestDto.requestType === 'vm' && createRequestDto.jobId) {
+        const projectUsers = await this.getJobProjectUsers(
+          createRequestDto.jobId,
+        );
+
+        for (const userId of projectUsers) {
+          if (!peopleArray.includes(userId)) {
+            peopleArray.push(userId);
+          }
+        }
+      } else if (createRequestDto.taskId) {
         const projectUsers = await this.getTaskProjectUsers(
           createRequestDto.taskId,
         );
@@ -99,6 +157,7 @@ export class RequestService extends BaseService {
         }
       }
 
+      // Add any additional people provided in the request
       if (createRequestDto.people && createRequestDto.people.length > 0) {
         for (const userId of createRequestDto.people) {
           if (!peopleArray.includes(userId)) {
@@ -112,6 +171,9 @@ export class RequestService extends BaseService {
         {
           ...requestData,
           deadlineDate: new Date(createRequestDto.deadlineDate),
+          expectedTaT: createRequestDto.expectedTaT
+            ? new Date(createRequestDto.expectedTaT)
+            : null,
           createdById: currentUser.userId,
           updatedById: currentUser.userId,
           tenantId: currentUser.tenantId,

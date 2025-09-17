@@ -241,4 +241,12 @@ export class VendorService extends BaseService {
 
     return data;
   }
+
+  async getPositions(currentUser: CurrentUserDto) {
+    // const { tenantId } = currentUser;
+
+    const positions = await this.vendorRepository.getPositions();
+
+    return positions;
+  }
 }

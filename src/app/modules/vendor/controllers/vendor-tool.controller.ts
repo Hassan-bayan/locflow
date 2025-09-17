@@ -18,7 +18,7 @@ import { ApiTags } from '@nestjs/swagger';
 @ApiTags('vendors')
 @Controller('vendor-tools')
 export class VendorToolController {
-  constructor(private readonly vendorToolService: VendorToolService) { }
+  constructor(private readonly vendorToolService: VendorToolService) {}
 
   @Post('/assign-tool')
   async assignTools(
@@ -31,12 +31,9 @@ export class VendorToolController {
     );
   }
 
-  @Get(':vendorId/tools')
-  async getVendorTools(
-    @GetUser('tenantId') currentUser: CurrentUserDto,
-    @Param('vendorId', new ParseIntPipe()) vendorId: number,
-  ) {
-    return await this.vendorToolService.getVendorTools(currentUser, vendorId);
+  @Get()
+  async getVendorTools(@GetUser('tenantId') currentUser: CurrentUserDto) {
+    return await this.vendorToolService.getVendorTools(currentUser);
   }
 
   @Delete(':uuid')

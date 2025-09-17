@@ -35,6 +35,11 @@ export class LookupController {
     return await this.lookupService.findAll(user, paginationDto);
   }
 
+  @Get('countries')
+  async getCountries() {
+    return await this.lookupService.getCountries();
+  }
+
   @Get('list')
   async getlistLookups(@GetUser('tenantId') user: CurrentUserDto) {
     return await this.lookupService.getlistLookups(user);

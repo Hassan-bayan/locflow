@@ -71,7 +71,26 @@ export abstract class BaseRepository<T extends Model> {
     // Apply filters
     if (filters && filters.length > 0) {
       filters.map((opt) => {
-        queryBuilder.where[opt.field] = opt.value;
+        const { field, value, operator } = opt;
+
+        if (!operator || operator === 'equals') {
+          queryBuilder.where[field] = value;
+        } else if (operator === 'contains') {
+          if (typeof value === 'string') {
+            queryBuilder.where[field] = { [Op.overlap]: [value] };
+          } else if (Array.isArray(value)) {
+            queryBuilder.where[field] = { [Op.overlap]: value };
+          } else {
+            queryBuilder.where[field] = { [Op.iLike]: `%${value}%` };
+          }
+        } else if (operator === 'greaterThan') {
+          queryBuilder.where[field] = { [Op.gt]: value };
+        } else if (operator === 'lessThan') {
+          queryBuilder.where[field] = { [Op.lt]: value };
+        } else {
+          // Fallback to equals for unknown operators
+          queryBuilder.where[field] = value;
+        }
       });
     }
 

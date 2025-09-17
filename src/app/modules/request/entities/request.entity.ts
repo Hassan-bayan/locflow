@@ -15,6 +15,7 @@ import { Sequelize } from 'sequelize';
 import { BaseEntity } from '../../../shared/classes/base-entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { TaskEntity } from '../../project/entities/task.entity';
+import { JobEntity } from '../../project/entities/job.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { RequestFileEntity } from './request-file.entity';
 
@@ -108,6 +109,14 @@ export class RequestEntity extends BaseEntity {
   })
   deadlineDate: Date;
 
+  @Column({
+    type: DataType.DATE,
+    allowNull: true,
+    field: 'expected_tat',
+    comment: 'Expected Turnaround Time',
+  })
+  expectedTaT: Date;
+
   @ForeignKey(() => TaskEntity)
   @Column({
     type: DataType.BIGINT,
@@ -122,6 +131,21 @@ export class RequestEntity extends BaseEntity {
     onDelete: 'SET NULL',
   })
   task?: TaskEntity;
+
+  @ForeignKey(() => JobEntity)
+  @Column({
+    type: DataType.BIGINT,
+    allowNull: true,
+    field: 'job_id',
+    comment: 'Job this request is related to (for VM type requests)',
+  })
+  jobId?: number;
+
+  @BelongsTo(() => JobEntity, {
+    foreignKey: 'jobId',
+    onDelete: 'SET NULL',
+  })
+  job?: JobEntity;
 
   @ForeignKey(() => TenantEntity)
   @Column({

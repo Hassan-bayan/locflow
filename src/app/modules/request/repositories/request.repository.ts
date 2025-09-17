@@ -98,6 +98,17 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
           ],
         },
         {
+          model: JobEntity,
+          as: 'job',
+          include: [
+            {
+              model: ProjectEntity,
+              as: 'project',
+              attributes: ['id', 'name'],
+            },
+          ],
+        },
+        {
           model: RequestFileEntity,
           as: 'files',
           attributes: ['id', 'uuid', 'direction', 'attachmentUrl', 'createdAt'],
@@ -146,6 +157,17 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
                   attributes: ['id', 'name'],
                 },
               ],
+            },
+          ],
+        },
+        {
+          model: JobEntity,
+          as: 'job',
+          include: [
+            {
+              model: ProjectEntity,
+              as: 'project',
+              attributes: ['id', 'name'],
             },
           ],
         },
@@ -223,6 +245,30 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
     });
 
     return task;
+  }
+
+  async findJobWithProjectDetails(jobId: number) {
+    const basicJob = await JobEntity.findOne({
+      where: { id: jobId },
+    });
+
+    if (!basicJob) {
+      return null;
+    }
+
+    const job = await JobEntity.findOne({
+      where: { id: jobId },
+      include: [
+        {
+          model: ProjectEntity,
+          as: 'project',
+          required: false,
+          attributes: ['id', 'tenantId'],
+        },
+      ],
+    });
+
+    return job;
   }
 
   async findUserById(userId: number) {

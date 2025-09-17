@@ -10,8 +10,7 @@ import { Op } from 'sequelize';
 import { BaseService } from 'src/app/shared/classes/base-service';
 
 @Injectable()
-export class VendorToolService extends BaseService{
-  
+export class VendorToolService extends BaseService {
   constructor(
     private readonly vendorService: VendorService,
     private readonly lookupRepository: LookupRepository,
@@ -69,16 +68,18 @@ export class VendorToolService extends BaseService{
     });
   }
 
-  async getVendorTools(currentUser: CurrentUserDto, vendorId: number) {
+  async getVendorTools(currentUser: CurrentUserDto) {
     const { tenantId } = currentUser;
     const tools = await this.vendorToolRepository.findAll({
       where: {
-        tenantId,
-        vendorId,
+        // tenantId,
       },
       include: [{ association: 'tool' }],
     });
 
-    return tools;
+    return tools.map((vendorTool) => ({
+      id: vendorTool.tool.id,
+      name: vendorTool.tool.name,
+    }));
   }
 }

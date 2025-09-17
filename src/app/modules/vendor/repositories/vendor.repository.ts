@@ -2,9 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { VendorEntity } from '../entities/vendor.entity';
-import { Attributes, WhereOptions } from 'sequelize';
+import { Attributes, WhereOptions, Op } from 'sequelize';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldEntity } from 'src/app/shared/entities/customFields.entity';
+import { PaginationDto } from '../../../shared/dtos/pagination.dto';
+import { ExtendPaginationDto } from '../../../shared/dtos/extend-pagination.dto';
 
 @Injectable()
 export class VendorRepository extends BaseRepository<VendorEntity> {
@@ -13,6 +15,31 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
     private readonly vendorModel: typeof VendorEntity,
   ) {
     super(vendorModel);
+  }
+
+  async findAllBy(
+    paginationDto: PaginationDto,
+    extendPaginationDto: ExtendPaginationDto = {
+      relations: [],
+      select: [],
+      exclude: [],
+      softDelete: false,
+      groupBy: [],
+    },
+  ) {
+    if (paginationDto.filters && paginationDto.filters.length > 0) {
+      paginationDto.filters = paginationDto.filters.map((filter) => {
+        if (filter.field === 'languages' && !filter.operator) {
+          return {
+            ...filter,
+            operator: 'contains',
+          };
+        }
+        return filter;
+      });
+    }
+
+    return super.findAllBy(paginationDto, extendPaginationDto);
   }
 
   async listVendorEdu(filters: WhereOptions<Attributes<VendorEntity>>) {
@@ -191,5 +218,23 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
     });
 
     return data;
+  }
+  async getPositions() {
+    const positions = await this.vendorModel.findAll({
+      attributes: [
+        [
+          this.vendorModel.sequelize.fn(
+            'DISTINCT',
+            this.vendorModel.sequelize.col('position'),
+          ),
+          'position',
+        ],
+      ],
+      where: {
+        position: { [Op.ne]: null },
+      },
+      raw: true,
+    });
+    return positions;
   }
 }

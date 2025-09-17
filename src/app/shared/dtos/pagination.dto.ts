@@ -31,6 +31,16 @@ export class Filter {
   })
   @IsNotEmpty()
   value: any;
+
+  @ApiProperty({
+    type: String,
+    required: false,
+    description: 'Operator to apply',
+    example: 'equals',
+  })
+  @IsOptional()
+  @IsIn(['equals', 'contains', 'greaterThan', 'lessThan'])
+  operator?: string;
 }
 
 export class PaginationDto {
