@@ -50,8 +50,14 @@ export class RequestResponseDto {
   @ApiProperty({ description: 'Expected completion deadline' })
   deadlineDate: Date;
 
+  @ApiPropertyOptional({ description: 'Expected Turnaround Time' })
+  expectedTaT?: Date;
+
   @ApiProperty({ description: 'Task this request is related to' })
   taskId?: number;
+
+  @ApiProperty({ description: 'Job this request is related to' })
+  jobId?: number;
 
   @ApiPropertyOptional({
     description: 'Client information object containing client details',
@@ -110,7 +116,9 @@ export class RequestResponseDto {
       status: entity.status,
       priority: entity.priority,
       deadlineDate: entity.deadlineDate,
+      expectedTaT: entity.expectedTaT,
       taskId: entity.taskId,
+      jobId: entity.jobId,
       clientInfo: entity.clientInfo,
       //   task: entity.task,
       taskServices: entity.taskServices,

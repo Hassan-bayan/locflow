@@ -37,6 +37,11 @@ export class VendorController {
     return await this.vendorService.findAll(user, paginationDto);
   }
 
+  @Get('positions')
+  async getPositions(@GetUser('tenantId') user: CurrentUserDto) {
+    return await this.vendorService.getPositions(user);
+  }
+
   // @Get(':uuid')
   // async findOne(
   //   @GetUser('tenantId') user: CurrentUserDto,

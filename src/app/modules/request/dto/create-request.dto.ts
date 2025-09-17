@@ -102,12 +102,20 @@ export class CreateRequestDto {
   priority?: 'low' | 'medium' | 'high' | 'urgent';
 
   @IsDateString()
+  @IsOptional()
+  expectedTaT?: string; // ISO string format
+
+  @IsDateString()
   @IsNotEmpty()
   deadlineDate: string; // ISO string format
 
   @IsNumber()
   @IsOptional()
-  taskId: number;
+  taskId?: number;
+
+  @IsNumber()
+  @IsOptional()
+  jobId?: number;
 
   @IsObject()
   @IsOptional()
