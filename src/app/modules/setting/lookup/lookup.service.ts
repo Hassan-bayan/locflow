@@ -49,11 +49,6 @@ export class LookupService extends BaseService {
     return lookups;
   }
 
-  async getCountries() {
-    const countries = await this.lookupRepository.getCountries();
-
-    return countries;
-  }
   async getlistLookups(user: CurrentUserDto) {
     const { tenantId } = user;
     const lookups = await this.lookupRepository.getListLookups({ tenantId });
