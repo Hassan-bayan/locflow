@@ -1,16 +1,13 @@
 import {
   Injectable,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { compare } from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { PayloadDto } from './dtos/payload.dto';
+import { LoginDto, RefreshTokenDto } from './dtos/login.dto';
 import { UserRepository } from '../user/repositories/user.repository';
-import { UserEntity } from '../user/entities/user.entity';
 import { TenantRepository } from '../tenant/repositories/tenant.repository';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
-import { LoginDto } from './dtos/login.dto';
 
 @Injectable()
 export class AuthService {
@@ -111,35 +108,51 @@ export class AuthService {
     return this.jwtService.sign(payload, { expiresIn: '20m' });
   }
 
-  async refreshToken(user) {
-    // TODO
-    // check the token in redis
+  async refreshToken(refreshTokenDto: RefreshTokenDto) {
+    try {
+      const payload = this.jwtService.verify(refreshTokenDto.refreshToken);
 
-    const userCheck = await this.userRepository.findByEmail(user.email);
-    if (!userCheck) {
-      // can check her if the user is soft deleted
-      throw new NotFoundException();
+      const user = await this.userRepository.findOneBy({
+        id: payload.userId,
+        uuid: payload.uuid,
+      });
+
+      if (!user) {
+        throw new UnauthorizedException('User not found or inactive');
+      }
+
+      const tokenPayload: PayloadDto = {
+        userId: user.id,
+        uuid: user.uuid,
+        tenantId: user.tenantId,
+        email: user.email,
+        roleId: user.roleId,
+      };
+
+      const newAccessToken = this.jwtService.sign(tokenPayload, { expiresIn: '7d' });
+      const newRefreshToken = this.jwtService.sign(tokenPayload, { expiresIn: '7d' });
+
+      await this.userRepository.update(
+        { id: user.id },
+        { lastLoginTime: new Date() }
+      );
+
+      const { password, ...userWithoutPassword } = user;
+
+      return {
+        user: userWithoutPassword,
+        token: newAccessToken,
+        refreshToken: newRefreshToken,
+        accessTokenExpiresIn: 604800,
+        refreshTokenExpiresIn: 604800,
+      };
+
+    } catch (error) {
+      if (error.name === 'JsonWebTokenError' || error.name === 'TokenExpiredError') {
+        throw new UnauthorizedException('Invalid or expired refresh token');
+      }
+      throw error;
     }
-
-    const tokenPayload: PayloadDto = {
-      userId: userCheck.id,
-      uuid: userCheck.uuid,
-      tenantId: userCheck.tenantId,
-      email: userCheck.email,
-      roleId: userCheck.roleId
-    };
-
-    const accessTokenExpiresIn = 100000000000000000000000000000000000000000000;
-    const refreshTokenExpiresIn = 100000000000000000000000000000000000000000000;
-
-    const token = this.jwtService.sign(tokenPayload, {
-      // expiresIn: accessTokenExpiresIn,
-    });
-
-    const refreshToken = this.jwtService.sign(tokenPayload, {
-      // expiresIn: refreshTokenExpiresIn,
-    });
-
-    return { token, refreshToken, accessTokenExpiresIn, refreshTokenExpiresIn };
   }
+
 }

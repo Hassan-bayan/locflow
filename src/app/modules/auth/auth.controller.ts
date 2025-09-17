@@ -7,7 +7,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { Public } from 'src/app/shared/decorators/public.decorator';
 import { getCookieOptions } from 'src/app/shared/utils/cookie.util';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
-import { LoginDto } from './dtos/login.dto';
+import { LoginDto, RefreshTokenDto } from './dtos/login.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -29,8 +29,8 @@ export class AuthController {
   }
 
   @Post('refreshToken')
-  async refreshToken(@GetUser() user: CurrentUserDto) {
-    return await this.authService.refreshToken(user);
+  async refreshToken(@Body() refreshTokenDto: RefreshTokenDto) {
+    return await this.authService.refreshToken(refreshTokenDto);
   }
 
   @Post('ws-token')
