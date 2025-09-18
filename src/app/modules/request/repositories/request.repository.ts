@@ -47,7 +47,6 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
 
     return result;
   }
-
   /**
    * Pre-process filters to handle deadline date and task service filtering specifically for requests
    */
@@ -63,7 +62,9 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
       JSON.stringify(paginationDto.filters, null, 2),
     );
 
-    const processedFilters = paginationDto.filters.map((filter) => {
+    const processedFilters = [];
+
+    for (const filter of paginationDto.filters) {
       const { field, value, operator } = filter;
 
       console.log('Processing filter:', { field, value, operator });
@@ -72,17 +73,39 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
         if (!operator || operator === 'equals' || operator === 'dateEquals') {
           const dateValue = new Date(value);
           if (!isNaN(dateValue.getTime())) {
-            return {
+            processedFilters.push({
               ...filter,
               field: 'deadlineDate',
               operator: 'dateEquals',
-            };
+            });
+            continue;
           }
         }
+        processedFilters.push(filter);
+        continue;
       }
 
-      return filter;
-    });
+      if (field === 'sourceLanguage' || field === 'source_language') {
+        processedFilters.push({
+          field: 'task_services',
+          value: value,
+          operator: 'jsonArrayContainsObject',
+          jsonPath: 'sourceLanguage',
+        });
+        continue;
+      }
+
+      if (field === 'targetLanguage' || field === 'target_language') {
+        processedFilters.push({
+          field: 'task_services',
+          value: value,
+          operator: 'jsonArrayContainsObject',
+          jsonPath: 'targetLanguage',
+        });
+        continue;
+      }
+      processedFilters.push(filter);
+    }
 
     return {
       ...paginationDto,

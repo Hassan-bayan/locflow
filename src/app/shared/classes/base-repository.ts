@@ -3,6 +3,7 @@ import {
   FindOptions,
   Model,
   ModelStatic,
+  Sequelize,
   Transaction,
   WhereOptions,
 } from 'sequelize';
@@ -126,6 +127,19 @@ export abstract class BaseRepository<T extends Model> {
           }
         } else if (operator === 'exactMatch') {
           queryBuilder.where[field] = value;
+        } else if (operator === 'jsonArrayContainsObject') {
+          const jsonPath = (opt as any).jsonPath;
+
+          if (jsonPath) {
+            const condition = Sequelize.literal(
+              `"${field}"::jsonb @> '[{"${jsonPath}": "${value}"}]'`,
+            );
+
+            if (!queryBuilder.where[Op.and]) {
+              queryBuilder.where[Op.and] = [];
+            }
+            queryBuilder.where[Op.and].push(condition);
+          }
         } else {
           queryBuilder.where[field] = value;
         }
@@ -136,10 +150,25 @@ export abstract class BaseRepository<T extends Model> {
       queryBuilder['order'] = [[orderBy, order || 'ASC']];
     }
 
-    const totalCount = await this.model.count({
+    const countOptions: any = {
       where: queryBuilder.where,
       paranoid: !softDelete,
-    });
+    };
+
+    // If we have required joins (like tool filtering), include them in count
+    if (queryBuilder.include && queryBuilder.include.length > 0) {
+      const requiredIncludes = queryBuilder.include.filter(
+        (inc: any) => inc.required,
+      );
+      if (requiredIncludes.length > 0) {
+        countOptions.include = requiredIncludes;
+        countOptions.distinct = true;
+      }
+    }
+
+    const countResult = await this.model.count(countOptions);
+    const totalCount =
+      typeof countResult === 'number' ? countResult : countResult.length;
 
     const result = await this.model.findAll(queryBuilder);
     const totalPage = Math.ceil(totalCount / limit);
