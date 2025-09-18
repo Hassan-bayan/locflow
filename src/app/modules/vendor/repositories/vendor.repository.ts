@@ -27,16 +27,59 @@ export class VendorRepository extends BaseRepository<VendorEntity> {
       groupBy: [],
     },
   ) {
+    let hasToolIdFilter = false;
+    const toolIdFilters = [];
+
     if (paginationDto.filters && paginationDto.filters.length > 0) {
-      paginationDto.filters = paginationDto.filters.map((filter) => {
-        if (filter.field === 'languages' && !filter.operator) {
-          return {
-            ...filter,
-            operator: 'contains',
+      const otherFilters = [];
+
+      paginationDto.filters.forEach((filter) => {
+        if (filter.field === 'toolId') {
+          hasToolIdFilter = true;
+          toolIdFilters.push(filter);
+        } else {
+          if (filter.field === 'languages' && !filter.operator) {
+            otherFilters.push({
+              ...filter,
+              operator: 'contains',
+            });
+          } else {
+            otherFilters.push(filter);
+          }
+        }
+      });
+
+      paginationDto.filters = otherFilters;
+    }
+
+    if (hasToolIdFilter) {
+      const updatedExtendPaginationDto = {
+        ...extendPaginationDto,
+        relations: [...(extendPaginationDto.relations || [])],
+      };
+
+      const toolsWhere = {};
+      toolIdFilters.forEach((filter) => {
+        const { value, operator } = filter;
+        if (!operator || operator === 'equals') {
+          toolsWhere['id'] = value;
+        } else if (operator === 'contains' || operator === 'in') {
+          toolsWhere['id'] = {
+            [Op.in]: Array.isArray(value) ? value : [value],
           };
         }
-        return filter;
       });
+
+      const toolsAssociation = {
+        association: 'tools',
+        where: toolsWhere,
+        required: true,
+        attributes: [],
+      };
+
+      updatedExtendPaginationDto.relations.push(toolsAssociation);
+
+      return super.findAllBy(paginationDto, updatedExtendPaginationDto);
     }
 
     return super.findAllBy(paginationDto, extendPaginationDto);
