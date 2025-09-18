@@ -74,7 +74,24 @@ export abstract class BaseRepository<T extends Model> {
         const { field, value, operator } = opt;
 
         if (!operator || operator === 'equals') {
-          queryBuilder.where[field] = value;
+          if (field === 'createdAt' || field === 'updatedAt') {
+            const dateValue = new Date(value);
+            if (!isNaN(dateValue.getTime())) {
+              const startOfDay = new Date(dateValue);
+              startOfDay.setUTCHours(0, 0, 0, 0);
+              const nextDay = new Date(dateValue);
+              nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+              nextDay.setUTCHours(0, 0, 0, 0);
+
+              queryBuilder.where[field] = {
+                [Op.and]: [{ [Op.gte]: startOfDay }, { [Op.lt]: nextDay }],
+              };
+            } else {
+              queryBuilder.where[field] = value;
+            }
+          } else {
+            queryBuilder.where[field] = value;
+          }
         } else if (operator === 'contains') {
           if (typeof value === 'string') {
             queryBuilder.where[field] = { [Op.overlap]: [value] };
@@ -87,13 +104,33 @@ export abstract class BaseRepository<T extends Model> {
           queryBuilder.where[field] = { [Op.gt]: value };
         } else if (operator === 'lessThan') {
           queryBuilder.where[field] = { [Op.lt]: value };
+        } else if (operator === 'greaterThanOrEqual') {
+          queryBuilder.where[field] = { [Op.gte]: value };
+        } else if (operator === 'lessThanOrEqual') {
+          queryBuilder.where[field] = { [Op.lte]: value };
+        } else if (operator === 'dateEquals') {
+          const dateValue = new Date(value);
+
+          if (!isNaN(dateValue.getTime())) {
+            const startOfDay = new Date(dateValue);
+            startOfDay.setUTCHours(0, 0, 0, 0);
+            const nextDay = new Date(dateValue);
+            nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+            nextDay.setUTCHours(0, 0, 0, 0);
+
+            queryBuilder.where[field] = {
+              [Op.and]: [{ [Op.gte]: startOfDay }, { [Op.lt]: nextDay }],
+            };
+          } else {
+            queryBuilder.where[field] = value;
+          }
+        } else if (operator === 'exactMatch') {
+          queryBuilder.where[field] = value;
         } else {
-          // Fallback to equals for unknown operators
           queryBuilder.where[field] = value;
         }
       });
     }
-
     // Apply order by and direction
     if (orderBy) {
       queryBuilder['order'] = [[orderBy, order || 'ASC']];

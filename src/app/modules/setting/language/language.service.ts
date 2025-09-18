@@ -11,10 +11,9 @@ export class LanguageService extends BaseService {
     super(languageRepository);
   }
 
-  async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {  
-      return await this.languageRepository.findAllBy(paginationDto, {
-      });
-    }
+  async findAll(currentUser: CurrentUserDto, paginationDto: PaginationDto) {
+    return await this.languageRepository.findAllBy(paginationDto, {});
+  }
 
   async findByName(currentUser: CurrentUserDto, name: string) {
     const { tenantId } = currentUser;

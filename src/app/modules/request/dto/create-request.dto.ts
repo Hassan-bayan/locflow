@@ -10,57 +10,14 @@ import {
   ValidateNested,
   IsDateString,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 
-export class CreateRequestTaskDto {
-  @IsString()
-  @IsNotEmpty()
-  category: string;
-
-  @IsNumber()
-  @IsNotEmpty()
-  serviceId: number;
-
-  @IsNumber()
-  @IsNotEmpty()
-  sourceLanguageId: number;
-
-  @IsNumber()
-  @IsNotEmpty()
-  targetLanguageId: number;
-
-  @IsString()
-  @IsNotEmpty()
-  field: string;
-
-  @IsString()
-  @IsNotEmpty()
-  country: string;
-
-  @IsNumber()
-  @IsNotEmpty()
-  quantity: number;
-
-  @IsNumber()
-  @IsNotEmpty()
-  workUnitId: number;
-
-  @IsNumber()
-  @IsNotEmpty()
-  callingRate: number;
-
-  @IsNumber()
-  @IsNotEmpty()
-  price: number;
-
-  @IsString()
-  @IsOptional()
-  notes?: string;
-
-  @IsObject()
-  @IsOptional()
-  additionalRequirements?: object;
-}
+const ToNullTransformer = Transform(({ value }) => {
+  if (value === '' || value === 0 || value === '0') {
+    return null;
+  }
+  return value;
+});
 
 export class CreateRequestAttachmentDto {
   @IsNumber()
@@ -109,13 +66,15 @@ export class CreateRequestDto {
   @IsNotEmpty()
   deadlineDate: string; // ISO string format
 
-  @IsNumber()
   @IsOptional()
-  taskId?: number;
+  @IsNumber({}, { message: 'taskId must be a number' })
+  @ToNullTransformer
+  taskId?: number | null;
 
-  @IsNumber()
   @IsOptional()
-  jobId?: number;
+  @IsNumber({}, { message: 'jobId must be a number' })
+  @ToNullTransformer
+  jobId?: number | null;
 
   @IsObject()
   @IsOptional()
@@ -132,12 +91,6 @@ export class CreateRequestDto {
   @IsObject()
   @IsOptional()
   customFields?: object;
-
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => CreateRequestTaskDto)
-  @IsOptional()
-  requestTasks?: CreateRequestTaskDto[];
 
   @IsArray()
   @ValidateNested({ each: true })
