@@ -22,6 +22,74 @@ export class RequestRepository extends BaseRepository<RequestEntity> {
     super(requestModel);
   }
 
+  /**
+   * Extend the base findAllBy method to add deadline date filtering logic
+   * specific to requests while keeping the base repository generic
+   */
+  async findAllBy(
+    paginationDto: PaginationDto,
+    extendPaginationDto: ExtendPaginationDto = {
+      relations: [],
+      select: [],
+      exclude: [],
+      softDelete: false,
+      groupBy: [],
+    },
+  ) {
+    console.log('RequestRepository.findAllBy called');
+
+    const processedPaginationDto = this.preprocessRequestFilters(paginationDto);
+
+    const result = await super.findAllBy(
+      processedPaginationDto,
+      extendPaginationDto,
+    );
+
+    return result;
+  }
+
+  /**
+   * Pre-process filters to handle deadline date and task service filtering specifically for requests
+   */
+  private preprocessRequestFilters(
+    paginationDto: PaginationDto,
+  ): PaginationDto {
+    if (!paginationDto.filters || paginationDto.filters.length === 0) {
+      return paginationDto;
+    }
+
+    console.log(
+      'Original filters:',
+      JSON.stringify(paginationDto.filters, null, 2),
+    );
+
+    const processedFilters = paginationDto.filters.map((filter) => {
+      const { field, value, operator } = filter;
+
+      console.log('Processing filter:', { field, value, operator });
+
+      if (field === 'deadlineDate' || field === 'deadline_date') {
+        if (!operator || operator === 'equals' || operator === 'dateEquals') {
+          const dateValue = new Date(value);
+          if (!isNaN(dateValue.getTime())) {
+            return {
+              ...filter,
+              field: 'deadlineDate',
+              operator: 'dateEquals',
+            };
+          }
+        }
+      }
+
+      return filter;
+    });
+
+    return {
+      ...paginationDto,
+      filters: processedFilters,
+    };
+  }
+
   async findRequestsByTask(taskId: number, tenantId: number) {
     return await this.requestModel.findAll({
       where: {

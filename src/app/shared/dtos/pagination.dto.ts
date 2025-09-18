@@ -39,7 +39,16 @@ export class Filter {
     example: 'equals',
   })
   @IsOptional()
-  @IsIn(['equals', 'contains', 'greaterThan', 'lessThan'])
+  @IsIn([
+    'equals',
+    'contains',
+    'greaterThan',
+    'lessThan',
+    'greaterThanOrEqual',
+    'lessThanOrEqual',
+    'dateEquals',
+    'exactMatch',
+  ])
   operator?: string;
 }
 

@@ -38,7 +38,7 @@ export class LookupService extends BaseService {
   async findAll(user: CurrentUserDto, paginationDto: LookupPaginationDto) {
     const { tenantId } = user;
     paginationDto.filters.push(
-      { field: 'tenantId', value: tenantId },
+      // { field: 'tenantId', value: tenantId },
       {
         field: 'lookupType',
         value: paginationDto.lookupType,
