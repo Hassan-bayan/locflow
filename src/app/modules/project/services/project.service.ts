@@ -214,23 +214,15 @@ export class ProjectService extends BaseService {
     return project;
   }
 
-  async findAllProject(paginationDto: PaginationDto, currentUser: any, clientId?: number) {
-    const { limit, page } = paginationDto;
-    const offset = (page - 1) * limit;
+  async findAllProject(
+    paginationDto: PaginationDto,
+    currentUser: any,
+    clientId?: number,
+  ) {
     const tenantId = currentUser.tenantId;
 
-    const whereClause: any = {};
-
-    if (tenantId) {
-      whereClause.tenantId = tenantId;
-    }
-
-    const { rows, count } = await this.projectRepository.findAndCountAll({
-      where: whereClause,
-      limit,
-      offset,
-      order: [['createdAt', 'DESC']],
-      include: [
+    const extendPaginationDto = {
+      relations: [
         {
           association: 'clientOffice',
           attributes: ['id', 'name'],
@@ -246,24 +238,32 @@ export class ProjectService extends BaseService {
             ]
             : [],
         },
-        // {
-        //   association: 'primaryPM',
-        //   attributes: ['id', 'firstName', 'lastName', 'email'],
-        // },
         {
           association: 'jobs',
           attributes: ['name'],
         },
       ],
-    });
+      select: [],
+      exclude: [],
+      softDelete: false,
+      groupBy: [],
+    };
 
-    const totalPages = Math.ceil(count / limit);
+    if (tenantId) {
+      paginationDto.filters = [
+        ...(paginationDto.filters || []),
+        { field: 'tenantId', value: tenantId, operator: 'equals' },
+      ];
+    }
+
+    const { data, totalCount, totalPage } =
+      await this.projectRepository.findAllBy(paginationDto, extendPaginationDto);
 
     return {
-      items: rows,
-      totalCount: count,
-      totalPages,
-      currentPage: page,
+      items: data,
+      totalCount,
+      totalPages: totalPage,
+      currentPage: paginationDto.page,
     };
   }
 
