@@ -27,7 +27,7 @@ export class CreateTaskStatusDto {
   @IsInt()
   @Min(0)
   @IsNotEmpty()
-  taskId?: number;
+  projectId?: number;
 }
 
 export class SortStatusesDto {

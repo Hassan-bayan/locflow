@@ -8,6 +8,7 @@ import {
   Delete,
   Query,
   UseGuards,
+  Patch,
 } from '@nestjs/common';
 import { GetUser } from 'src/app/shared/decorators/user.decorator';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
@@ -20,6 +21,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UpdateNestedProjectDto } from '../dto/update-nested-project.dto';
 import { ProjectFilterDto } from '../dto/filter-project.dto';
 import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
+import { CreateTaskStatusDto, SortStatusesDto } from '../dto/create-task-status.dto';
 
 @ApiBearerAuth()
 @ApiTags('projects')
@@ -107,5 +109,25 @@ export class ProjectController {
     @Param('uuid') uuid: string,
   ) {
     await this.projectService.forceDelete(user, uuid);
+  }
+
+  @Post('statuses')
+  async createStatus(@Body() dto: CreateTaskStatusDto) {
+    return await this.projectService.createStatus(dto);
+  }
+
+  @Delete('statuses/:id')
+  async deleteStatus(@Param('id') id: number) {
+    return await this.projectService.deleteStatus(id);
+  }
+
+  @Patch('statuses/sort')
+  async sortStatuses(@Body() orderDto: SortStatusesDto) {
+    return await this.projectService.sortStatuses(orderDto.ids);
+  }
+
+  @Get('statuses/:projectId')
+  async getStatuses(@Param('projectId') projectId: number) {
+    return await this.projectService.getStatuses(projectId);
   }
 }

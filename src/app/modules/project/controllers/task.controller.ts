@@ -54,13 +54,6 @@ export class TaskController {
     return this.taskService.create(user, createTaskDto, uploadedFiles);
   }
 
-
-  @Get('statuses/:taskId')
-  async getStatuses(@Param('taskId') taskId: number) {
-    return await this.taskService.getStatuses(taskId);
-  }
-
-
   @Get(':uuid')
   async findOneByUuid(
     @GetUser() user: CurrentUserDto,
@@ -111,21 +104,6 @@ export class TaskController {
     @Param('uuid') uuid: string,
   ) {
     return await this.taskService.delete(user, uuid);
-  }
-
-  @Post('statuses')
-  async createStatus(@Body() dto: CreateTaskStatusDto) {
-    return await this.taskService.createStatus(dto);
-  }
-
-  @Delete('statuses/:id')
-  async deleteStatus(@Param('id') id: number) {
-    return await this.taskService.deleteStatus(id);
-  }
-
-  @Patch('statuses/sort')
-  async sortStatuses(@Body() orderDto: SortStatusesDto) {
-    return await this.taskService.sortStatuses(orderDto.ids);
   }
 
   @Post(':uuid/send-proposal')

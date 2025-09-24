@@ -4,7 +4,7 @@ import { ProjectEntity } from './project.entity';
 @Table({
   tableName: 'task_statuses',
   modelName: 'TaskStatus',
-  timestamps: true, // enables createdAt/updatedAt
+  timestamps: true,
 })
 export class TaskStatusEntity extends Model<TaskStatusEntity> {
   @Column({
@@ -31,7 +31,7 @@ export class TaskStatusEntity extends Model<TaskStatusEntity> {
   @ForeignKey(() => ProjectEntity)
   @Column({
     type: DataType.BIGINT,
-    allowNull: true, // 👈 nullable FK
+    allowNull: true,
   })
   projectId?: number;
 

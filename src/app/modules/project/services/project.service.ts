@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ProjectRepository } from '../repositories/project.repository';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { CreateProjectDto } from '../dto/create-project.dto';
@@ -23,6 +23,11 @@ import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/cus
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { ClientOfficeService } from '../../client/services/client-office.service';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
+import { TaskStatusEntity } from '../entities/task-status.entity';
+import { InjectModel } from '@nestjs/sequelize';
+import { CreateTaskStatusDto } from '../dto/create-task-status.dto';
+import { ProjectEntity } from '../entities/project.entity';
+import { Op } from 'sequelize';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -37,7 +42,9 @@ export class ProjectService extends BaseService {
     private readonly sequelize: Sequelize,
     private readonly addOnesService: AddOnesService,
     private readonly customFieldsService: CustomFieldsService,
-    private readonly clientOfficeService: ClientOfficeService
+    private readonly clientOfficeService: ClientOfficeService,
+    @InjectModel(TaskStatusEntity)
+    private readonly taskStatusModel: typeof TaskStatusEntity,
   ) {
     super(projectRepository);
   }
@@ -387,4 +394,87 @@ export class ProjectService extends BaseService {
     //   parentId: rootFolder.id,
     // });
   }
+
+  async createStatus(dto: CreateTaskStatusDto) {
+    let order = dto.order;
+
+    if (order === undefined) {
+      const maxOrder = (await this.taskStatusModel.max('order', {
+        where: { projectId: dto.projectId ?? null },
+      })) as number | null;
+
+      order = (maxOrder ?? 0) + 1;
+    }
+
+    return this.taskStatusModel.create({
+      name: dto.name,
+      order,
+      projectId: dto.projectId,
+    });
+  }
+
+  async deleteStatus(id: number) {
+    // protect system statuses (1–4)
+    if (id <= 4) {
+      throw new BadRequestException('Default statuses cannot be deleted');
+    }
+
+    const status = await this.taskStatusModel.findByPk(id);
+    if (!status) throw new NotFoundException('Status not found');
+
+    await status.destroy();
+    return 'Deleted successfully';
+  }
+
+  async sortStatuses(ids: number[]) {
+    const fixedOrder = [1, 2, 3, 4];
+    const seen = new Set<number>();
+    let order = 1;
+    let nextSystemIndex = 0;
+
+    for (const id of ids) {
+      if (seen.has(id)) continue;
+
+      if (fixedOrder.includes(id)) {
+        if (id === fixedOrder[nextSystemIndex]) {
+          await this.taskStatusModel.update({ order }, { where: { id } });
+          seen.add(id);
+          order++;
+          nextSystemIndex++;
+        }
+      } else {
+        await this.taskStatusModel.update({ order }, { where: { id } });
+        seen.add(id);
+        order++;
+      }
+    }
+
+    for (; nextSystemIndex < fixedOrder.length; nextSystemIndex++) {
+      const id = fixedOrder[nextSystemIndex];
+      if (!seen.has(id)) {
+        await this.taskStatusModel.update({ order }, { where: { id } });
+        seen.add(id);
+        order++;
+      }
+    }
+
+    return this.taskStatusModel.findAll({
+      order: [['order', 'ASC']],
+    });
+  }
+
+
+  async getStatuses(projectId: number) {
+    return await TaskStatusEntity.findAll({
+      where: {
+        [Op.or]: [
+          { projectId },
+          { projectId: null }
+        ],
+      },
+      order: [['order', 'ASC']],
+    });
+  }
+
+
 }
