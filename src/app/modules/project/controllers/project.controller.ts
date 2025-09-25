@@ -19,7 +19,7 @@ import { UpdateProjectDto } from '../dto/update-project.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UpdateNestedProjectDto } from '../dto/update-nested-project.dto';
-import { ProjectFilterDto } from '../dto/filter-project.dto';
+import { ProjectFilterDto, ProjectJobsFilterDto } from '../dto/filter-project.dto';
 import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
 import { CreateTaskStatusDto, SortStatusesDto } from '../dto/create-task-status.dto';
 
@@ -60,8 +60,9 @@ export class ProjectController {
   async projectJobs(
     @GetUser('tenantId') user: CurrentUserDto,
     @Param('uuid') uuid: string,
+    @Query() filters: ProjectJobsFilterDto,
   ) {
-    return await this.projectService.listProjectJobs(user, uuid);
+    return await this.projectService.listProjectJobs(user, uuid, filters);
   }
 
   @Get(':uuid')

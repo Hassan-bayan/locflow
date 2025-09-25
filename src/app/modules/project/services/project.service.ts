@@ -323,11 +323,24 @@ export class ProjectService extends BaseService {
   }
 
 
-  async listProjectJobs(currentUser: CurrentUserDto, uuid: string) {
+  async listProjectJobs(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    filters: {
+      startDateFrom?: String;
+      startDateTo?: String;
+      endDateFrom?: String;
+      endDateTo?: String;
+      sourceLanguageId?: number;
+      targetLanguageId?: number;
+    }
+  ) {
     const { tenantId } = currentUser;
+
     const project = await this.projectRepository.getProjectJobs({
       uuid,
       tenantId,
+      filters,
     });
 
     if (!project) {
@@ -336,6 +349,7 @@ export class ProjectService extends BaseService {
 
     return project;
   }
+
 
   async updateProjectPeople(
     currentUser: CurrentUserDto,

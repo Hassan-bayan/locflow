@@ -5,6 +5,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Attributes, WhereOptions } from 'sequelize';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
+import { Op } from 'sequelize';
 
 @Injectable()
 export class ProjectRepository extends BaseRepository<ProjectEntity> {
@@ -70,22 +71,68 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
           attributes: ['id', 'attrValue'],
         },
         {
-        association: 'users',
-        attributes: ['email', 'firstName', 'lastName'],
-        through: { attributes: [] },
-      },
+          association: 'users',
+          attributes: ['email', 'firstName', 'lastName'],
+          through: { attributes: [] },
+        },
       ],
     });
     return project?.get({ plain: true }) ?? null;
   }
 
-  async getProjectJobs(filters: WhereOptions<Attributes<ProjectEntity>>) {
+
+  async getProjectJobs({
+    uuid,
+    tenantId,
+    filters,
+  }: {
+    uuid: string;
+    tenantId: number;
+    filters?: {
+      startDate?: string;
+      endDate?: string;
+      sourceLanguageId?: number;
+      targetLanguageId?: number;
+    };
+  }) {
+    const jobWhere: WhereOptions = {};
+
+    if (filters?.startDate) {
+      const startOfDay = new Date(filters.startDate + 'T00:00:00.000Z');
+      const endOfDay = new Date(filters.startDate + 'T23:59:59.999Z');
+
+      jobWhere.startDate = {
+        [Op.gte]: startOfDay,
+        [Op.lte]: endOfDay,
+      };
+    }
+
+    if (filters?.endDate) {
+      const startOfDay = new Date(filters.endDate + 'T00:00:00.000Z');
+      const endOfDay = new Date(filters.endDate + 'T23:59:59.999Z');
+
+      jobWhere.endDate = {
+        [Op.gte]: startOfDay,
+        [Op.lte]: endOfDay,
+      };
+    }
+
+    if (filters?.sourceLanguageId) {
+      jobWhere.sourceLanguageId = filters.sourceLanguageId;
+    }
+
+    if (filters?.targetLanguageId) {
+      jobWhere.targetLanguageId = filters.targetLanguageId;
+    }
+
     const project = await this.projectModel.findOne({
-      where: filters,
+      where: { uuid, tenantId },
       include: [
         {
           association: 'jobs',
           attributes: ['id', 'uuid', 'name', 'startDate', 'endDate'],
+          where: jobWhere,
+          required: false,
           include: [
             {
               association: 'sourceLanguage',
