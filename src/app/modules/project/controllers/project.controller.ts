@@ -56,14 +56,15 @@ export class ProjectController {
   }
 
 
-  @Get(':uuid/jobs')
-  async projectJobs(
-    @GetUser('tenantId') user: CurrentUserDto,
-    @Param('uuid') uuid: string,
-    @Query() filters: ProjectJobsFilterDto,
-  ) {
-    return await this.projectService.listProjectJobs(user, uuid, filters);
-  }
+@Get(':uuid/jobs')
+async projectJobs(
+  @GetUser('tenantId') user: CurrentUserDto,
+  @Param('uuid') uuid: string,
+  @Query() paginationDto: ProjectJobsFilterDto,
+) {
+  return await this.projectService.listProjectJobs(user, uuid, paginationDto);
+}
+
 
   @Get(':uuid')
   async findOne(
