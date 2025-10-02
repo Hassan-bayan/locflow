@@ -340,10 +340,8 @@ async listProjectJobs(
   }
 
   const filters = {
-    startDateFrom: filterMap.get('startDateFrom'),
-    startDateTo: filterMap.get('startDateTo'),
-    endDateFrom: filterMap.get('endDateFrom'),
-    endDateTo: filterMap.get('endDateTo'),
+    startDate: filterMap.get('startDate'),
+    endDate: filterMap.get('endDate'),
     sourceLanguageId: filterMap.get('sourceLanguageId') 
       ? Number(filterMap.get('sourceLanguageId')) 
       : undefined,
