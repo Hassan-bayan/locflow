@@ -1,13 +1,14 @@
-import { BelongsTo, Column, DataType, ForeignKey, Model, Table } from 'sequelize-typescript';
+import { BelongsTo, Column, DataType, ForeignKey, HasMany, Model, Table } from 'sequelize-typescript';
 import { ProjectEntity } from './project.entity';
+import { ProjectTaskStatusEntity } from './project-task-status.entity';
 
 @Table({
-  tableName: 'task_statuses',
+  tableName: 'task_status_templates',
   modelName: 'TaskStatus',
   timestamps: true,
 })
-export class TaskStatusEntity extends Model<TaskStatusEntity> {
-  @Column({
+export class TaskStatusTemplateEntity extends Model<TaskStatusTemplateEntity> {
+ @Column({
     type: DataType.BIGINT,
     autoIncrement: true,
     primaryKey: true,
@@ -17,27 +18,9 @@ export class TaskStatusEntity extends Model<TaskStatusEntity> {
   @Column({
     type: DataType.STRING,
     allowNull: false,
-    unique: true,
   })
   name: string;
 
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-    defaultValue: 0,
-  })
-  order: number;
-
-  @ForeignKey(() => ProjectEntity)
-  @Column({
-    type: DataType.BIGINT,
-    allowNull: true,
-  })
-  projectId?: number;
-
-  @BelongsTo(() => ProjectEntity, {
-    foreignKey: 'projectId',
-    onDelete: 'CASCADE',
-  })
-  project?: ProjectEntity;
+  @HasMany(() => ProjectTaskStatusEntity, { foreignKey: 'statusTemplateId' })
+  projectStatuses: ProjectTaskStatusEntity[];
 }

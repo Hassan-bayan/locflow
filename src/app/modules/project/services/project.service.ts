@@ -23,12 +23,13 @@ import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/cus
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { ClientOfficeService } from '../../client/services/client-office.service';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
-import { TaskStatusEntity } from '../entities/task-status.entity';
+// import { TaskStatusEntity } from '../entities/task-status.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import { CreateTaskStatusDto } from '../dto/create-task-status.dto';
 import { ProjectEntity } from '../entities/project.entity';
 import { Op } from 'sequelize';
-import { ProjectJobsFilterDto } from '../dto/filter-project.dto';
+import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
+import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -44,8 +45,11 @@ export class ProjectService extends BaseService {
     private readonly addOnesService: AddOnesService,
     private readonly customFieldsService: CustomFieldsService,
     private readonly clientOfficeService: ClientOfficeService,
-    @InjectModel(TaskStatusEntity)
-    private readonly taskStatusModel: typeof TaskStatusEntity,
+    @InjectModel(TaskStatusTemplateEntity)
+    private readonly taskStatusModel: typeof TaskStatusTemplateEntity,
+
+    @InjectModel(ProjectTaskStatusEntity)
+    private readonly projectTaskStatusModel: typeof ProjectTaskStatusEntity,
   ) {
     super(projectRepository);
   }
@@ -324,46 +328,35 @@ export class ProjectService extends BaseService {
   }
 
 
-async listProjectJobs(
-  currentUser: CurrentUserDto,
-  uuid: string,
-  paginationDto: ProjectJobsFilterDto,
-) {
-  const { tenantId } = currentUser;
+  async listProjectJobs(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    filters: {
+      startDateFrom?: String;
+      startDateTo?: String;
+      endDateFrom?: String;
+      endDateTo?: String;
+      sourceLanguageId?: number;
+      targetLanguageId?: number;
+    }
+  ) {
+    const { tenantId } = currentUser;
 
-  const filterMap = new Map<string, any>();
-  
-  if (paginationDto.filters && paginationDto.filters.length > 0) {
-    paginationDto.filters.forEach(filter => {
-      filterMap.set(filter.field, filter.value);
+    const project = await this.projectRepository.getProjectJobs({
+      uuid,
+      tenantId,
+      filters,
     });
+
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+
+    return project;
   }
 
-  const filters = {
-    startDate: filterMap.get('startDate'),
-    endDate: filterMap.get('endDate'),
-    sourceLanguageId: filterMap.get('sourceLanguageId') 
-      ? Number(filterMap.get('sourceLanguageId')) 
-      : undefined,
-    targetLanguageId: filterMap.get('targetLanguageId') 
-      ? Number(filterMap.get('targetLanguageId')) 
-      : undefined,
-  };
 
-  const project = await this.projectRepository.getProjectJobs({
-    uuid,
-    tenantId,
-    filters,
-  });
-
-  if (!project) {
-    throw new NotFoundException('Project not found');
-  }
-
-  return project;
-}
-
-
+  // try here to update status which is not belong to project
   async updateProjectPeople(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -423,25 +416,86 @@ async listProjectJobs(
   }
 
   async createStatus(dto: CreateTaskStatusDto) {
-    let order = dto.order;
+    // 🔒 Ensure default system statuses (1-4) exist for this project
+    await this.ensureDefaultStatusesForProject(dto.projectId);
 
+    // 1️⃣ Create template entry (system-level definition)
+    const template = await this.taskStatusModel.create({
+      name: dto.name,
+    });
+
+    // 2️⃣ Determine order for project-level entry
+    let order = dto.order;
     if (order === undefined) {
-      const maxOrder = (await this.taskStatusModel.max('order', {
-        where: { projectId: dto.projectId ?? null },
+      const maxOrder = (await this.projectTaskStatusModel.max('order', {
+        where: { projectId: dto.projectId },
       })) as number | null;
 
-      order = (maxOrder ?? 0) + 1;
+      order = (maxOrder ?? 4) + 1; // system statuses are 1–4
     }
 
-    return this.taskStatusModel.create({
-      name: dto.name,
-      order,
+    // 3️⃣ Create project-specific entry
+    const projectStatus = await this.projectTaskStatusModel.create({
       projectId: dto.projectId,
+      statusTemplateId: template.id,
+      order,
     });
+
+    return {
+      template,
+      projectStatus,
+    };
+  }
+
+  // 🆕 Helper method to ensure default statuses exist
+  private async ensureDefaultStatusesForProject(projectId: number) {
+    const SYSTEM_STATUS_IDS = [1, 2, 3, 4];
+
+    // ✅ First, verify these template IDs actually exist
+    const existingTemplates = await this.taskStatusModel.findAll({
+      where: {
+        id: SYSTEM_STATUS_IDS,
+      },
+      attributes: ['id'],
+    });
+
+    const validTemplateIds = existingTemplates.map(t => t.id);
+
+    if (validTemplateIds.length === 0) {
+      return;
+    }
+
+    // Find which system statuses are already linked to this project
+    const existingStatuses = await this.projectTaskStatusModel.findAll({
+      where: {
+        projectId,
+        statusTemplateId: validTemplateIds,
+      },
+      attributes: ['statusTemplateId'],
+    });
+
+    const existingIds = new Set(
+      existingStatuses.map(s => s.statusTemplateId)
+    );
+
+    // Find missing system statuses (from valid templates only)
+    const missingIds = validTemplateIds.filter(id => !existingIds.has(id));
+
+    // Insert missing statuses with ignoreDuplicates to prevent conflicts
+    if (missingIds.length > 0) {
+      const recordsToInsert = missingIds.map((statusTemplateId) => ({
+        projectId,
+        statusTemplateId,
+        order: statusTemplateId,
+      }));
+
+      await this.projectTaskStatusModel.bulkCreate(recordsToInsert, {
+        ignoreDuplicates: true, // ✅ Prevent duplicates
+      });
+    }
   }
 
   async deleteStatus(id: number) {
-    // protect system statuses (1–4)
     if (id <= 4) {
       throw new BadRequestException('Default statuses cannot be deleted');
     }
@@ -453,55 +507,80 @@ async listProjectJobs(
     return 'Deleted successfully';
   }
 
-  async sortStatuses(ids: number[]) {
-    const fixedOrder = [1, 2, 3, 4];
+  async sortStatuses(projectId: number, ids: number[]) {
+    await this.ensureDefaultStatusesForProject(projectId);
+
+    const fixedOrder = [1, 2, 3, 4]; // system templateIds
     const seen = new Set<number>();
     let order = 1;
     let nextSystemIndex = 0;
 
-    for (const id of ids) {
-      if (seen.has(id)) continue;
+    for (const templateId of ids) {
+      if (seen.has(templateId)) continue;
 
-      if (fixedOrder.includes(id)) {
-        if (id === fixedOrder[nextSystemIndex]) {
-          await this.taskStatusModel.update({ order }, { where: { id } });
-          seen.add(id);
+      if (fixedOrder.includes(templateId)) {
+        if (templateId === fixedOrder[nextSystemIndex]) {
+          await this.projectTaskStatusModel.update(
+            { order },
+            {
+              where: { projectId, statusTemplateId: templateId },
+            }
+          );
+          seen.add(templateId);
           order++;
           nextSystemIndex++;
         }
       } else {
-        await this.taskStatusModel.update({ order }, { where: { id } });
-        seen.add(id);
+        // ✅ custom statuses: still update using statusTemplateId, not project_task_status.id
+        await this.projectTaskStatusModel.update(
+          { order },
+          {
+            where: { projectId, statusTemplateId: templateId },
+          }
+        );
+        seen.add(templateId);
         order++;
       }
     }
 
+    // ✅ update remaining system statuses
     for (; nextSystemIndex < fixedOrder.length; nextSystemIndex++) {
-      const id = fixedOrder[nextSystemIndex];
-      if (!seen.has(id)) {
-        await this.taskStatusModel.update({ order }, { where: { id } });
-        seen.add(id);
+      const systemId = fixedOrder[nextSystemIndex];
+      if (!seen.has(systemId)) {
+        await this.projectTaskStatusModel.update(
+          { order },
+          {
+            where: { projectId, statusTemplateId: systemId },
+          }
+        );
+        seen.add(systemId);
         order++;
       }
     }
 
-    return this.taskStatusModel.findAll({
+    return this.projectTaskStatusModel.findAll({
+      where: { projectId },
+      include: [{ model: this.taskStatusModel, as: 'template' }],
       order: [['order', 'ASC']],
     });
   }
 
 
   async getStatuses(projectId: number) {
-    return await TaskStatusEntity.findAll({
-      where: {
-        [Op.or]: [
-          { projectId },
-          { projectId: null }
-        ],
-      },
+    await this.ensureDefaultStatusesForProject(projectId);
+
+    const projectTaskStatuses = await ProjectTaskStatusEntity.findAll({
+      where: { projectId },
+      include: [
+        {
+          model: TaskStatusTemplateEntity,
+          as: 'template',
+          attributes: ['id', 'name'],
+        },
+      ],
       order: [['order', 'ASC']],
     });
+
+    return projectTaskStatuses;
   }
-
-
 }

@@ -56,15 +56,14 @@ export class ProjectController {
   }
 
 
-@Get(':uuid/jobs')
-async projectJobs(
-  @GetUser('tenantId') user: CurrentUserDto,
-  @Param('uuid') uuid: string,
-  @Query() paginationDto: ProjectJobsFilterDto,
-) {
-  return await this.projectService.listProjectJobs(user, uuid, paginationDto);
-}
-
+  @Get(':uuid/jobs')
+  async projectJobs(
+    @GetUser('tenantId') user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Query() filters: ProjectJobsFilterDto,
+  ) {
+    return await this.projectService.listProjectJobs(user, uuid, filters);
+  }
 
   @Get(':uuid')
   async findOne(
@@ -123,9 +122,9 @@ async projectJobs(
     return await this.projectService.deleteStatus(id);
   }
 
-  @Patch('statuses/sort')
-  async sortStatuses(@Body() orderDto: SortStatusesDto) {
-    return await this.projectService.sortStatuses(orderDto.ids);
+  @Patch('statuses/sort/:projectId')
+  async sortStatuses(@Param('projectId') projectId: number, @Body() orderDto: SortStatusesDto) {
+    return await this.projectService.sortStatuses(projectId,orderDto.ids);
   }
 
   @Get('statuses/:projectId')

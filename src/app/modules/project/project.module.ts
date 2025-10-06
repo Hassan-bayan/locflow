@@ -23,7 +23,6 @@ import { FileManagerModule } from '../file-manager/file-manager.module';
 import { AddOnesService } from '../../../app/shared/utils/addOnesService';
 import { AddOnesEntity } from '../../../app/shared/entities/addOnes.entity';
 import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
-import { TaskStatusEntity } from './entities/task-status.entity';
 import { TaskFileEntity } from './entities/task-files.entity';
 import { LETaskTeamMemberEntity } from './entities/le-team-task-.entity';
 import { UserEntity } from '../user/entities/user.entity';
@@ -33,10 +32,12 @@ import { CurrencyRepository } from '../setting/currency/repositories/currency.re
 import { CurrencyExchangeHistoryRepository } from '../setting/currency/repositories/currency-exchange-history.repository';
 import { CurrencyModule } from '../setting/currency/currency.module';
 import { CurrencyEntity } from '../setting/currency/entities/currency.entity';
+import { TaskStatusTemplateEntity } from './entities/task-status.entity';
+import { ProjectTaskStatusEntity } from './entities/project-task-status.entity';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([ProjectEntity, JobEntity, TaskEntity, TaskStatusEntity, TaskFileEntity, LETaskTeamMemberEntity, UserEntity]),
+    SequelizeModule.forFeature([ProjectEntity, JobEntity, TaskEntity, TaskStatusTemplateEntity, TaskFileEntity, LETaskTeamMemberEntity, UserEntity, ProjectTaskStatusEntity]),
     UserModule,
     LookupModule,
     LanguageModule,

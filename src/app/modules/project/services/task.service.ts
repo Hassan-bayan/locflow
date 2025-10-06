@@ -8,7 +8,6 @@ import { CalculationUnitService } from '../../setting/calculation-unit/calculati
 import { JobService } from './jobs.service';
 import { UpdateTaskDto } from '../dto/update-task.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
-import { TaskStatusEntity } from '../entities/task-status.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import { CreateTaskStatusDto, SendProposalDto, UpdateProposalDto } from '../dto/create-task-status.dto';
 import { TaskEntity } from '../entities/task.entity';
@@ -25,6 +24,7 @@ import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/c
 import { CurrencyService } from '../../setting/currency/currency.service';
 import { TaskType } from '../enums/task-type.enum';
 import { ProposalStatus } from '../enums/proposal-status.enum';
+import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -36,8 +36,8 @@ export class TaskService extends BaseService {
     private readonly currencyService: CurrencyService,
     private readonly calculationUnitService: CalculationUnitService,
     private readonly sequelize: Sequelize,
-    @InjectModel(TaskStatusEntity)
-    private readonly taskStatusModel: typeof TaskStatusEntity,
+    @InjectModel(TaskStatusTemplateEntity)
+    private readonly taskStatusModel: typeof TaskStatusTemplateEntity,
 
     @InjectModel(TaskFileEntity)
     private readonly taskFilesModel: typeof TaskFileEntity,

@@ -20,7 +20,8 @@ import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
-import { TaskStatusEntity } from './task-status.entity';
+import { TaskStatusTemplateEntity } from './task-status.entity';
+import { ProjectTaskStatusEntity } from './project-task-status.entity';
 
 @Table({
   tableName: 'projects',
@@ -221,12 +222,12 @@ export class ProjectEntity extends BaseEntity {
   })
   attachments: FolderEntity;
 
-  @HasMany(() => TaskStatusEntity, {
+  @HasMany(() => ProjectTaskStatusEntity, {
     foreignKey: 'projectId',
-    as: 'taskStatuses',            // you can choose any alias
+    as: 'taskStatuses',
     onDelete: 'CASCADE',
   })
-  taskStatuses: TaskStatusEntity[];
+  taskStatuses: ProjectTaskStatusEntity[];
 
   @BelongsToMany(() => UserEntity, () => ProjectUserEntity)
   users: UserEntity[];

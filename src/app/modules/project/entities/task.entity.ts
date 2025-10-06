@@ -12,10 +12,10 @@ import { JobEntity } from './job.entity';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
 import { UserEntity } from "../../user/entities/user.entity";
-import { TaskStatusEntity } from './task-status.entity';
 import { TaskType } from '../enums/task-type.enum';
 import { TaskFileEntity } from './task-files.entity';
 import { LETaskTeamMemberEntity } from './le-team-task-.entity';
+import { TaskStatusTemplateEntity } from './task-status.entity';
 
 @Table({
   tableName: 'tasks',
@@ -130,7 +130,7 @@ export class TaskEntity extends BaseEntity {
   })
   updatedBy?: UserEntity;
 
-  @ForeignKey(() => TaskStatusEntity)
+  @ForeignKey(() => TaskStatusTemplateEntity)
   @Column({
     type: DataType.BIGINT,
     allowNull: false,
@@ -145,8 +145,8 @@ export class TaskEntity extends BaseEntity {
   })
   vendorBillable?: boolean;
 
-  @BelongsTo(() => TaskStatusEntity, { foreignKey: 'statusId' })
-  status: TaskStatusEntity;
+  @BelongsTo(() => TaskStatusTemplateEntity, { foreignKey: 'statusId' })
+  status: TaskStatusTemplateEntity;
 
   @HasMany(() => TaskFileEntity, { onDelete: 'CASCADE' })
   files: TaskFileEntity[];

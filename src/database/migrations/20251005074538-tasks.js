@@ -83,7 +83,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: false,
         references: {
-          model: 'task_statuses',
+          model: 'task_status_templates',
           key: 'id',
         },
         onDelete: 'RESTRICT',
