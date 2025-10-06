@@ -30,6 +30,7 @@ import { ProjectEntity } from '../entities/project.entity';
 import { Op } from 'sequelize';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
+import { ProjectJobsFilterDto } from '../dto/filter-project.dto';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -328,32 +329,46 @@ export class ProjectService extends BaseService {
   }
 
 
-  async listProjectJobs(
-    currentUser: CurrentUserDto,
-    uuid: string,
-    filters: {
-      startDateFrom?: String;
-      startDateTo?: String;
-      endDateFrom?: String;
-      endDateTo?: String;
-      sourceLanguageId?: number;
-      targetLanguageId?: number;
-    }
-  ) {
-    const { tenantId } = currentUser;
 
-    const project = await this.projectRepository.getProjectJobs({
-      uuid,
-      tenantId,
-      filters,
+async listProjectJobs(
+  currentUser: CurrentUserDto,
+  uuid: string,
+  paginationDto: ProjectJobsFilterDto,
+) {
+  const { tenantId } = currentUser;
+
+  const filterMap = new Map<string, any>();
+  
+  if (paginationDto.filters && paginationDto.filters.length > 0) {
+    paginationDto.filters.forEach(filter => {
+      filterMap.set(filter.field, filter.value);
     });
-
-    if (!project) {
-      throw new NotFoundException('Project not found');
-    }
-
-    return project;
   }
+
+  const filters = {
+    startDate: filterMap.get('startDate'),
+    endDate: filterMap.get('endDate'),
+    sourceLanguageId: filterMap.get('sourceLanguageId') 
+      ? Number(filterMap.get('sourceLanguageId')) 
+      : undefined,
+    targetLanguageId: filterMap.get('targetLanguageId') 
+      ? Number(filterMap.get('targetLanguageId')) 
+      : undefined,
+  };
+
+  const project = await this.projectRepository.getProjectJobs({
+    uuid,
+    tenantId,
+    filters,
+  });
+
+  if (!project) {
+    throw new NotFoundException('Project not found');
+  }
+
+  return project;
+}
+
 
 
   // try here to update status which is not belong to project

@@ -19,15 +19,21 @@ import { UpdateProjectDto } from '../dto/update-project.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { UpdateNestedProjectDto } from '../dto/update-nested-project.dto';
-import { ProjectFilterDto, ProjectJobsFilterDto } from '../dto/filter-project.dto';
+import {
+  ProjectFilterDto,
+  ProjectJobsFilterDto,
+} from '../dto/filter-project.dto';
 import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
-import { CreateTaskStatusDto, SortStatusesDto } from '../dto/create-task-status.dto';
+import {
+  CreateTaskStatusDto,
+  SortStatusesDto,
+} from '../dto/create-task-status.dto';
 
 @ApiBearerAuth()
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectController {
-  constructor(private readonly projectService: ProjectService) { }
+  constructor(private readonly projectService: ProjectService) {}
 
   @UseGuards(BrandAdmin_PMGuard)
   @Post()
@@ -52,17 +58,20 @@ export class ProjectController {
     @Query() query: ProjectFilterDto,
   ) {
     const { clientId, ...paginationDto } = query;
-    return await this.projectService.findAllProject(paginationDto, currentUser, clientId);
+    return await this.projectService.findAllProject(
+      paginationDto,
+      currentUser,
+      clientId,
+    );
   }
-
 
   @Get(':uuid/jobs')
   async projectJobs(
     @GetUser('tenantId') user: CurrentUserDto,
     @Param('uuid') uuid: string,
-    @Query() filters: ProjectJobsFilterDto,
+    @Query() paginationDto: ProjectJobsFilterDto,
   ) {
-    return await this.projectService.listProjectJobs(user, uuid, filters);
+    return await this.projectService.listProjectJobs(user, uuid, paginationDto);
   }
 
   @Get(':uuid')
@@ -123,8 +132,11 @@ export class ProjectController {
   }
 
   @Patch('statuses/sort/:projectId')
-  async sortStatuses(@Param('projectId') projectId: number, @Body() orderDto: SortStatusesDto) {
-    return await this.projectService.sortStatuses(projectId,orderDto.ids);
+  async sortStatuses(
+    @Param('projectId') projectId: number,
+    @Body() orderDto: SortStatusesDto,
+  ) {
+    return await this.projectService.sortStatuses(projectId, orderDto.ids);
   }
 
   @Get('statuses/:projectId')
