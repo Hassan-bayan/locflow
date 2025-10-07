@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { BaseRepository } from 'src/app/shared/classes/base-repository';
 import { ProjectEntity } from '../entities/project.entity';
 import { InjectModel } from '@nestjs/sequelize';
@@ -97,25 +97,33 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
   }) {
     const jobWhere: WhereOptions = {};
 
-    if (filters?.startDate) {
-      const startOfDay = new Date(filters.startDate + 'T00:00:00.000Z');
-      const endOfDay = new Date(filters.startDate + 'T23:59:59.999Z');
-
-      jobWhere.startDate = {
-        [Op.gte]: startOfDay,
-        [Op.lte]: endOfDay,
-      };
+   if (filters?.startDate) {
+    const date = new Date(filters.startDate);
+    if (isNaN(date.getTime())) {
+      throw new BadRequestException(`Invalid startDate format: ${filters.startDate}`);
     }
+    const startOfDay = new Date(date.setUTCHours(0, 0, 0, 0));
+    const endOfDay = new Date(date.setUTCHours(23, 59, 59, 999));
 
-    if (filters?.endDate) {
-      const startOfDay = new Date(filters.endDate + 'T00:00:00.000Z');
-      const endOfDay = new Date(filters.endDate + 'T23:59:59.999Z');
+    jobWhere.startDate = {
+      [Op.gte]: startOfDay,
+      [Op.lte]: endOfDay,
+    };
+  }
 
-      jobWhere.endDate = {
-        [Op.gte]: startOfDay,
-        [Op.lte]: endOfDay,
-      };
+  if (filters?.endDate) {
+    const date = new Date(filters.endDate);
+    if (isNaN(date.getTime())) {
+      throw new BadRequestException(`Invalid endDate format: ${filters.endDate}`);
     }
+    const startOfDay = new Date(date.setUTCHours(0, 0, 0, 0));
+    const endOfDay = new Date(date.setUTCHours(23, 59, 59, 999));
+
+    jobWhere.endDate = {
+      [Op.gte]: startOfDay,
+      [Op.lte]: endOfDay,
+    };
+  }
 
     if (filters?.sourceLanguageId) {
       jobWhere.sourceLanguageId = filters.sourceLanguageId;
