@@ -132,6 +132,8 @@ export class TaskService extends BaseService {
       }
       await this.vendorService.findOneByIdWithoutTenancy(vendorId);
       task.vendorId = vendorId;
+      // change status to assigned
+      task.statusId = 2
       return await this.taskRepository.save(task);
     });
   }
