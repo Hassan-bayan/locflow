@@ -20,7 +20,6 @@ import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { AddOnesEntity } from '../../../../app/shared/entities/addOnes.entity';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
-import { TaskStatusTemplateEntity } from './task-status.entity';
 import { ProjectTaskStatusEntity } from './project-task-status.entity';
 
 @Table({

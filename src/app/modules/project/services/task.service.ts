@@ -25,6 +25,7 @@ import { CurrencyService } from '../../setting/currency/currency.service';
 import { TaskType } from '../enums/task-type.enum';
 import { ProposalStatus } from '../enums/proposal-status.enum';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
+import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -365,6 +366,7 @@ export class TaskService extends BaseService {
 
     if (status === ProposalStatus.Accepted) {
       task.set('vendorId', vendorId);
+      // change status to assigned
       task.set('statusId', 2);
     } else if (Number(task.vendorId) === vendorId) {
       task.set('vendorId', null);
@@ -542,6 +544,45 @@ export class TaskService extends BaseService {
       deletedVendor,
       remainingVendors: updatedProposalVendors,
       totalVendorsRemaining: updatedProposalVendors.length,
+    };
+  }
+
+  async updateTaskStatus(taskId: number, statusId: number) {
+    if ([1, 2, 3, 4].includes(statusId)) {
+      throw new BadRequestException('Cannot update to a default status');
+    }
+
+    const task = await TaskEntity.findByPk(taskId, {
+      include: [
+        {
+          model: JobEntity,
+          include: [ProjectEntity],
+        },
+      ],
+    });
+
+    if (!task) {
+      throw new NotFoundException(`Task with id ${taskId} not found`);
+    }
+
+    const projectId = task.job.projectId;
+
+    const projectStatus = await ProjectTaskStatusEntity.findOne({
+      where: { id: statusId, projectId },
+    });
+
+    if (!projectStatus) {
+      throw new BadRequestException(
+        `Status ${statusId} does not belong to project ${projectId}`,
+      );
+    }
+
+    task.statusId = statusId;
+    await task.save();
+
+    return {
+      message: 'Task status updated successfully',
+      task,
     };
   }
 

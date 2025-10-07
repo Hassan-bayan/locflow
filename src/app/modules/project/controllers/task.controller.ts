@@ -144,20 +144,11 @@ export class TaskController {
     return this.taskService.deleteVendorProposal(user, uuid, parseInt(vendorId));
   }
 
-  // @Put(':uuid/restore')
-  // async restore(
-  //   @GetUser('tenantId') user: CurrentUserDto,
-  //   @Param('uuid') uuid: string,
-  // ) {
-  //   const res = await this.taskService.restore(user, uuid);
-  //   return res;
-  // }
-
-  // @Delete(':uuid/force-delete')
-  // async forceDelete(
-  //   @GetUser('tenantId') user: CurrentUserDto,
-  //   @Param('uuid') uuid: string,
-  // ) {
-  //   await this.taskService.forceDelete(user, uuid);
-  // }
+  @Patch(':taskId/updateTaskStatus/:statusId')
+  async updateTaskStatus(
+    @Param('taskId') taskId: number,
+    @Param('statusId') statusId: number
+  ) {
+    return this.taskService.updateTaskStatus(taskId, statusId)
+  }
 }
