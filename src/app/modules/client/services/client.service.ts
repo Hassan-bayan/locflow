@@ -35,7 +35,7 @@ import { ServiceEntity } from '../../setting/service/entities/service.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { ClientOfficeEntity } from '../entities/client-office.entity';
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
-import { Sequelize } from 'sequelize';
+import { Sequelize, Op, Order } from 'sequelize';
 
 @Injectable()
 export class ClientService extends BaseService {
@@ -350,61 +350,72 @@ export class ClientService extends BaseService {
   }
 
   async findAllWithPoCount(user: CurrentUserDto, paginationDto: PaginationDto) {
-  const { page, limit } = paginationDto;
-  const offset = (page - 1) * limit;
+    const { page, limit, search, searchBy, orderBy, order } = paginationDto;
+    const offset = (page - 1) * limit;
 
-  const rows = await this.clientRepository.findAll({
-    limit,
-    offset,
-    where: { tenantId: Number(user.tenantId) },
-    include: [
-      {
-        model: ClientOfficeEntity,
-        as: 'contacts',
-        attributes: [],
-        include: [
-          {
-            model: PurchaseOrder,
-            as: 'purchaseOrders',
-            attributes: [],
-          },
-        ],
-        required: false,
-      },
-    ],
-    attributes: {
+    const where: any = { tenantId: Number(user.tenantId) };
+
+    if (search && searchBy) {
+      where[searchBy] = {
+        [Op.iLike]: `%${search}%`,
+      };
+    }
+
+    const orderClause: Order = orderBy
+      ? [[orderBy, order?.toUpperCase() === 'DESC' ? 'DESC' : 'ASC']]
+      : [['id', 'ASC']];
+
+    const rows = await this.clientRepository.findAll({
+      limit,
+      offset,
+      where,
       include: [
-        [
-          Sequelize.fn('COUNT', Sequelize.col('contacts->purchaseOrders.id')),
-          'purchaseOrderCount',
-        ],
-        // window function for totalCount
-        [
-          Sequelize.literal('COUNT(clients.id) OVER()'),
-          'totalCount',
-        ],
+        {
+          model: ClientOfficeEntity,
+          as: 'contacts',
+          attributes: [],
+          include: [
+            {
+              model: PurchaseOrder,
+              as: 'purchaseOrders',
+              attributes: [],
+            },
+          ],
+          required: false,
+        },
       ],
-    },
-    group: ['clients.id'],
-    subQuery: false,
-    raw: true, // 👉 important: keeps totalCount available
-  });
+      attributes: {
+        include: [
+          [
+            Sequelize.fn('COUNT', Sequelize.col('contacts->purchaseOrders.id')),
+            'purchaseOrderCount',
+          ],
+          [
+            Sequelize.literal('COUNT(clients.id) OVER()'),
+            'totalCount',
+          ],
+        ],
+      },
+      group: ['clients.id'],
+      order: orderClause,
+      subQuery: false,
+      raw: true,
+    });
 
-  // extract totalCount from the first row
-  const totalCount = rows.length > 0 ? Number((rows[0] as any).totalCount) : 0;
+    const totalCount = rows.length > 0 ? Number((rows[0] as any).totalCount) : 0;
 
-const cleanedRows = rows.map((row: any) => {
-  const { totalCount, ...rest } = row;
-  return rest;
-});
+    const cleanedRows = rows.map((row: any) => {
+      const { totalCount, ...rest } = row;
+      return rest;
+    });
 
+    return {
+      currentPage: page,
+      totalCount,
+      data: cleanedRows,
+    };
+  }
 
-  return {
-    currentPage: page,
-    totalCount,
-    data: cleanedRows,
-  };
-}
 
 
 

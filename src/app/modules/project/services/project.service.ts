@@ -330,44 +330,49 @@ export class ProjectService extends BaseService {
 
 
 
-async listProjectJobs(
-  currentUser: CurrentUserDto,
-  uuid: string,
-  paginationDto: ProjectJobsFilterDto,
-) {
-  const { tenantId } = currentUser;
+  async listProjectJobs(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    paginationDto: ProjectJobsFilterDto,
+  ) {
+    const { tenantId } = currentUser;
 
-  const filterMap = new Map<string, any>();
-  
-  if (paginationDto.filters && paginationDto.filters.length > 0) {
-    paginationDto.filters.forEach(filter => {
-      filterMap.set(filter.field, filter.value);
+    const filterMap = new Map<string, any>();
+    if (paginationDto.filters && paginationDto.filters.length > 0) {
+      paginationDto.filters.forEach(filter => {
+        filterMap.set(filter.field, filter.value);
+      });
+    }
+
+    const filters = {
+      startDate: filterMap.get('startDate'),
+      endDate: filterMap.get('endDate'),
+      sourceLanguageId: filterMap.get('sourceLanguageId')
+        ? Number(filterMap.get('sourceLanguageId'))
+        : undefined,
+      targetLanguageId: filterMap.get('targetLanguageId')
+        ? Number(filterMap.get('targetLanguageId'))
+        : undefined,
+    };
+
+    const project = await this.projectRepository.getProjectJobs({
+      uuid,
+      tenantId,
+      filters,
+      page: paginationDto.page,
+      limit: paginationDto.limit,
+      search: paginationDto.search,
+      searchBy: paginationDto.searchBy,
+      orderBy: paginationDto.orderBy,
+      order: paginationDto.order,
     });
+
+    if (!project) {
+      throw new NotFoundException('Project not found');
+    }
+
+    return project;
   }
-
-  const filters = {
-    startDate: filterMap.get('startDate'),
-    endDate: filterMap.get('endDate'),
-    sourceLanguageId: filterMap.get('sourceLanguageId') 
-      ? Number(filterMap.get('sourceLanguageId')) 
-      : undefined,
-    targetLanguageId: filterMap.get('targetLanguageId') 
-      ? Number(filterMap.get('targetLanguageId')) 
-      : undefined,
-  };
-
-  const project = await this.projectRepository.getProjectJobs({
-    uuid,
-    tenantId,
-    filters,
-  });
-
-  if (!project) {
-    throw new NotFoundException('Project not found');
-  }
-
-  return project;
-}
 
 
 

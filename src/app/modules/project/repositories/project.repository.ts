@@ -5,7 +5,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { Attributes, WhereOptions } from 'sequelize';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
-import { Op } from 'sequelize';
+import { Op, Order } from 'sequelize';
 
 @Injectable()
 export class ProjectRepository extends BaseRepository<ProjectEntity> {
@@ -85,6 +85,12 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
     uuid,
     tenantId,
     filters,
+    page = 1,
+    limit = 25,
+    search,
+    searchBy,
+    orderBy,
+    order,
   }: {
     uuid: string;
     tenantId: number;
@@ -94,53 +100,67 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
       sourceLanguageId?: number;
       targetLanguageId?: number;
     };
+    page?: number;
+    limit?: number;
+    search?: string;
+    searchBy?: string;
+    orderBy?: string;
+    order?: string;
   }) {
     const jobWhere: WhereOptions = {};
 
-   if (filters?.startDate) {
-    const date = new Date(filters.startDate);
-    if (isNaN(date.getTime())) {
-      throw new BadRequestException(`Invalid startDate format: ${filters.startDate}`);
+    // ✅ Date filters
+    if (filters?.startDate) {
+      const date = new Date(filters.startDate);
+      if (isNaN(date.getTime())) {
+        throw new BadRequestException(`Invalid startDate format: ${filters.startDate}`);
+      }
+      jobWhere.startDate = { [Op.gte]: date };
     }
-    const startOfDay = new Date(date.setUTCHours(0, 0, 0, 0));
-    const endOfDay = new Date(date.setUTCHours(23, 59, 59, 999));
 
-    jobWhere.startDate = {
-      [Op.gte]: startOfDay,
-      [Op.lte]: endOfDay,
-    };
-  }
-
-  if (filters?.endDate) {
-    const date = new Date(filters.endDate);
-    if (isNaN(date.getTime())) {
-      throw new BadRequestException(`Invalid endDate format: ${filters.endDate}`);
+    if (filters?.endDate) {
+      const date = new Date(filters.endDate);
+      if (isNaN(date.getTime())) {
+        throw new BadRequestException(`Invalid endDate format: ${filters.endDate}`);
+      }
+      jobWhere.endDate = { [Op.lte]: date };
     }
-    const startOfDay = new Date(date.setUTCHours(0, 0, 0, 0));
-    const endOfDay = new Date(date.setUTCHours(23, 59, 59, 999));
 
-    jobWhere.endDate = {
-      [Op.gte]: startOfDay,
-      [Op.lte]: endOfDay,
-    };
-  }
-
+    // ✅ Language filters
     if (filters?.sourceLanguageId) {
       jobWhere.sourceLanguageId = filters.sourceLanguageId;
     }
-
     if (filters?.targetLanguageId) {
       jobWhere.targetLanguageId = filters.targetLanguageId;
     }
 
+    // ✅ Search filter
+    if (search && searchBy) {
+      jobWhere[searchBy] = { [Op.iLike]: `%${search}%` };
+    }
+
+    // ✅ Order
+    const orderClause: Order = orderBy
+      ? [[orderBy, order?.toUpperCase() === 'DESC' ? 'DESC' : 'ASC']]
+      : [['id', 'ASC']];
+
+    // ✅ Pagination
+    const offset = (page - 1) * limit;
+
+    // ✅ Query with jobs
     const project = await this.projectModel.findOne({
       where: { uuid, tenantId },
+      attributes: ['id', 'name'],
       include: [
         {
           association: 'jobs',
           attributes: ['id', 'uuid', 'name', 'startDate', 'endDate'],
           where: jobWhere,
           required: false,
+          separate: true,
+          limit,
+          offset,
+          order: orderClause,
           include: [
             {
               association: 'sourceLanguage',
@@ -151,10 +171,12 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
               attributes: ['id', 'name', 'symbol', 'ISOCode2L', 'ISOCode3L'],
             },
           ],
-        },
+        } as any, // 👈 cast fixes TS error
       ],
-      attributes: ['id', 'name'],
     });
+
+
+
 
     return project?.get({ plain: true }) ?? null;
   }
