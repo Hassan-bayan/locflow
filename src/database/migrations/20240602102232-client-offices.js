@@ -32,10 +32,15 @@ module.exports = {
         type: Sequelize.BOOLEAN,
         defaultValue: false,
       },
-      poClosing: { // missing in your migration
-        type: Sequelize.ENUM('WEEKLY', 'MONTHLY', 'QUARTERLY'), // match PoClosing enum values
+      poClosing: {
+        type: Sequelize.ENUM('WEEKLY', 'MONTHLY', 'QUARTERLY', 'ANUALLY'),
         allowNull: false,
         defaultValue: 'WEEKLY',
+      },
+      status: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
       },
       countryId: {
         type: Sequelize.BIGINT,

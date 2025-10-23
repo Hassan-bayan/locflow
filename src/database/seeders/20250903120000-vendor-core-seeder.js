@@ -27,7 +27,7 @@ module.exports = {
           {
             id: 1,
             uuid: '550e8400-e29b-41d4-a716-446655440001',
-            userId: null,
+            userId: 3,
             name: 'Ahmed Hassan',
             countryId: 5, // Egypt
             email: 'ahmed.hassan@example.com',
@@ -55,7 +55,7 @@ module.exports = {
           {
             id: 2,
             uuid: '550e8400-e29b-41d4-a716-446655440002',
-            userId: null,
+            userId: 15,
             name: 'Sarah Smith',
             countryId: 6, // UK
             email: 'sarah.smith@example.com',
@@ -83,7 +83,7 @@ module.exports = {
           {
             id: 3,
             uuid: '550e8400-e29b-41d4-a716-446655440003',
-            userId: null,
+            userId: 16,
             name: 'Legal Translation Inc.',
             email: 'legal@example.com',
             countryId: 5, // USA

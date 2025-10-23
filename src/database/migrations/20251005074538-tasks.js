@@ -79,6 +79,10 @@ module.exports = {
         type: Sequelize.INTEGER,
         allowNull: true,
       },
+      vendorCost: {
+        type: Sequelize.DECIMAL,
+        allowNull: true,
+      },
       statusId: {
         type: Sequelize.BIGINT,
         allowNull: false,
