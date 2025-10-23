@@ -101,6 +101,10 @@ module.exports = {
         values: ['New', 'Completed', 'Closed', 'Cancelled'],
         defaultValue: 'New',
       },
+      clientService: {
+        type: Sequelize.STRING,
+        allowNull: true,
+      },
       createdById: {
         type: Sequelize.BIGINT,
         allowNull: true,

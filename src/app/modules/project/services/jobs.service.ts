@@ -19,6 +19,8 @@ import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-or
 import { JobStatus } from '../enums/job-status.enum';
 import { JobEntity } from '../entities/job.entity';
 import { Transaction } from 'sequelize';
+import { ProjectUserEntity } from '../../user/entities/project-users.entity';
+import { JobUserEntity } from '../../user/entities/job-users-entity';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -88,7 +90,7 @@ export class JobService extends BaseService {
   }
 
   async createJob(currentUser: CurrentUserDto, createJobDto: CreateJobDto) {
-    return await this.sequelize.transaction(async () => {
+    return await this.sequelize.transaction(async (transaction) => {
       const { tenantId, userId } = currentUser;
       //   validate job
       await this.validateJob(currentUser, createJobDto);
@@ -128,7 +130,31 @@ export class JobService extends BaseService {
           createdById: userId,
         });
       });
-      return await this.jobRepository.bulkCreate(jobs);
+
+      const createdJobs = await this.jobRepository.bulkCreate(jobs, {
+        transaction,
+      });
+
+      const projectUsers = await ProjectUserEntity.findAll({
+        where: { projectId: createJobDto.projectId },
+      });
+      if (projectUsers && projectUsers.length > 0) {
+        const jobUserRecords: any[] = [];
+        createdJobs.forEach((job: any) => {
+          projectUsers.forEach((pu: any) => {
+            jobUserRecords.push({ jobId: job.id, userId: pu.userId });
+          });
+        });
+
+        if (jobUserRecords.length > 0) {
+          await JobUserEntity.bulkCreate(jobUserRecords, {
+            transaction,
+            ignoreDuplicates: true,
+          });
+        }
+      }
+
+      return createdJobs;
     });
   }
 

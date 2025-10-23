@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import { TaskRepository } from '../repositories/task.repository';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
@@ -9,7 +13,11 @@ import { JobService } from './jobs.service';
 import { UpdateTaskDto } from '../dto/update-task.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
 import { InjectModel } from '@nestjs/sequelize';
-import { CreateTaskStatusDto, SendProposalDto, UpdateProposalDto } from '../dto/create-task-status.dto';
+import {
+  CreateTaskStatusDto,
+  SendProposalDto,
+  UpdateProposalDto,
+} from '../dto/create-task-status.dto';
 import { TaskEntity } from '../entities/task.entity';
 import { JobEntity } from '../entities/job.entity';
 import { ProjectEntity } from '../entities/project.entity';
@@ -18,6 +26,8 @@ import { TaskFileEntity } from '../entities/task-files.entity';
 import { LETaskTeamMemberEntity } from '../entities/le-team-task-.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { unlink } from 'fs/promises';
+import { TaskUserEntity } from '../../user/entities/task-users-entity';
+import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { join } from 'path';
 import { NotificationGateway } from './notification-gateway';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
@@ -29,7 +39,6 @@ import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity'
 
 @Injectable()
 export class TaskService extends BaseService {
-
   constructor(
     private readonly taskRepository: TaskRepository,
     private readonly jobService: JobService,
@@ -49,8 +58,10 @@ export class TaskService extends BaseService {
     @InjectModel(UserEntity)
     private readonly userModel: typeof UserEntity,
 
-    private readonly notificationGateway: NotificationGateway,
+    @InjectModel(TaskUserEntity)
+    private readonly taskUserModel: typeof TaskUserEntity,
 
+    private readonly notificationGateway: NotificationGateway,
   ) {
     super(taskRepository);
   }
@@ -93,6 +104,20 @@ export class TaskService extends BaseService {
         },
         { transaction: t },
       );
+
+      const jobUsers = await JobUserEntity.findAll({
+        where: { jobId: task.jobId },
+      });
+      if (jobUsers && jobUsers.length > 0) {
+        const taskUserRecords = jobUsers.map((ju: any) => ({
+          taskId: task.id,
+          userId: ju.userId,
+        }));
+        await this.taskUserModel.bulkCreate(taskUserRecords, {
+          transaction: t,
+          ignoreDuplicates: true,
+        });
+      }
 
       if (uploadedFiles && uploadedFiles.length > 0) {
         await this.taskFilesModel.bulkCreate(

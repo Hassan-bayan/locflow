@@ -30,6 +30,10 @@ module.exports = {
         allowNull: false,
         type: Sequelize.STRING,
       },
+      dialect: {
+        allowNull: true,
+        type: Sequelize.STRING,
+      },
       ISOCode2L: {
         allowNull: false,
         type: Sequelize.STRING,

@@ -28,16 +28,33 @@ export class JobRepository extends BaseRepository<JobEntity> {
         },
         { association: 'calculationUnit', attributes: ['id', 'name'] },
         {
+          association: 'users',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+          through: { attributes: [] },
+          include: [
+            {
+              association: 'role',
+              attributes: ['id', 'name'],
+            },
+          ],
+        },
+        {
           association: 'purchaseOrders',
-          attributes: ['id', 'code', 'totalPrice', 'attachmentUrl', 'referenceLink'],
+          attributes: [
+            'id',
+            'code',
+            'totalPrice',
+            'attachmentUrl',
+            'referenceLink',
+          ],
           through: { attributes: [] },
           include: [
             {
               model: CurrencyEntity,
               as: 'currency',
               attributes: ['name', 'symbol'],
-            }
-          ]
+            },
+          ],
         },
       ],
     });

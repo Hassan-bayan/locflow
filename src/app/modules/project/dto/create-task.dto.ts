@@ -15,7 +15,6 @@ import { IsEndDateAfterStartDate } from '../../../../app/shared/validations/endD
 import { TaskType } from '../enums/task-type.enum';
 
 export class CreateTaskDto {
-
   @ApiProperty()
   @IsNotEmpty()
   @IsString()
@@ -65,6 +64,11 @@ export class CreateTaskDto {
   @IsNumber({}, { each: true })
   @Type(() => Number)
   readonly leTeam?: number[];
+
+  @ApiProperty()
+  @IsOptional()
+  @IsString()
+  readonly clientService?: string;
 
   @ApiProperty({ enum: TaskType, example: TaskType.IN_HOUSE_TRANSLATION })
   @IsNotEmpty()

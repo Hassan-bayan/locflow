@@ -13,7 +13,6 @@ import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfter
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateJobDto {
-
   @ApiProperty()
   @IsNotEmpty()
   @IsString()
@@ -31,6 +30,11 @@ export class CreateJobDto {
   @Type(() => Date)
   @Validate(IsEndDateAfterStartDate)
   readonly endDate: Date;
+
+  @ApiProperty()
+  @IsOptional()
+  @IsString()
+  readonly clientService?: string;
 
   @ApiProperty()
   @IsNotEmpty()

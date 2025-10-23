@@ -26,6 +26,7 @@ import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.modul
 import { TaskFileEntity } from './entities/task-files.entity';
 import { LETaskTeamMemberEntity } from './entities/le-team-task-.entity';
 import { UserEntity } from '../user/entities/user.entity';
+import { TaskUserEntity } from '../user/entities/task-users-entity';
 import { NotificationGateway } from './services/notification-gateway';
 import { CurrencyService } from '../setting/currency/currency.service';
 import { CurrencyRepository } from '../setting/currency/repositories/currency.repository';
@@ -37,7 +38,17 @@ import { ProjectTaskStatusEntity } from './entities/project-task-status.entity';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([ProjectEntity, JobEntity, TaskEntity, TaskStatusTemplateEntity, TaskFileEntity, LETaskTeamMemberEntity, UserEntity, ProjectTaskStatusEntity]),
+    SequelizeModule.forFeature([
+      ProjectEntity,
+      JobEntity,
+      TaskEntity,
+      TaskStatusTemplateEntity,
+      TaskFileEntity,
+      LETaskTeamMemberEntity,
+      UserEntity,
+      ProjectTaskStatusEntity,
+      TaskUserEntity,
+    ]),
     UserModule,
     LookupModule,
     LanguageModule,
@@ -47,7 +58,7 @@ import { ProjectTaskStatusEntity } from './entities/project-task-status.entity';
     VendorModule,
     FileManagerModule,
     CustomFieldsModule,
-    CurrencyModule
+    CurrencyModule,
   ],
   controllers: [ProjectController, JobController, TaskController],
   providers: [

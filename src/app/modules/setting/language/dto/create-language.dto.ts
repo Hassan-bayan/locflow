@@ -17,6 +17,17 @@ export class CreateLanguageDto extends CreateDto {
   @ApiProperty({
     type: String,
     required: true,
+    description: 'Dialect of entity',
+    example: 'American English',
+  })
+  @IsNotEmpty()
+  @IsString()
+  @Length(1, 100)
+  dialect: string;
+
+  @ApiProperty({
+    type: String,
+    required: true,
     description: 'ISO Code 2 litter',
     example: 'xx',
   })

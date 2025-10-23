@@ -14,11 +14,11 @@ import { ProjectEntity } from './project.entity';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { ServiceEntity } from '../../setting/service/entities/service.entity';
 import { TaskEntity } from './task.entity';
-import { UserEntity } from "../../user/entities/user.entity";
+import { UserEntity } from '../../user/entities/user.entity';
+import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
 import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
 import { JobStatus } from '../enums/job-status.enum';
-
 
 @Table({
   tableName: 'jobs',
@@ -141,6 +141,12 @@ export class JobEntity extends BaseEntity {
   })
   status: JobStatus;
 
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  clientService?: string;
+
   @ForeignKey(() => UserEntity)
   @Column({
     allowNull: true,
@@ -171,4 +177,7 @@ export class JobEntity extends BaseEntity {
 
   @BelongsToMany(() => PurchaseOrder, () => PurchaseOrderJobEntity)
   purchaseOrders: PurchaseOrder[];
+
+  @BelongsToMany(() => UserEntity, () => JobUserEntity)
+  users: UserEntity[];
 }

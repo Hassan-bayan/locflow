@@ -11,11 +11,12 @@ import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 import { JobEntity } from './job.entity';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
-import { UserEntity } from "../../user/entities/user.entity";
+import { UserEntity } from '../../user/entities/user.entity';
 import { TaskType } from '../enums/task-type.enum';
 import { TaskFileEntity } from './task-files.entity';
 import { LETaskTeamMemberEntity } from './le-team-task-.entity';
 import { TaskStatusTemplateEntity } from './task-status.entity';
+import { TaskUserEntity } from '../../user/entities/task-users-entity';
 
 @Table({
   tableName: 'tasks',
@@ -77,6 +78,12 @@ export class TaskEntity extends BaseEntity {
     type: DataType.DATE,
   })
   endDate?: Date;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  clientService?: string;
 
   @ForeignKey(() => VendorEntity)
   @Column({
@@ -158,4 +165,6 @@ export class TaskEntity extends BaseEntity {
   })
   leTeamUsers?: UserEntity[];
 
+  @BelongsToMany(() => UserEntity, () => TaskUserEntity)
+  taskUsers?: UserEntity[];
 }

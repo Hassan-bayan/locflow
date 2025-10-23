@@ -13,10 +13,19 @@ import { UserEntity } from './entities/user.entity';
 import { RoleEntity } from './entities/role.entity';
 import { PermissionEntity } from './entities/permission.entity';
 import { ProjectUserEntity } from './entities/project-users.entity';
+import { JobUserEntity } from './entities/job-users-entity';
+import { TaskUserEntity } from './entities/task-users-entity';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([UserEntity, RoleEntity, PermissionEntity, ProjectUserEntity]),
+    SequelizeModule.forFeature([
+      UserEntity,
+      RoleEntity,
+      PermissionEntity,
+      ProjectUserEntity,
+      JobUserEntity,
+      TaskUserEntity,
+    ]),
   ],
   providers: [
     UserRepository,
