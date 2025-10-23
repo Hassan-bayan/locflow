@@ -421,10 +421,14 @@ export class TaskService extends BaseService {
     if (!task) throw new NotFoundException(`Task with uuid ${uuid} not found`);
 
     // ensure vendor exists for current user
-    const vendor = await VendorEntity.findOne({ where: { userId: currentUser.userId } });
+    const vendor = await VendorEntity.findOne({
+      where: { userId: currentUser.userId }
+    });
     if (!vendor) throw new NotFoundException(`Vendor for user ${currentUser.userId} not found`);
 
-    let proposalVendors: any[] = Array.isArray(task.proposalVendors) ? task.proposalVendors : [];
+    let proposalVendors: any[] = Array.isArray(task.proposalVendors)
+      ? task.proposalVendors
+      : [];
 
     const alreadyAccepted = proposalVendors.some(v => v.status === 'Proposal Accepted');
     if (alreadyAccepted && status === ProposalStatus.Accepted) {
@@ -436,11 +440,14 @@ export class TaskService extends BaseService {
       throw new NotFoundException(`Vendor ${vendor.id} not found in proposal list`);
     }
 
-    const newStatus = status === ProposalStatus.Accepted ? 'Proposal Accepted' : 'Proposal Declined';
+    const newStatus = status === ProposalStatus.Accepted
+      ? 'Proposal Accepted'
+      : 'Proposal Declined';
 
     const nextVendors = proposalVendors.map((v, i) =>
       i === idx ? { ...v, status: newStatus } : v,
     );
+
     task.set('proposalVendors', nextVendors);
 
     // always include vendorCost when we change vendor assignment
@@ -448,9 +455,26 @@ export class TaskService extends BaseService {
 
     if (status === ProposalStatus.Accepted) {
       task.set('vendorId', vendor.id);
-      // change status to assigned
-      const vendorCost = await this.vendorService.findVendorByUuId(vendor.uuid);
-      await this.calculateTaskCost(task, vendorCost); // this sets task.vendorCost
+
+      // Get unitPrice from the proposal
+      const proposalUnitPrice = proposalVendors[idx].unitPrice;
+
+      if (proposalUnitPrice !== undefined && proposalUnitPrice !== null) {
+        // Use unitPrice from proposal
+        const job = await JobEntity.findOne({ where: { id: task.jobId } });
+        if (!job) {
+          throw new NotFoundException('Job not found');
+        }
+
+        const unitPrice = parseFloat(String(proposalUnitPrice));
+        const workQuantity = task.workQuantity || job.workQuantity;
+        task.set('vendorCost', unitPrice * workQuantity);
+      } else {
+        // Fallback to calculateTaskCost if unitPrice not in proposal
+        const vendorCost = await this.vendorService.findVendorByUuId(vendor.uuid);
+        await this.calculateTaskCost(task, vendorCost);
+      }
+
       task.set('statusId', 2);
     } else if (Number(task.vendorId) === vendor.id) {
       // vendor was unassigned -> clear vendorId and vendorCost
