@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
+import { CreatePurchaseOrderDto, UpdatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { PurchaseOrderRepository } from './repositories/payment-method.repository';
@@ -252,5 +252,29 @@ export class PurchaseOrderService extends BaseService {
       message: `Removed successfully`,
     };
   }
+
+  async update(
+    user: CurrentUserDto,
+    uuid: string,
+    updatePurchaseOrderDto: UpdatePurchaseOrderDto,
+  ) {
+    const [affectedRows, [updatedOrder]] = await PurchaseOrder.update(
+      updatePurchaseOrderDto,
+      {
+        where: {
+          uuid,
+          tenantId: user.tenantId,
+        },
+        returning: true,
+      },
+    );
+
+    if (affectedRows === 0) {
+      throw new Error('Purchase order not found or not authorized to update');
+    }
+
+    return updatedOrder;
+  }
+
 
 }

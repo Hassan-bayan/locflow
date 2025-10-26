@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
 import { IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class CreatePurchaseOrderDto {
@@ -71,3 +71,5 @@ export class CreatePurchaseOrderDto {
     jobId?: number;
 
 }
+
+export class UpdatePurchaseOrderDto extends PartialType(CreatePurchaseOrderDto){}

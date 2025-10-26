@@ -1,6 +1,6 @@
 import { Req, Controller, Get, Post, Body, Patch, Param, Delete, Query, UseInterceptors, UploadedFile, BadRequestException, ValidationPipe, Put } from '@nestjs/common';
 import { PurchaseOrderService } from './purchase-order.service';
-import { CreatePurchaseOrderDto } from './dto/create-purchase-order.dto';
+import { CreatePurchaseOrderDto, UpdatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { ApiBearerAuth, ApiBody, ApiTags } from '@nestjs/swagger';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { GetUser } from '../../../../app/shared/decorators/user.decorator';
@@ -58,6 +58,15 @@ export class PurchaseOrderController {
     @Query() query: PurchaseOrderQueryDto,
   ) {
     return this.purchaseOrderService.findAllPos(user, query);
+  }
+
+  @Put(':uuid')
+  async update(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() updatePurchaseOrderDto: UpdatePurchaseOrderDto,
+  ) {
+    return this.purchaseOrderService.update(user, uuid, updatePurchaseOrderDto);
   }
 
   @Get(':uuid')
