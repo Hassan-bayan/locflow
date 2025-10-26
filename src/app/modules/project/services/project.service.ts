@@ -123,7 +123,7 @@ export class ProjectService extends BaseService {
           tenantId,
           createdById: userId,
         },
-        { transaction }
+        { transaction },
       );
 
       await this.createProjectFolder(currentUser, project.id, project.name);
@@ -140,7 +140,6 @@ export class ProjectService extends BaseService {
       return project;
     });
   }
-
 
   async createNestedProject(
     currentUser: CurrentUserDto,
@@ -166,15 +165,20 @@ export class ProjectService extends BaseService {
           jobs.map(async (job) => {
             const { tasks, targetLanguageWorkQuantities, ...jobData } = job;
 
-            const jobEntities = targetLanguageWorkQuantities.map(({ targetLanguageId, workQuantity }) => ({
-              ...jobData,
-              tenantId,
-              targetLanguageId,
-              workQuantity,
-              projectId: project.id,
-            }));
+            const jobEntities = targetLanguageWorkQuantities.map(
+              ({ targetLanguageId, workQuantity }) => ({
+                ...jobData,
+                tenantId,
+                targetLanguageId,
+                workQuantity,
+                projectId: project.id,
+              }),
+            );
 
-            const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
+            const createdJobs = await this.jobRepository.bulkCreate(
+              jobEntities,
+              { transaction },
+            );
 
             if (tasks && tasks.length > 0) {
               await Promise.all(
@@ -184,7 +188,9 @@ export class ProjectService extends BaseService {
                     tenantId,
                     jobId: jobEntity.id,
                   }));
-                  return this.taskRepository.bulkCreate(taskEntities, { transaction });
+                  return this.taskRepository.bulkCreate(taskEntities, {
+                    transaction,
+                  });
                 }),
               );
             }
@@ -251,13 +257,13 @@ export class ProjectService extends BaseService {
           required: true,
           include: clientId
             ? [
-              {
-                association: 'client',
-                attributes: [],
-                where: { id: clientId },
-                required: true,
-              },
-            ]
+                {
+                  association: 'client',
+                  attributes: [],
+                  where: { id: clientId },
+                  required: true,
+                },
+              ]
             : [],
         },
         {
@@ -279,7 +285,10 @@ export class ProjectService extends BaseService {
     }
 
     const { data, totalCount, totalPage } =
-      await this.projectRepository.findAllBy(paginationDto, extendPaginationDto);
+      await this.projectRepository.findAllBy(
+        paginationDto,
+        extendPaginationDto,
+      );
 
     return {
       items: data,
@@ -312,7 +321,9 @@ export class ProjectService extends BaseService {
       await project.save({ transaction: t });
 
       if (Array.isArray(updateProjectDto.userIds)) {
-        await project.$set('users', updateProjectDto.userIds, { transaction: t });
+        await project.$set('users', updateProjectDto.userIds, {
+          transaction: t,
+        });
       }
 
       return project;
@@ -337,8 +348,6 @@ export class ProjectService extends BaseService {
     return project;
   }
 
-
-
   async listProjectJobs(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -348,7 +357,7 @@ export class ProjectService extends BaseService {
 
     const filterMap = new Map<string, any>();
     if (paginationDto.filters && paginationDto.filters.length > 0) {
-      paginationDto.filters.forEach(filter => {
+      paginationDto.filters.forEach((filter) => {
         filterMap.set(filter.field, filter.value);
       });
     }
@@ -382,8 +391,6 @@ export class ProjectService extends BaseService {
 
     return project;
   }
-
-
 
   // try here to update status which is not belong to project
   async updateProjectPeople(
@@ -488,7 +495,7 @@ export class ProjectService extends BaseService {
       attributes: ['id'],
     });
 
-    const validTemplateIds = existingTemplates.map(t => t.id);
+    const validTemplateIds = existingTemplates.map((t) => t.id);
 
     if (validTemplateIds.length === 0) {
       return;
@@ -504,11 +511,11 @@ export class ProjectService extends BaseService {
     });
 
     const existingIds = new Set(
-      existingStatuses.map(s => s.statusTemplateId)
+      existingStatuses.map((s) => s.statusTemplateId),
     );
 
     // Find missing system statuses (from valid templates only)
-    const missingIds = validTemplateIds.filter(id => !existingIds.has(id));
+    const missingIds = validTemplateIds.filter((id) => !existingIds.has(id));
 
     // Insert missing statuses with ignoreDuplicates to prevent conflicts
     if (missingIds.length > 0) {
@@ -553,7 +560,7 @@ export class ProjectService extends BaseService {
             { order },
             {
               where: { projectId, statusTemplateId: templateId },
-            }
+            },
           );
           seen.add(templateId);
           order++;
@@ -565,7 +572,7 @@ export class ProjectService extends BaseService {
           { order },
           {
             where: { projectId, statusTemplateId: templateId },
-          }
+          },
         );
         seen.add(templateId);
         order++;
@@ -580,7 +587,7 @@ export class ProjectService extends BaseService {
           { order },
           {
             where: { projectId, statusTemplateId: systemId },
-          }
+          },
         );
         seen.add(systemId);
         order++;
@@ -593,7 +600,6 @@ export class ProjectService extends BaseService {
       order: [['order', 'ASC']],
     });
   }
-
 
   async getStatuses(projectId: number) {
     await this.ensureDefaultStatusesForProject(projectId);
@@ -623,7 +629,7 @@ export class ProjectService extends BaseService {
 
       const project = await this.projectRepository.findOneBy({
         uuid,
-        // tenantId,
+        tenantId,
       });
 
       if (!project) {

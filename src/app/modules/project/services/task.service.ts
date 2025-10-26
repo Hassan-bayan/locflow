@@ -100,7 +100,8 @@ export class TaskService extends BaseService {
 
       const { userId } = currentUser;
 
-      const { files, leTeam, proposalVendors, ...taskData } = createTaskDto as any;
+      const { files, leTeam, proposalVendors, ...taskData } =
+        createTaskDto as any;
 
       const task = await this.taskRepository.create(
         {
@@ -148,7 +149,6 @@ export class TaskService extends BaseService {
     });
   }
 
-
   async assignVendor(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -164,11 +164,11 @@ export class TaskService extends BaseService {
       }
       const vendor = await this.vendorService.findVendorByUuId(vendorUuid);
 
-      await this.calculateTaskCost(task, vendor)
+      await this.calculateTaskCost(task, vendor);
 
       task.vendorId = vendor.id;
       // change status to assigned
-      task.statusId = 2
+      task.statusId = 2;
       return await this.taskRepository.save(task);
     });
   }
@@ -230,7 +230,7 @@ export class TaskService extends BaseService {
       });
 
       throw new NotFoundException(
-        `No matching price rate found for source language ${sourceLangId}, target language ${targetLangId}, unit ${workUnitId}`
+        `No matching price rate found for source language ${sourceLangId}, target language ${targetLangId}, unit ${workUnitId}`,
       );
     }
 
@@ -240,7 +240,6 @@ export class TaskService extends BaseService {
     task.vendorCost = unitPrice * workQuantity;
     return task;
   }
-
 
   async findTaskByUuid(currentUser: CurrentUserDto, uuid: string) {
     const tasks = await this.taskRepository.findTaskByUuid({
@@ -272,8 +271,6 @@ export class TaskService extends BaseService {
           transaction: t,
         },
       );
-
-
 
       if (!task) {
         throw new NotFoundException('Task not found');
@@ -329,7 +326,7 @@ export class TaskService extends BaseService {
       const { tenantId } = currentUser;
 
       const task = await this.taskRepository.findOneBy(
-        { uuid },
+        { uuid, tenantId },
         { tracking: true },
       );
 
@@ -459,7 +456,11 @@ export class TaskService extends BaseService {
     return { success: true, message: 'File deleted successfully' };
   }
 
-  async sendProposal(currentUser: CurrentUserDto, uuid: string, body: SendProposalDto) {
+  async sendProposal(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: SendProposalDto,
+  ) {
     const task = await TaskEntity.findOne({
       where: { uuid },
       include: [
@@ -479,20 +480,22 @@ export class TaskService extends BaseService {
     }
 
     if (task.type !== TaskType.FREELANCE_TRANSLATION) {
-      throw new BadRequestException(`Task with uuid ${uuid} is not freelance type`)
+      throw new BadRequestException(
+        `Task with uuid ${uuid} is not freelance type`,
+      );
     }
 
     const existingVendors = task.proposalVendors ?? [];
 
-    if (existingVendors.some(vendor => vendor.status === "Proposal Sent")) {
+    if (existingVendors.some((vendor) => vendor.status === 'Proposal Sent')) {
       throw new BadRequestException(
         `Task with uuid ${uuid} already sent as proposal`,
       );
     }
 
-    const vendorIds = body.vendors.map(v => v.vendorId);
+    const vendorIds = body.vendors.map((v) => v.vendorId);
     const vendors = await Promise.all(
-      vendorIds.map(id => this.vendorService.findOneByIdWithoutTenancy(id)),
+      vendorIds.map((id) => this.vendorService.findOneByIdWithoutTenancy(id)),
     );
 
     const proposalVendors = await Promise.all(
@@ -502,7 +505,9 @@ export class TaskService extends BaseService {
 
         let currencyName = null;
         if (vendorRequest.currencyId) {
-          const currency = await this.currencyService.findOneByIdWithoutTenancy(vendorRequest.currencyId);
+          const currency = await this.currencyService.findOneByIdWithoutTenancy(
+            vendorRequest.currencyId,
+          );
           currencyName = currency?.name || null;
         }
 
@@ -514,10 +519,10 @@ export class TaskService extends BaseService {
           currencyId: vendorRequest.currencyId,
           currency: currencyName,
         };
-      })
+      }),
     );
 
-    const validProposalVendors = proposalVendors.filter(v => v);
+    const validProposalVendors = proposalVendors.filter((v) => v);
 
     if (validProposalVendors.length === 0) {
       throw new BadRequestException('No valid vendors found');
@@ -528,12 +533,10 @@ export class TaskService extends BaseService {
     await task.save();
 
     await Promise.all(
-      validProposalVendors.map(vendor =>
-        this.notificationGateway.emitToUser(
-          vendor.id,
-          'new_task_proposed',
-          { task },
-        ),
+      validProposalVendors.map((vendor) =>
+        this.notificationGateway.emitToUser(vendor.id, 'new_task_proposed', {
+          task,
+        }),
       ),
     );
 
@@ -553,27 +556,37 @@ export class TaskService extends BaseService {
 
     // ensure vendor exists for current user
     const vendor = await VendorEntity.findOne({
-      where: { userId: currentUser.userId }
+      where: { userId: currentUser.userId },
     });
-    if (!vendor) throw new NotFoundException(`Vendor for user ${currentUser.userId} not found`);
+    if (!vendor)
+      throw new NotFoundException(
+        `Vendor for user ${currentUser.userId} not found`,
+      );
 
     let proposalVendors: any[] = Array.isArray(task.proposalVendors)
       ? task.proposalVendors
       : [];
 
-    const alreadyAccepted = proposalVendors.some(v => v.status === 'Proposal Accepted');
+    const alreadyAccepted = proposalVendors.some(
+      (v) => v.status === 'Proposal Accepted',
+    );
     if (alreadyAccepted && status === ProposalStatus.Accepted) {
       throw new BadRequestException('This task already assigned');
     }
 
-    const idx = proposalVendors.findIndex(v => String(v.id) === String(vendor.id));
+    const idx = proposalVendors.findIndex(
+      (v) => String(v.id) === String(vendor.id),
+    );
     if (idx === -1) {
-      throw new NotFoundException(`Vendor ${vendor.id} not found in proposal list`);
+      throw new NotFoundException(
+        `Vendor ${vendor.id} not found in proposal list`,
+      );
     }
 
-    const newStatus = status === ProposalStatus.Accepted
-      ? 'Proposal Accepted'
-      : 'Proposal Declined';
+    const newStatus =
+      status === ProposalStatus.Accepted
+        ? 'Proposal Accepted'
+        : 'Proposal Declined';
 
     const nextVendors = proposalVendors.map((v, i) =>
       i === idx ? { ...v, status: newStatus } : v,
@@ -582,7 +595,12 @@ export class TaskService extends BaseService {
     task.set('proposalVendors', nextVendors);
 
     // always include vendorCost when we change vendor assignment
-    const fieldsToSave = ['proposalVendors', 'vendorId', 'statusId', 'vendorCost'];
+    const fieldsToSave = [
+      'proposalVendors',
+      'vendorId',
+      'statusId',
+      'vendorCost',
+    ];
 
     if (status === ProposalStatus.Accepted) {
       task.set('vendorId', vendor.id);
@@ -602,7 +620,9 @@ export class TaskService extends BaseService {
         task.set('vendorCost', unitPrice * workQuantity);
       } else {
         // Fallback to calculateTaskCost if unitPrice not in proposal
-        const vendorCost = await this.vendorService.findVendorByUuId(vendor.uuid);
+        const vendorCost = await this.vendorService.findVendorByUuId(
+          vendor.uuid,
+        );
         await this.calculateTaskCost(task, vendorCost);
       }
 
@@ -616,14 +636,18 @@ export class TaskService extends BaseService {
     await task.save({ fields: fieldsToSave });
 
     if (status === ProposalStatus.Accepted && task.createdById) {
-      this.notificationGateway.emitToUser(task.createdById, 'proposal_accepted', {
-        task: {
-          uuid: task.uuid,
-          name: task.name,
-          vendorId: vendor.id,
+      this.notificationGateway.emitToUser(
+        task.createdById,
+        'proposal_accepted',
+        {
+          task: {
+            uuid: task.uuid,
+            name: task.name,
+            vendorId: vendor.id,
+          },
+          message: `Vendor ${vendor.id} accepted the proposal for task "${task.name}".`,
         },
-        message: `Vendor ${vendor.id} accepted the proposal for task "${task.name}".`,
-      });
+      );
     }
 
     return {
@@ -688,10 +712,9 @@ export class TaskService extends BaseService {
         }
 
         if (vendorUpdate.currencyId !== undefined) {
-          const currency =
-            await this.currencyService.findOneByIdWithoutTenancy(
-              vendorUpdate.currencyId,
-            );
+          const currency = await this.currencyService.findOneByIdWithoutTenancy(
+            vendorUpdate.currencyId,
+          );
 
           if (!currency) {
             throw new BadRequestException(
@@ -709,7 +732,7 @@ export class TaskService extends BaseService {
 
     await TaskEntity.update(
       { proposalVendors: updatedProposalVendors },
-      { where: { uuid } }
+      { where: { uuid } },
     );
 
     const updatedVendorIds = body.vendors?.map((v) => String(v.vendorId)) || [];
@@ -737,7 +760,11 @@ export class TaskService extends BaseService {
     };
   }
 
-  async deleteVendorProposal(currentUser: CurrentUserDto, uuid: string, vendorId: number) {
+  async deleteVendorProposal(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    vendorId: number,
+  ) {
     const task = await TaskEntity.findOne({
       where: { uuid },
     });
@@ -751,7 +778,7 @@ export class TaskService extends BaseService {
     }
 
     const hasAcceptedProposal = task.proposalVendors.some(
-      vendor => vendor.status === 'Proposal Accepted',
+      (vendor) => vendor.status === 'Proposal Accepted',
     );
 
     if (hasAcceptedProposal) {
@@ -761,25 +788,31 @@ export class TaskService extends BaseService {
     }
 
     const vendorIndex = task.proposalVendors.findIndex(
-      vendor => vendor.id == vendorId || vendor.id === vendorId.toString(),
+      (vendor) => vendor.id == vendorId || vendor.id === vendorId.toString(),
     );
 
     if (vendorIndex === -1) {
-      throw new NotFoundException(`Vendor with ID ${vendorId} not found in proposal`);
+      throw new NotFoundException(
+        `Vendor with ID ${vendorId} not found in proposal`,
+      );
     }
 
     const deletedVendor = task.proposalVendors[vendorIndex];
 
     const updatedProposalVendors = task.proposalVendors.filter(
-      vendor => vendor.id != vendorId && vendor.id !== vendorId.toString(),
+      (vendor) => vendor.id != vendorId && vendor.id !== vendorId.toString(),
     );
 
     task.proposalVendors = updatedProposalVendors;
     await task.save();
 
-    await this.notificationGateway.emitToUser(vendorId, 'task_proposal_revoked', {
-      taskId: task.id,
-    });
+    await this.notificationGateway.emitToUser(
+      vendorId,
+      'task_proposal_revoked',
+      {
+        taskId: task.id,
+      },
+    );
 
     return {
       message: 'Vendor proposal deleted successfully',
@@ -827,5 +860,4 @@ export class TaskService extends BaseService {
       task,
     };
   }
-
 }
