@@ -18,10 +18,25 @@ import { TaskService } from '../services/task.service';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { GetUser } from '../../../../app/shared/decorators/user.decorator';
 import { CreateTaskDto } from '../dto/create-task.dto';
-import { ApiBearerAuth, ApiBody, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { UpdateTaskDto } from '../dto/update-task.dto';
-import { CreateTaskStatusDto, SendProposalDto, SortStatusesDto, UpdateProposalDto } from '../dto/create-task-status.dto';
-import { AnyFilesInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { UpdateTaskUsersDto } from '../dto/update-task-users.dto';
+import {
+  CreateTaskStatusDto,
+  SendProposalDto,
+  SortStatusesDto,
+  UpdateProposalDto,
+} from '../dto/create-task-status.dto';
+import {
+  AnyFilesInterceptor,
+  FilesInterceptor,
+} from '@nestjs/platform-express';
 import { Request } from 'express';
 import { VendorGuard } from '../../auth/guards/vendor.guard';
 import { ProposalStatus } from '../enums/proposal-status.enum';
@@ -86,7 +101,21 @@ export class TaskController {
       attachmentUrl: `${baseUrl}/uploads/${file.filename}`,
     }));
 
-    return await this.taskService.update(user, uuid, updateTaskDto, uploadedFiles);
+    return await this.taskService.update(
+      user,
+      uuid,
+      updateTaskDto,
+      uploadedFiles,
+    );
+  }
+
+  @Put(':uuid/users')
+  async updateUsers(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() body: UpdateTaskUsersDto,
+  ) {
+    return await this.taskService.updateTaskUsers(user, uuid, body);
   }
 
   @Put(':uuid/assign-vendor/:vendorId')

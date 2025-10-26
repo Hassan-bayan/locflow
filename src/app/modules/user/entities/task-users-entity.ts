@@ -30,6 +30,12 @@ export class TaskUserEntity extends Model<TaskUserEntity> {
   })
   userId: number;
 
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  role?: string;
+
   @BelongsTo(() => TaskEntity)
   task: TaskEntity;
 

@@ -13,6 +13,7 @@ import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { JobService } from '../services/jobs.service';
 import { CreateJobDto } from '../dto/create-job.dto';
 import { UpdateJobDto } from '../dto/update-job.dto';
+import { UpdateJobUsersDto } from '../dto/update-job-users.dto';
 import { Public } from '../../../../app/shared/decorators/public.decorator';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -60,6 +61,15 @@ export class JobController {
     @Body() updateJobDto: UpdateJobDto,
   ) {
     return await this.jobService.updateJob(user, uuid, updateJobDto);
+  }
+
+  @Put(':uuid/users')
+  async updateUsers(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() body: UpdateJobUsersDto,
+  ) {
+    return await this.jobService.updateJobUsers(user, uuid, body);
   }
 
   @Delete(':uuid')

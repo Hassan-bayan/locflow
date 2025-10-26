@@ -38,13 +38,32 @@ export class TaskRepository extends BaseRepository<TaskEntity> {
         },
         {
           association: 'taskUsers',
-          attributes: ['id', 'firstName', 'lastName', 'email', 'roleId'],
-          through: { attributes: [] },
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+          through: { attributes: ['role'] },
           include: [{ association: 'role', attributes: ['name'] }],
         },
       ],
     });
 
-    return task?.get({ plain: true }) ?? null;
+    const plain = task?.get({ plain: true }) ?? null;
+    if (plain && Array.isArray(plain.taskUsers)) {
+      plain.taskUsers = plain.taskUsers.map((u: any) => {
+        const junctionKey = Object.keys(u).find(
+          (k) => typeof u[k] === 'object' && !['role'].includes(k),
+        );
+        const junctionRole =
+          junctionKey && u[junctionKey] ? u[junctionKey].role : undefined;
+        const userRoleName = u?.role?.name;
+        return {
+          id: u.id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          email: u.email,
+          role: junctionRole ?? userRoleName ?? null,
+        } as any;
+      });
+    }
+
+    return plain;
   }
 }

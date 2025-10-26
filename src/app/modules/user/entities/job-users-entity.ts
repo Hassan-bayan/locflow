@@ -30,6 +30,12 @@ export class JobUserEntity extends Model<JobUserEntity> {
   })
   userId: number;
 
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  role?: string;
+
   @BelongsTo(() => JobEntity)
   job: JobEntity;
 

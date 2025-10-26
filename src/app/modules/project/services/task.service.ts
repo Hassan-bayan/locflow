@@ -36,6 +36,7 @@ import { TaskType } from '../enums/task-type.enum';
 import { ProposalStatus } from '../enums/proposal-status.enum';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
+import { UpdateTaskUsersDto } from '../dto/update-task-users.dto';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -112,6 +113,7 @@ export class TaskService extends BaseService {
         const taskUserRecords = jobUsers.map((ju: any) => ({
           taskId: task.id,
           userId: ju.userId,
+          role: ju.role,
         }));
         await this.taskUserModel.bulkCreate(taskUserRecords, {
           transaction: t,
@@ -242,6 +244,110 @@ export class TaskService extends BaseService {
     });
   }
 
+  async updateTaskUsers(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: UpdateTaskUsersDto,
+  ) {
+    return await this.sequelize.transaction(async (transaction) => {
+      const { tenantId } = currentUser;
+
+      const task = await this.taskRepository.findOneBy(
+        { uuid },
+        { tracking: true },
+      );
+
+      if (!task) {
+        throw new NotFoundException('Task not found');
+      }
+
+      const existing = await this.taskUserModel.findAll({
+        where: { taskId: task.id },
+        transaction,
+      });
+
+      const existingIds = existing.map((r) => r.userId);
+      const newUsers = Array.isArray(body.users) ? body.users : [];
+      const newIds = newUsers.map((u) => u.userId);
+
+      const toAdd = newUsers.filter((u) => !existingIds.includes(u.userId));
+      const toRemove = existingIds.filter((id) => !newIds.includes(id));
+
+      if (toRemove.length > 0) {
+        await this.taskUserModel.destroy({
+          where: { taskId: task.id, userId: toRemove },
+          transaction,
+        });
+      }
+
+      if (toAdd.length > 0) {
+        const records = toAdd.map((u) => ({
+          taskId: task.id,
+          userId: u.userId,
+          role: u.role,
+        }));
+        await this.taskUserModel.bulkCreate(records, {
+          transaction,
+          ignoreDuplicates: true,
+        });
+      }
+
+      if (body.propagate) {
+        if (task.jobId) {
+          // update job users
+          await JobUserEntity.destroy({
+            where: { jobId: task.jobId, userId: toRemove },
+            transaction,
+          });
+
+          const jobRecords = toAdd.map((u) => ({
+            jobId: task.jobId,
+            userId: u.userId,
+            role: u.role,
+          }));
+          if (jobRecords.length > 0) {
+            await JobUserEntity.bulkCreate(jobRecords, {
+              transaction,
+              ignoreDuplicates: true,
+            });
+          }
+
+          // update other tasks under the same job (exclude current task which was already updated above)
+          const otherTasks = await TaskEntity.findAll({
+            where: { jobId: task.jobId, id: { [Op.ne]: task.id } },
+            attributes: ['id'],
+          });
+          const otherTaskIds = otherTasks.map((t: any) => t.id);
+          if (otherTaskIds.length > 0) {
+            await TaskUserEntity.destroy({
+              where: { taskId: otherTaskIds, userId: toRemove },
+              transaction,
+            });
+
+            const taskUserRecords: any[] = [];
+            otherTaskIds.forEach((taskId) => {
+              toAdd.forEach((u) =>
+                taskUserRecords.push({
+                  taskId,
+                  userId: u.userId,
+                  role: u.role,
+                }),
+              );
+            });
+
+            if (taskUserRecords.length > 0) {
+              await TaskUserEntity.bulkCreate(taskUserRecords, {
+                transaction,
+                ignoreDuplicates: true,
+              });
+            }
+          }
+        }
+      }
+
+      return this.taskRepository.findTaskByUuid({ uuid });
+    });
+  }
 
   async delete(user: CurrentUserDto, uuid: string): Promise<void> {
     const result = await this.taskRepository.delete({

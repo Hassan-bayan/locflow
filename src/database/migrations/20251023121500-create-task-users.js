@@ -21,6 +21,10 @@ module.exports = {
         onDelete: 'CASCADE',
         primaryKey: true,
       },
+      role: {
+        type: Sequelize.STRING,
+        allowNull: true,
+      },
     });
   },
 
