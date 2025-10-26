@@ -55,7 +55,7 @@ export class VendorController {
     @GetUser('tenantId') user: CurrentUserDto,
     @Param('uuid') uuid: string,
   ) {
-    return await this.vendorService.findVendorByUuId(user, uuid);
+    return await this.vendorService.findVendorByUuId(uuid);
   }
 
   @Put(':uuid')

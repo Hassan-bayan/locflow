@@ -37,6 +37,10 @@ import { ProposalStatus } from '../enums/proposal-status.enum';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
 import { UpdateTaskUsersDto } from '../dto/update-task-users.dto';
+import { VendorEntity } from '../../vendor/entities/vendor.entity';
+import { LanguageEntity } from '../../setting/language/entities/language.entity';
+import { PriceRateEntity } from '../../finance/price-list/entities/price-rate.entity';
+import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 
 @Injectable()
 export class TaskService extends BaseService {
@@ -148,7 +152,7 @@ export class TaskService extends BaseService {
   async assignVendor(
     currentUser: CurrentUserDto,
     uuid: string,
-    vendorId: number,
+    vendorUuid: string,
   ) {
     return await this.sequelize.transaction(async () => {
       const task = await this.taskRepository.findOneBy(
@@ -158,13 +162,85 @@ export class TaskService extends BaseService {
       if (!task) {
         throw new NotFoundException('Task not found');
       }
-      await this.vendorService.findOneByIdWithoutTenancy(vendorId);
-      task.vendorId = vendorId;
+      const vendor = await this.vendorService.findVendorByUuId(vendorUuid);
+
+      await this.calculateTaskCost(task, vendor)
+
+      task.vendorId = vendor.id;
       // change status to assigned
       task.statusId = 2
       return await this.taskRepository.save(task);
     });
   }
+
+  private async calculateTaskCost(task: TaskEntity, vendor: VendorEntity) {
+    vendor = await VendorEntity.findOne({
+      where: { id: vendor.id },
+      include: [
+        {
+          model: PriceListEntity,
+          include: [PriceRateEntity],
+        },
+      ],
+    });
+
+    if (!vendor) {
+      throw new NotFoundException('Vendor not found');
+    }
+
+    const job = await JobEntity.findOne({
+      where: { id: task.jobId },
+      include: [
+        { model: LanguageEntity, as: 'sourceLanguage' },
+        { model: LanguageEntity, as: 'targetLanguage' },
+      ],
+    });
+
+    if (!job) {
+      throw new NotFoundException('Job not found');
+    }
+
+    const sourceLangId = Number(job.sourceLanguageId);
+    const targetLangId = Number(job.targetLanguageId);
+    const workUnitId = Number(task.calculationUnitId || job.calculationUnitId);
+
+    let matchingPriceRate: PriceRateEntity | undefined;
+
+    for (const priceList of vendor.priceList || []) {
+      for (const rate of priceList.priceRate || []) {
+        if (
+          Number(rate.sourceLanguageId) === sourceLangId &&
+          Number(rate.targetLanguageId) === targetLangId &&
+          Number(rate.workUnitId) === workUnitId
+        ) {
+          matchingPriceRate = rate;
+          break;
+        }
+      }
+      if (matchingPriceRate) break;
+    }
+
+    if (!matchingPriceRate) {
+      console.error('DEBUG INFO:', {
+        sourceLangId,
+        targetLangId,
+        workUnitId,
+        vendorId: vendor.id,
+        priceLists: vendor.priceList?.length,
+      });
+
+      throw new NotFoundException(
+        `No matching price rate found for source language ${sourceLangId}, target language ${targetLangId}, unit ${workUnitId}`
+      );
+    }
+
+    const unitPrice = parseFloat(String(matchingPriceRate.unitPrice));
+    const workQuantity = task.workQuantity || job.workQuantity;
+
+    task.vendorCost = unitPrice * workQuantity;
+    return task;
+  }
+
 
   async findTaskByUuid(currentUser: CurrentUserDto, uuid: string) {
     const tasks = await this.taskRepository.findTaskByUuid({
@@ -475,44 +551,78 @@ export class TaskService extends BaseService {
     const task = await TaskEntity.findOne({ where: { uuid } });
     if (!task) throw new NotFoundException(`Task with uuid ${uuid} not found`);
 
-    const vendorId = Number(currentUser.userId);
-    let proposalVendors: any[] = Array.isArray(task.proposalVendors) ? task.proposalVendors : [];
+    // ensure vendor exists for current user
+    const vendor = await VendorEntity.findOne({
+      where: { userId: currentUser.userId }
+    });
+    if (!vendor) throw new NotFoundException(`Vendor for user ${currentUser.userId} not found`);
+
+    let proposalVendors: any[] = Array.isArray(task.proposalVendors)
+      ? task.proposalVendors
+      : [];
 
     const alreadyAccepted = proposalVendors.some(v => v.status === 'Proposal Accepted');
     if (alreadyAccepted && status === ProposalStatus.Accepted) {
       throw new BadRequestException('This task already assigned');
     }
 
-    const idx = proposalVendors.findIndex(v => String(v.id) === String(vendorId));
+    const idx = proposalVendors.findIndex(v => String(v.id) === String(vendor.id));
     if (idx === -1) {
-      throw new NotFoundException(`Vendor ${vendorId} not found in proposal list`);
+      throw new NotFoundException(`Vendor ${vendor.id} not found in proposal list`);
     }
 
-    const newStatus = status === ProposalStatus.Accepted ? 'Proposal Accepted' : 'Proposal Declined';
+    const newStatus = status === ProposalStatus.Accepted
+      ? 'Proposal Accepted'
+      : 'Proposal Declined';
 
     const nextVendors = proposalVendors.map((v, i) =>
       i === idx ? { ...v, status: newStatus } : v,
     );
+
     task.set('proposalVendors', nextVendors);
 
+    // always include vendorCost when we change vendor assignment
+    const fieldsToSave = ['proposalVendors', 'vendorId', 'statusId', 'vendorCost'];
+
     if (status === ProposalStatus.Accepted) {
-      task.set('vendorId', vendorId);
-      // change status to assigned
+      task.set('vendorId', vendor.id);
+
+      // Get unitPrice from the proposal
+      const proposalUnitPrice = proposalVendors[idx].unitPrice;
+
+      if (proposalUnitPrice !== undefined && proposalUnitPrice !== null) {
+        // Use unitPrice from proposal
+        const job = await JobEntity.findOne({ where: { id: task.jobId } });
+        if (!job) {
+          throw new NotFoundException('Job not found');
+        }
+
+        const unitPrice = parseFloat(String(proposalUnitPrice));
+        const workQuantity = task.workQuantity || job.workQuantity;
+        task.set('vendorCost', unitPrice * workQuantity);
+      } else {
+        // Fallback to calculateTaskCost if unitPrice not in proposal
+        const vendorCost = await this.vendorService.findVendorByUuId(vendor.uuid);
+        await this.calculateTaskCost(task, vendorCost);
+      }
+
       task.set('statusId', 2);
-    } else if (Number(task.vendorId) === vendorId) {
+    } else if (Number(task.vendorId) === vendor.id) {
+      // vendor was unassigned -> clear vendorId and vendorCost
       task.set('vendorId', null);
+      task.set('vendorCost', null);
     }
 
-    await task.save({ fields: ['proposalVendors', 'vendorId', 'statusId'] });
+    await task.save({ fields: fieldsToSave });
 
     if (status === ProposalStatus.Accepted && task.createdById) {
       this.notificationGateway.emitToUser(task.createdById, 'proposal_accepted', {
         task: {
           uuid: task.uuid,
           name: task.name,
-          vendorId: vendorId,
+          vendorId: vendor.id,
         },
-        message: `Vendor ${vendorId} accepted the proposal for task "${task.name}".`,
+        message: `Vendor ${vendor.id} accepted the proposal for task "${task.name}".`,
       });
     }
 
@@ -523,6 +633,7 @@ export class TaskService extends BaseService {
         vendorId: task.vendorId,
         proposalVendors: task.proposalVendors,
         statusId: task.statusId,
+        vendorCost: task.vendorCost,
       },
     };
   }

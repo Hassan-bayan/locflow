@@ -118,13 +118,13 @@ export class TaskController {
     return await this.taskService.updateTaskUsers(user, uuid, body);
   }
 
-  @Put(':uuid/assign-vendor/:vendorId')
+  @Put(':uuid/assign-vendor/:vendorUuid')
   async assignVendor(
     @GetUser() user: CurrentUserDto,
     @Param('uuid') uuid: string,
-    @Param('vendorId') vendorId: number,
+    @Param('vendorUuid') vendorUuid: string,
   ) {
-    return await this.taskService.assignVendor(user, uuid, vendorId);
+    return await this.taskService.assignVendor(user, uuid, vendorUuid);
   }
 
   @Delete(':uuid')

@@ -126,7 +126,7 @@ export class VendorService extends BaseService {
     return vendor;
   }
 
-  async findVendorByUuId(currentUser: CurrentUserDto, uuid: string) {
+  async findVendorByUuId(uuid: string) {
     // const { tenantId } = currentUser;
     const vendor = await this.vendorRepository.vendorDetails({
       uuid,

@@ -15,6 +15,7 @@ import { col, fn, literal } from 'sequelize';
 import { UserEntity } from '../../user/entities/user.entity';
 import { JobStatus } from '../../project/enums/job-status.enum';
 import { PurchaseOrder, PurchaseStatusEnum } from './entities/purchase-order.entity';
+import { TaskEntity } from '../../project/entities/task.entity';
 
 @Injectable()
 export class PurchaseOrderService extends BaseService {
@@ -113,11 +114,46 @@ export class PurchaseOrderService extends BaseService {
     try {
       const checkIfExists = await this.purchaseOrderRepository.findOneBy(
         { tenantId, code: createPurchaseOrderDto.code },
-        // { transaction },
       );
 
       if (checkIfExists) {
         throw new BadRequestException(`This code already exists.`);
+      }
+
+      // Validate totalPrice against sum of task vendor costs if jobId is provided
+      if (createPurchaseOrderDto.jobId) {
+        const job = await JobEntity.findOne({
+          where: {
+            id: createPurchaseOrderDto.jobId,
+            tenantId
+          },
+          include: [
+            {
+              model: TaskEntity,
+              as: 'tasks',
+              attributes: ['id', 'vendorCost'],
+            }
+          ],
+          transaction,
+        });
+
+        if (!job) {
+          throw new BadRequestException(`Job with ID ${createPurchaseOrderDto.jobId} not found.`);
+        }
+
+        // Calculate sum of vendor costs from all tasks
+        const totalVendorCost = job.tasks.reduce((sum, task) => {
+          return sum + (parseFloat(task.vendorCost?.toString() || '0'));
+        }, 0);
+
+        // Compare with PO totalPrice (allowing for small floating point differences)
+        const priceDifference = Math.abs(totalVendorCost - createPurchaseOrderDto.totalPrice);
+
+        if (priceDifference > 0.01) { // tolerance of 0.01 for floating point comparison
+          throw new BadRequestException(
+            `Purchase Order total price (${createPurchaseOrderDto.totalPrice}) must equal the sum of task vendor costs (${totalVendorCost.toFixed(2)}).`
+          );
+        }
       }
 
       const po = await this.purchaseOrderRepository.create(
@@ -130,7 +166,8 @@ export class PurchaseOrderService extends BaseService {
           { status: JobStatus.Completed },
           { where: { id: createPurchaseOrderDto.jobId }, transaction },
         );
-        await this.purchaseOrderJobModel.create({ purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
+        await this.purchaseOrderJobModel.create(
+          { purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
           { transaction },
         );
       }

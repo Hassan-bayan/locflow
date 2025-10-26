@@ -31,6 +31,7 @@ import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-or
     },
   ],
 })
+// add status boolean field here and in migratoion file
 export class ClientOfficeEntity extends BaseEntity {
   @Column({
     allowNull: false,
@@ -59,6 +60,13 @@ export class ClientOfficeEntity extends BaseEntity {
     defaultValue: PoClosing.WEEKLY,
   })
   poClosing: PoClosing;
+
+  @Column({
+    type: DataType.BOOLEAN,
+    allowNull: false,
+    defaultValue: true,
+  })
+  status: boolean;
 
   @ForeignKey(() => LookupEntity)
   @Column({

@@ -109,6 +109,12 @@ export class TaskEntity extends BaseEntity {
   })
   workQuantity: number;
 
+  @Column({
+    type: DataType.DECIMAL(10, 2),
+    allowNull: true,
+  })
+  vendorCost: number;
+
   @ForeignKey(() => UserEntity)
   @Column({
     allowNull: true,
