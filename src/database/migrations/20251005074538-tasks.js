@@ -33,6 +33,10 @@ module.exports = {
         allowNull: false,
         defaultValue: 'In-House Translation',
       },
+      clientService: {
+        type: Sequelize.STRING,
+        allowNull: true,
+      },
       jobId: {
         type: Sequelize.BIGINT,
         allowNull: false,

@@ -28,21 +28,57 @@ export class JobRepository extends BaseRepository<JobEntity> {
         },
         { association: 'calculationUnit', attributes: ['id', 'name'] },
         {
+          association: 'users',
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+          through: { attributes: ['role'] },
+          include: [
+            {
+              association: 'role',
+              attributes: ['id', 'name'],
+            },
+          ],
+        },
+        {
           association: 'purchaseOrders',
-          attributes: ['id', 'code', 'totalPrice', 'attachmentUrl', 'referenceLink'],
+          attributes: [
+            'id',
+            'code',
+            'totalPrice',
+            'attachmentUrl',
+            'referenceLink',
+          ],
           through: { attributes: [] },
           include: [
             {
               model: CurrencyEntity,
               as: 'currency',
               attributes: ['name', 'symbol'],
-            }
-          ]
+            },
+          ],
         },
       ],
     });
 
-    return job?.get({ plain: true }) ?? null;
+    const plain = job?.get({ plain: true }) ?? null;
+    if (plain && Array.isArray(plain.users)) {
+      plain.users = plain.users.map((u: any) => {
+        const junctionKey = Object.keys(u).find(
+          (k) => typeof u[k] === 'object' && !['role'].includes(k),
+        );
+        const junctionRole =
+          junctionKey && u[junctionKey] ? u[junctionKey].role : undefined;
+        const userRoleName = u?.role?.name;
+        return {
+          id: u.id,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          email: u.email,
+          role: junctionRole ?? userRoleName ?? null,
+        } as any;
+      });
+    }
+
+    return plain;
   }
 
   async findJobsByProjectId(id: number): Promise<JobEntity[]> {

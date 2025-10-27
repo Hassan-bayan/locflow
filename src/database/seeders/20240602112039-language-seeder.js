@@ -14,6 +14,7 @@ module.exports = {
           {
             name: 'English',
             symbol: 'en',
+            dialect: 'American English',
             ISOCode2L: 'en',
             ISOCode3L: 'eng',
             createdAt: new Date(),
@@ -22,6 +23,7 @@ module.exports = {
           {
             name: 'Arabic',
             symbol: 'ar',
+            dialect: 'Modern Standard Arabic',
             ISOCode2L: 'ar',
             ISOCode3L: 'arc',
             createdAt: new Date(),
@@ -30,6 +32,7 @@ module.exports = {
           {
             name: 'French',
             symbol: 'fr',
+            dialect: 'Standard French',
             ISOCode2L: 'fr',
             ISOCode3L: 'frn',
             createdAt: new Date(),
@@ -38,6 +41,7 @@ module.exports = {
           {
             name: 'German',
             symbol: 'du',
+            dialect: 'Standard German',
             ISOCode2L: 'asd',
             ISOCode3L: 'asds',
             default: false,

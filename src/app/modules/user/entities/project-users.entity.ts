@@ -30,6 +30,12 @@ export class ProjectUserEntity extends Model<ProjectUserEntity> {
   })
   userId: number;
 
+  @Column({
+    type: DataType.STRING,
+    allowNull: true,
+  })
+  role?: string;
+
   @BelongsTo(() => ProjectEntity)
   project: ProjectEntity;
 

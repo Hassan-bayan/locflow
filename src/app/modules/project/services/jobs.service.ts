@@ -19,6 +19,11 @@ import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-or
 import { JobStatus } from '../enums/job-status.enum';
 import { JobEntity } from '../entities/job.entity';
 import { Transaction } from 'sequelize';
+import { ProjectUserEntity } from '../../user/entities/project-users.entity';
+import { JobUserEntity } from '../../user/entities/job-users-entity';
+import { TaskUserEntity } from '../../user/entities/task-users-entity';
+import { TaskEntity } from '../entities/task.entity';
+import { UpdateJobUsersDto } from '../dto/update-job-users.dto';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -88,7 +93,7 @@ export class JobService extends BaseService {
   }
 
   async createJob(currentUser: CurrentUserDto, createJobDto: CreateJobDto) {
-    return await this.sequelize.transaction(async () => {
+    return await this.sequelize.transaction(async (transaction) => {
       const { tenantId, userId } = currentUser;
       //   validate job
       await this.validateJob(currentUser, createJobDto);
@@ -128,7 +133,35 @@ export class JobService extends BaseService {
           createdById: userId,
         });
       });
-      return await this.jobRepository.bulkCreate(jobs);
+
+      const createdJobs = await this.jobRepository.bulkCreate(jobs, {
+        transaction,
+      });
+
+      const projectUsers = await ProjectUserEntity.findAll({
+        where: { projectId: createJobDto.projectId },
+      });
+      if (projectUsers && projectUsers.length > 0) {
+        const jobUserRecords: any[] = [];
+        createdJobs.forEach((job: any) => {
+          projectUsers.forEach((pu: any) => {
+            jobUserRecords.push({
+              jobId: job.id,
+              userId: pu.userId,
+              role: pu.role,
+            });
+          });
+        });
+
+        if (jobUserRecords.length > 0) {
+          await JobUserEntity.bulkCreate(jobUserRecords, {
+            transaction,
+            ignoreDuplicates: true,
+          });
+        }
+      }
+
+      return createdJobs;
     });
   }
 
@@ -207,7 +240,6 @@ export class JobService extends BaseService {
     }
   }
 
-
   async updateJob(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -243,8 +275,6 @@ export class JobService extends BaseService {
       return checkJob.get({ plain: true });
     });
   }
-
-
 
   async findJobDetails(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;
@@ -292,5 +322,86 @@ export class JobService extends BaseService {
     }
 
     return job;
+  }
+
+  async updateJobUsers(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: UpdateJobUsersDto,
+  ) {
+    return await this.sequelize.transaction(async (transaction) => {
+      const { tenantId } = currentUser;
+
+      const job = await this.jobRepository.findOneBy(
+        { uuid, tenantId },
+        { tracking: true },
+      );
+
+      if (!job) {
+        throw new NotFoundException('Job not found');
+      }
+
+      const existing = await JobUserEntity.findAll({
+        where: { jobId: job.id },
+        transaction,
+      });
+
+      const existingIds = existing.map((r) => r.userId);
+      const newUsers = Array.isArray(body.users) ? body.users : [];
+      const newIds = newUsers.map((u) => u.userId);
+
+      const toAdd = newUsers.filter((u) => !existingIds.includes(u.userId));
+      const toRemove = existingIds.filter((id) => !newIds.includes(id));
+
+      if (toRemove.length > 0) {
+        await JobUserEntity.destroy({
+          where: { jobId: job.id, userId: toRemove },
+          transaction,
+        });
+      }
+
+      if (toAdd.length > 0) {
+        const records = toAdd.map((u) => ({
+          jobId: job.id,
+          userId: u.userId,
+          role: u.role,
+        }));
+        await JobUserEntity.bulkCreate(records, {
+          transaction,
+          ignoreDuplicates: true,
+        });
+      }
+
+      // propagate to tasks under this job when requested
+      if (body.propagate) {
+        const tasks = await TaskEntity.findAll({
+          where: { jobId: job.id },
+          attributes: ['id'],
+        });
+        const taskIds = tasks.map((t: any) => t.id);
+        if (taskIds.length > 0) {
+          await TaskUserEntity.destroy({
+            where: { taskId: taskIds, userId: toRemove },
+            transaction,
+          });
+
+          const taskUserRecords: any[] = [];
+          taskIds.forEach((taskId) => {
+            toAdd.forEach((u) =>
+              taskUserRecords.push({ taskId, userId: u.userId, role: u.role }),
+            );
+          });
+
+          if (taskUserRecords.length > 0) {
+            await TaskUserEntity.bulkCreate(taskUserRecords, {
+              transaction,
+              ignoreDuplicates: true,
+            });
+          }
+        }
+      }
+
+      return this.jobRepository.findJobDetails({ uuid, tenantId });
+    });
   }
 }

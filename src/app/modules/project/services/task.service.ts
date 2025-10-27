@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Sequelize } from 'sequelize-typescript';
 import { TaskRepository } from '../repositories/task.repository';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
@@ -9,7 +13,11 @@ import { JobService } from './jobs.service';
 import { UpdateTaskDto } from '../dto/update-task.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
 import { InjectModel } from '@nestjs/sequelize';
-import { CreateTaskStatusDto, SendProposalDto, UpdateProposalDto } from '../dto/create-task-status.dto';
+import {
+  CreateTaskStatusDto,
+  SendProposalDto,
+  UpdateProposalDto,
+} from '../dto/create-task-status.dto';
 import { TaskEntity } from '../entities/task.entity';
 import { JobEntity } from '../entities/job.entity';
 import { ProjectEntity } from '../entities/project.entity';
@@ -18,6 +26,8 @@ import { TaskFileEntity } from '../entities/task-files.entity';
 import { LETaskTeamMemberEntity } from '../entities/le-team-task-.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { unlink } from 'fs/promises';
+import { TaskUserEntity } from '../../user/entities/task-users-entity';
+import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { join } from 'path';
 import { NotificationGateway } from './notification-gateway';
 import { CalculationUnitEntity } from '../../setting/calculation-unit/entities/calculation-unit.entity';
@@ -26,6 +36,7 @@ import { TaskType } from '../enums/task-type.enum';
 import { ProposalStatus } from '../enums/proposal-status.enum';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
+import { UpdateTaskUsersDto } from '../dto/update-task-users.dto';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
 import { LanguageEntity } from '../../setting/language/entities/language.entity';
 import { PriceRateEntity } from '../../finance/price-list/entities/price-rate.entity';
@@ -33,7 +44,6 @@ import { PriceListEntity } from '../../finance/price-list/entities/price-list.en
 
 @Injectable()
 export class TaskService extends BaseService {
-
   constructor(
     private readonly taskRepository: TaskRepository,
     private readonly jobService: JobService,
@@ -53,8 +63,10 @@ export class TaskService extends BaseService {
     @InjectModel(UserEntity)
     private readonly userModel: typeof UserEntity,
 
-    private readonly notificationGateway: NotificationGateway,
+    @InjectModel(TaskUserEntity)
+    private readonly taskUserModel: typeof TaskUserEntity,
 
+    private readonly notificationGateway: NotificationGateway,
   ) {
     super(taskRepository);
   }
@@ -88,7 +100,8 @@ export class TaskService extends BaseService {
 
       const { userId } = currentUser;
 
-      const { files, leTeam, proposalVendors, ...taskData } = createTaskDto as any;
+      const { files, leTeam, proposalVendors, ...taskData } =
+        createTaskDto as any;
 
       const task = await this.taskRepository.create(
         {
@@ -97,6 +110,21 @@ export class TaskService extends BaseService {
         },
         { transaction: t },
       );
+
+      const jobUsers = await JobUserEntity.findAll({
+        where: { jobId: task.jobId },
+      });
+      if (jobUsers && jobUsers.length > 0) {
+        const taskUserRecords = jobUsers.map((ju: any) => ({
+          taskId: task.id,
+          userId: ju.userId,
+          role: ju.role,
+        }));
+        await this.taskUserModel.bulkCreate(taskUserRecords, {
+          transaction: t,
+          ignoreDuplicates: true,
+        });
+      }
 
       if (uploadedFiles && uploadedFiles.length > 0) {
         await this.taskFilesModel.bulkCreate(
@@ -121,7 +149,6 @@ export class TaskService extends BaseService {
     });
   }
 
-
   async assignVendor(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -137,11 +164,11 @@ export class TaskService extends BaseService {
       }
       const vendor = await this.vendorService.findVendorByUuId(vendorUuid);
 
-      await this.calculateTaskCost(task, vendor)
+      await this.calculateTaskCost(task, vendor);
 
       task.vendorId = vendor.id;
       // change status to assigned
-      task.statusId = 2
+      task.statusId = 2;
       return await this.taskRepository.save(task);
     });
   }
@@ -203,7 +230,7 @@ export class TaskService extends BaseService {
       });
 
       throw new NotFoundException(
-        `No matching price rate found for source language ${sourceLangId}, target language ${targetLangId}, unit ${workUnitId}`
+        `No matching price rate found for source language ${sourceLangId}, target language ${targetLangId}, unit ${workUnitId}`,
       );
     }
 
@@ -213,7 +240,6 @@ export class TaskService extends BaseService {
     task.vendorCost = unitPrice * workQuantity;
     return task;
   }
-
 
   async findTaskByUuid(currentUser: CurrentUserDto, uuid: string) {
     const tasks = await this.taskRepository.findTaskByUuid({
@@ -245,8 +271,6 @@ export class TaskService extends BaseService {
           transaction: t,
         },
       );
-
-
 
       if (!task) {
         throw new NotFoundException('Task not found');
@@ -293,6 +317,110 @@ export class TaskService extends BaseService {
     });
   }
 
+  async updateTaskUsers(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: UpdateTaskUsersDto,
+  ) {
+    return await this.sequelize.transaction(async (transaction) => {
+      const { tenantId } = currentUser;
+
+      const task = await this.taskRepository.findOneBy(
+        { uuid, tenantId },
+        { tracking: true },
+      );
+
+      if (!task) {
+        throw new NotFoundException('Task not found');
+      }
+
+      const existing = await this.taskUserModel.findAll({
+        where: { taskId: task.id },
+        transaction,
+      });
+
+      const existingIds = existing.map((r) => r.userId);
+      const newUsers = Array.isArray(body.users) ? body.users : [];
+      const newIds = newUsers.map((u) => u.userId);
+
+      const toAdd = newUsers.filter((u) => !existingIds.includes(u.userId));
+      const toRemove = existingIds.filter((id) => !newIds.includes(id));
+
+      if (toRemove.length > 0) {
+        await this.taskUserModel.destroy({
+          where: { taskId: task.id, userId: toRemove },
+          transaction,
+        });
+      }
+
+      if (toAdd.length > 0) {
+        const records = toAdd.map((u) => ({
+          taskId: task.id,
+          userId: u.userId,
+          role: u.role,
+        }));
+        await this.taskUserModel.bulkCreate(records, {
+          transaction,
+          ignoreDuplicates: true,
+        });
+      }
+
+      if (body.propagate) {
+        if (task.jobId) {
+          // update job users
+          await JobUserEntity.destroy({
+            where: { jobId: task.jobId, userId: toRemove },
+            transaction,
+          });
+
+          const jobRecords = toAdd.map((u) => ({
+            jobId: task.jobId,
+            userId: u.userId,
+            role: u.role,
+          }));
+          if (jobRecords.length > 0) {
+            await JobUserEntity.bulkCreate(jobRecords, {
+              transaction,
+              ignoreDuplicates: true,
+            });
+          }
+
+          // update other tasks under the same job (exclude current task which was already updated above)
+          const otherTasks = await TaskEntity.findAll({
+            where: { jobId: task.jobId, id: { [Op.ne]: task.id } },
+            attributes: ['id'],
+          });
+          const otherTaskIds = otherTasks.map((t: any) => t.id);
+          if (otherTaskIds.length > 0) {
+            await TaskUserEntity.destroy({
+              where: { taskId: otherTaskIds, userId: toRemove },
+              transaction,
+            });
+
+            const taskUserRecords: any[] = [];
+            otherTaskIds.forEach((taskId) => {
+              toAdd.forEach((u) =>
+                taskUserRecords.push({
+                  taskId,
+                  userId: u.userId,
+                  role: u.role,
+                }),
+              );
+            });
+
+            if (taskUserRecords.length > 0) {
+              await TaskUserEntity.bulkCreate(taskUserRecords, {
+                transaction,
+                ignoreDuplicates: true,
+              });
+            }
+          }
+        }
+      }
+
+      return this.taskRepository.findTaskByUuid({ uuid });
+    });
+  }
 
   async delete(user: CurrentUserDto, uuid: string): Promise<void> {
     const result = await this.taskRepository.delete({
@@ -328,7 +456,11 @@ export class TaskService extends BaseService {
     return { success: true, message: 'File deleted successfully' };
   }
 
-  async sendProposal(currentUser: CurrentUserDto, uuid: string, body: SendProposalDto) {
+  async sendProposal(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: SendProposalDto,
+  ) {
     const task = await TaskEntity.findOne({
       where: { uuid },
       include: [
@@ -348,20 +480,22 @@ export class TaskService extends BaseService {
     }
 
     if (task.type !== TaskType.FREELANCE_TRANSLATION) {
-      throw new BadRequestException(`Task with uuid ${uuid} is not freelance type`)
+      throw new BadRequestException(
+        `Task with uuid ${uuid} is not freelance type`,
+      );
     }
 
     const existingVendors = task.proposalVendors ?? [];
 
-    if (existingVendors.some(vendor => vendor.status === "Proposal Sent")) {
+    if (existingVendors.some((vendor) => vendor.status === 'Proposal Sent')) {
       throw new BadRequestException(
         `Task with uuid ${uuid} already sent as proposal`,
       );
     }
 
-    const vendorIds = body.vendors.map(v => v.vendorId);
+    const vendorIds = body.vendors.map((v) => v.vendorId);
     const vendors = await Promise.all(
-      vendorIds.map(id => this.vendorService.findOneByIdWithoutTenancy(id)),
+      vendorIds.map((id) => this.vendorService.findOneByIdWithoutTenancy(id)),
     );
 
     const proposalVendors = await Promise.all(
@@ -371,7 +505,9 @@ export class TaskService extends BaseService {
 
         let currencyName = null;
         if (vendorRequest.currencyId) {
-          const currency = await this.currencyService.findOneByIdWithoutTenancy(vendorRequest.currencyId);
+          const currency = await this.currencyService.findOneByIdWithoutTenancy(
+            vendorRequest.currencyId,
+          );
           currencyName = currency?.name || null;
         }
 
@@ -383,10 +519,10 @@ export class TaskService extends BaseService {
           currencyId: vendorRequest.currencyId,
           currency: currencyName,
         };
-      })
+      }),
     );
 
-    const validProposalVendors = proposalVendors.filter(v => v);
+    const validProposalVendors = proposalVendors.filter((v) => v);
 
     if (validProposalVendors.length === 0) {
       throw new BadRequestException('No valid vendors found');
@@ -397,12 +533,10 @@ export class TaskService extends BaseService {
     await task.save();
 
     await Promise.all(
-      validProposalVendors.map(vendor =>
-        this.notificationGateway.emitToUser(
-          vendor.id,
-          'new_task_proposed',
-          { task },
-        ),
+      validProposalVendors.map((vendor) =>
+        this.notificationGateway.emitToUser(vendor.id, 'new_task_proposed', {
+          task,
+        }),
       ),
     );
 
@@ -422,27 +556,37 @@ export class TaskService extends BaseService {
 
     // ensure vendor exists for current user
     const vendor = await VendorEntity.findOne({
-      where: { userId: currentUser.userId }
+      where: { userId: currentUser.userId },
     });
-    if (!vendor) throw new NotFoundException(`Vendor for user ${currentUser.userId} not found`);
+    if (!vendor)
+      throw new NotFoundException(
+        `Vendor for user ${currentUser.userId} not found`,
+      );
 
     let proposalVendors: any[] = Array.isArray(task.proposalVendors)
       ? task.proposalVendors
       : [];
 
-    const alreadyAccepted = proposalVendors.some(v => v.status === 'Proposal Accepted');
+    const alreadyAccepted = proposalVendors.some(
+      (v) => v.status === 'Proposal Accepted',
+    );
     if (alreadyAccepted && status === ProposalStatus.Accepted) {
       throw new BadRequestException('This task already assigned');
     }
 
-    const idx = proposalVendors.findIndex(v => String(v.id) === String(vendor.id));
+    const idx = proposalVendors.findIndex(
+      (v) => String(v.id) === String(vendor.id),
+    );
     if (idx === -1) {
-      throw new NotFoundException(`Vendor ${vendor.id} not found in proposal list`);
+      throw new NotFoundException(
+        `Vendor ${vendor.id} not found in proposal list`,
+      );
     }
 
-    const newStatus = status === ProposalStatus.Accepted
-      ? 'Proposal Accepted'
-      : 'Proposal Declined';
+    const newStatus =
+      status === ProposalStatus.Accepted
+        ? 'Proposal Accepted'
+        : 'Proposal Declined';
 
     const nextVendors = proposalVendors.map((v, i) =>
       i === idx ? { ...v, status: newStatus } : v,
@@ -451,7 +595,12 @@ export class TaskService extends BaseService {
     task.set('proposalVendors', nextVendors);
 
     // always include vendorCost when we change vendor assignment
-    const fieldsToSave = ['proposalVendors', 'vendorId', 'statusId', 'vendorCost'];
+    const fieldsToSave = [
+      'proposalVendors',
+      'vendorId',
+      'statusId',
+      'vendorCost',
+    ];
 
     if (status === ProposalStatus.Accepted) {
       task.set('vendorId', vendor.id);
@@ -471,7 +620,9 @@ export class TaskService extends BaseService {
         task.set('vendorCost', unitPrice * workQuantity);
       } else {
         // Fallback to calculateTaskCost if unitPrice not in proposal
-        const vendorCost = await this.vendorService.findVendorByUuId(vendor.uuid);
+        const vendorCost = await this.vendorService.findVendorByUuId(
+          vendor.uuid,
+        );
         await this.calculateTaskCost(task, vendorCost);
       }
 
@@ -485,14 +636,18 @@ export class TaskService extends BaseService {
     await task.save({ fields: fieldsToSave });
 
     if (status === ProposalStatus.Accepted && task.createdById) {
-      this.notificationGateway.emitToUser(task.createdById, 'proposal_accepted', {
-        task: {
-          uuid: task.uuid,
-          name: task.name,
-          vendorId: vendor.id,
+      this.notificationGateway.emitToUser(
+        task.createdById,
+        'proposal_accepted',
+        {
+          task: {
+            uuid: task.uuid,
+            name: task.name,
+            vendorId: vendor.id,
+          },
+          message: `Vendor ${vendor.id} accepted the proposal for task "${task.name}".`,
         },
-        message: `Vendor ${vendor.id} accepted the proposal for task "${task.name}".`,
-      });
+      );
     }
 
     return {
@@ -557,10 +712,9 @@ export class TaskService extends BaseService {
         }
 
         if (vendorUpdate.currencyId !== undefined) {
-          const currency =
-            await this.currencyService.findOneByIdWithoutTenancy(
-              vendorUpdate.currencyId,
-            );
+          const currency = await this.currencyService.findOneByIdWithoutTenancy(
+            vendorUpdate.currencyId,
+          );
 
           if (!currency) {
             throw new BadRequestException(
@@ -578,7 +732,7 @@ export class TaskService extends BaseService {
 
     await TaskEntity.update(
       { proposalVendors: updatedProposalVendors },
-      { where: { uuid } }
+      { where: { uuid } },
     );
 
     const updatedVendorIds = body.vendors?.map((v) => String(v.vendorId)) || [];
@@ -606,7 +760,11 @@ export class TaskService extends BaseService {
     };
   }
 
-  async deleteVendorProposal(currentUser: CurrentUserDto, uuid: string, vendorId: number) {
+  async deleteVendorProposal(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    vendorId: number,
+  ) {
     const task = await TaskEntity.findOne({
       where: { uuid },
     });
@@ -620,7 +778,7 @@ export class TaskService extends BaseService {
     }
 
     const hasAcceptedProposal = task.proposalVendors.some(
-      vendor => vendor.status === 'Proposal Accepted',
+      (vendor) => vendor.status === 'Proposal Accepted',
     );
 
     if (hasAcceptedProposal) {
@@ -630,25 +788,31 @@ export class TaskService extends BaseService {
     }
 
     const vendorIndex = task.proposalVendors.findIndex(
-      vendor => vendor.id == vendorId || vendor.id === vendorId.toString(),
+      (vendor) => vendor.id == vendorId || vendor.id === vendorId.toString(),
     );
 
     if (vendorIndex === -1) {
-      throw new NotFoundException(`Vendor with ID ${vendorId} not found in proposal`);
+      throw new NotFoundException(
+        `Vendor with ID ${vendorId} not found in proposal`,
+      );
     }
 
     const deletedVendor = task.proposalVendors[vendorIndex];
 
     const updatedProposalVendors = task.proposalVendors.filter(
-      vendor => vendor.id != vendorId && vendor.id !== vendorId.toString(),
+      (vendor) => vendor.id != vendorId && vendor.id !== vendorId.toString(),
     );
 
     task.proposalVendors = updatedProposalVendors;
     await task.save();
 
-    await this.notificationGateway.emitToUser(vendorId, 'task_proposal_revoked', {
-      taskId: task.id,
-    });
+    await this.notificationGateway.emitToUser(
+      vendorId,
+      'task_proposal_revoked',
+      {
+        taskId: task.id,
+      },
+    );
 
     return {
       message: 'Vendor proposal deleted successfully',
@@ -696,5 +860,4 @@ export class TaskService extends BaseService {
       task,
     };
   }
-
 }

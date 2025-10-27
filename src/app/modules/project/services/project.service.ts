@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ProjectRepository } from '../repositories/project.repository';
 import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { CreateProjectDto } from '../dto/create-project.dto';
@@ -25,12 +29,17 @@ import { ClientOfficeService } from '../../client/services/client-office.service
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
 // import { TaskStatusEntity } from '../entities/task-status.entity';
 import { InjectModel } from '@nestjs/sequelize';
+import { JobEntity } from '../entities/job.entity';
+import { TaskEntity } from '../entities/task.entity';
+import { JobUserEntity } from '../../user/entities/job-users-entity';
+import { TaskUserEntity } from '../../user/entities/task-users-entity';
 import { CreateTaskStatusDto } from '../dto/create-task-status.dto';
 import { ProjectEntity } from '../entities/project.entity';
 import { Op } from 'sequelize';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
 import { ProjectJobsFilterDto } from '../dto/filter-project.dto';
+import { UpdateProjectUsersDto } from '../dto/update-project-users.dto';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -114,7 +123,7 @@ export class ProjectService extends BaseService {
           tenantId,
           createdById: userId,
         },
-        { transaction }
+        { transaction },
       );
 
       await this.createProjectFolder(currentUser, project.id, project.name);
@@ -131,7 +140,6 @@ export class ProjectService extends BaseService {
       return project;
     });
   }
-
 
   async createNestedProject(
     currentUser: CurrentUserDto,
@@ -157,15 +165,20 @@ export class ProjectService extends BaseService {
           jobs.map(async (job) => {
             const { tasks, targetLanguageWorkQuantities, ...jobData } = job;
 
-            const jobEntities = targetLanguageWorkQuantities.map(({ targetLanguageId, workQuantity }) => ({
-              ...jobData,
-              tenantId,
-              targetLanguageId,
-              workQuantity,
-              projectId: project.id,
-            }));
+            const jobEntities = targetLanguageWorkQuantities.map(
+              ({ targetLanguageId, workQuantity }) => ({
+                ...jobData,
+                tenantId,
+                targetLanguageId,
+                workQuantity,
+                projectId: project.id,
+              }),
+            );
 
-            const createdJobs = await this.jobRepository.bulkCreate(jobEntities, { transaction });
+            const createdJobs = await this.jobRepository.bulkCreate(
+              jobEntities,
+              { transaction },
+            );
 
             if (tasks && tasks.length > 0) {
               await Promise.all(
@@ -175,7 +188,9 @@ export class ProjectService extends BaseService {
                     tenantId,
                     jobId: jobEntity.id,
                   }));
-                  return this.taskRepository.bulkCreate(taskEntities, { transaction });
+                  return this.taskRepository.bulkCreate(taskEntities, {
+                    transaction,
+                  });
                 }),
               );
             }
@@ -242,13 +257,13 @@ export class ProjectService extends BaseService {
           required: true,
           include: clientId
             ? [
-              {
-                association: 'client',
-                attributes: [],
-                where: { id: clientId },
-                required: true,
-              },
-            ]
+                {
+                  association: 'client',
+                  attributes: [],
+                  where: { id: clientId },
+                  required: true,
+                },
+              ]
             : [],
         },
         {
@@ -270,7 +285,10 @@ export class ProjectService extends BaseService {
     }
 
     const { data, totalCount, totalPage } =
-      await this.projectRepository.findAllBy(paginationDto, extendPaginationDto);
+      await this.projectRepository.findAllBy(
+        paginationDto,
+        extendPaginationDto,
+      );
 
     return {
       items: data,
@@ -303,7 +321,9 @@ export class ProjectService extends BaseService {
       await project.save({ transaction: t });
 
       if (Array.isArray(updateProjectDto.userIds)) {
-        await project.$set('users', updateProjectDto.userIds, { transaction: t });
+        await project.$set('users', updateProjectDto.userIds, {
+          transaction: t,
+        });
       }
 
       return project;
@@ -328,8 +348,6 @@ export class ProjectService extends BaseService {
     return project;
   }
 
-
-
   async listProjectJobs(
     currentUser: CurrentUserDto,
     uuid: string,
@@ -339,7 +357,7 @@ export class ProjectService extends BaseService {
 
     const filterMap = new Map<string, any>();
     if (paginationDto.filters && paginationDto.filters.length > 0) {
-      paginationDto.filters.forEach(filter => {
+      paginationDto.filters.forEach((filter) => {
         filterMap.set(filter.field, filter.value);
       });
     }
@@ -373,8 +391,6 @@ export class ProjectService extends BaseService {
 
     return project;
   }
-
-
 
   // try here to update status which is not belong to project
   async updateProjectPeople(
@@ -479,7 +495,7 @@ export class ProjectService extends BaseService {
       attributes: ['id'],
     });
 
-    const validTemplateIds = existingTemplates.map(t => t.id);
+    const validTemplateIds = existingTemplates.map((t) => t.id);
 
     if (validTemplateIds.length === 0) {
       return;
@@ -495,11 +511,11 @@ export class ProjectService extends BaseService {
     });
 
     const existingIds = new Set(
-      existingStatuses.map(s => s.statusTemplateId)
+      existingStatuses.map((s) => s.statusTemplateId),
     );
 
     // Find missing system statuses (from valid templates only)
-    const missingIds = validTemplateIds.filter(id => !existingIds.has(id));
+    const missingIds = validTemplateIds.filter((id) => !existingIds.has(id));
 
     // Insert missing statuses with ignoreDuplicates to prevent conflicts
     if (missingIds.length > 0) {
@@ -544,7 +560,7 @@ export class ProjectService extends BaseService {
             { order },
             {
               where: { projectId, statusTemplateId: templateId },
-            }
+            },
           );
           seen.add(templateId);
           order++;
@@ -556,7 +572,7 @@ export class ProjectService extends BaseService {
           { order },
           {
             where: { projectId, statusTemplateId: templateId },
-          }
+          },
         );
         seen.add(templateId);
         order++;
@@ -571,7 +587,7 @@ export class ProjectService extends BaseService {
           { order },
           {
             where: { projectId, statusTemplateId: systemId },
-          }
+          },
         );
         seen.add(systemId);
         order++;
@@ -584,7 +600,6 @@ export class ProjectService extends BaseService {
       order: [['order', 'ASC']],
     });
   }
-
 
   async getStatuses(projectId: number) {
     await this.ensureDefaultStatusesForProject(projectId);
@@ -602,5 +617,119 @@ export class ProjectService extends BaseService {
     });
 
     return projectTaskStatuses;
+  }
+
+  async updateProjectUsers(
+    currentUser: CurrentUserDto,
+    uuid: string,
+    body: UpdateProjectUsersDto,
+  ) {
+    return await this.sequelize.transaction(async (transaction) => {
+      const { tenantId } = currentUser;
+
+      const project = await this.projectRepository.findOneBy({
+        uuid,
+        tenantId,
+      });
+
+      if (!project) {
+        throw new NotFoundException('Project not found');
+      }
+
+      const existing = await ProjectUserEntity.findAll({
+        where: { projectId: project.id },
+        transaction,
+      });
+
+      const existingIds = existing.map((r) => r.userId);
+      const newUsers = Array.isArray(body.users) ? body.users : [];
+      const newIds = newUsers.map((u) => u.userId);
+
+      const toAdd = newUsers.filter((u) => !existingIds.includes(u.userId));
+      const toRemove = existingIds.filter((id) => !newIds.includes(id));
+
+      if (toRemove.length > 0) {
+        await ProjectUserEntity.destroy({
+          where: { projectId: project.id, userId: toRemove },
+          transaction,
+        });
+      }
+
+      if (toAdd.length > 0) {
+        const records = toAdd.map((u) => ({
+          projectId: project.id,
+          userId: u.userId,
+          role: u.role,
+        }));
+        await ProjectUserEntity.bulkCreate(records, {
+          transaction,
+          ignoreDuplicates: true,
+        });
+      }
+
+      // if propagate flag is set, update all jobs and tasks under this project
+      if (body.propagate) {
+        const jobs = await JobEntity.findAll({
+          where: { projectId: project.id },
+          attributes: ['id'],
+        });
+        const jobIds = jobs.map((j: any) => j.id);
+
+        if (jobIds.length > 0) {
+          // remove users not in new list from job-users
+          await JobUserEntity.destroy({
+            where: { jobId: jobIds, userId: toRemove },
+            transaction,
+          });
+
+          // add new users to each job
+          const jobUserRecords: any[] = [];
+          jobIds.forEach((jobId) => {
+            toAdd.forEach((u) =>
+              jobUserRecords.push({ jobId, userId: u.userId, role: u.role }),
+            );
+          });
+          if (jobUserRecords.length > 0) {
+            await JobUserEntity.bulkCreate(jobUserRecords, {
+              transaction,
+              ignoreDuplicates: true,
+            });
+          }
+
+          // update tasks under those jobs
+          const tasks = await TaskEntity.findAll({
+            where: { jobId: jobIds },
+            attributes: ['id'],
+          });
+          const taskIds = tasks.map((t: any) => t.id);
+          if (taskIds.length > 0) {
+            await TaskUserEntity.destroy({
+              where: { taskId: taskIds, userId: toRemove },
+              transaction,
+            });
+
+            const taskUserRecords: any[] = [];
+            taskIds.forEach((taskId) => {
+              toAdd.forEach((u) =>
+                taskUserRecords.push({
+                  taskId,
+                  userId: u.userId,
+                  role: u.role,
+                }),
+              );
+            });
+
+            if (taskUserRecords.length > 0) {
+              await TaskUserEntity.bulkCreate(taskUserRecords, {
+                transaction,
+                ignoreDuplicates: true,
+              });
+            }
+          }
+        }
+      }
+
+      return this.findProjectByUuid(currentUser, uuid);
+    });
   }
 }

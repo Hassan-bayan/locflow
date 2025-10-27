@@ -33,10 +33,10 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
                 {
                   association: 'currency',
                   attributes: ['name', 'symbol'],
-                }
-              ]
-            }
-          ]
+                },
+              ],
+            },
+          ],
         },
         {
           association: 'specialization',
@@ -49,9 +49,9 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
           include: [
             {
               association: 'attrValues',
-              attributes: ['id', 'attrValue']
-            }
-          ]
+              attributes: ['id', 'attrValue'],
+            },
+          ],
         },
         {
           model: CustomFieldValueEntity,
@@ -72,14 +72,31 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
         },
         {
           association: 'users',
-          attributes: ['email', 'firstName', 'lastName'],
-          through: { attributes: [] },
+          attributes: ['id', 'firstName', 'lastName', 'email'],
+          through: { attributes: ['role'] },
         },
       ],
     });
-    return project?.get({ plain: true }) ?? null;
-  }
+    const plain = project?.get({ plain: true }) ?? null;
+    if (plain && Array.isArray(plain.users)) {
+      plain.users = plain.users.map((u: any) => {
+        const junctionKey = Object.keys(u).find(
+          (k) => typeof u[k] === 'object' && !['role'].includes(k),
+        );
+        const junctionRole =
+          junctionKey && u[junctionKey] ? u[junctionKey].role : undefined;
+        return {
+          id: u.id,
+          email: u.email,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          role: junctionRole ?? null,
+        } as any;
+      });
+    }
 
+    return plain;
+  }
 
   async getProjectJobs({
     uuid,

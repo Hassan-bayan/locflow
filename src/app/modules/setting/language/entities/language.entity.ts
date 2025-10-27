@@ -29,6 +29,12 @@ export class LanguageEntity extends BaseEntity {
   symbol: string;
 
   @Column({
+    allowNull: true,
+    type: DataType.STRING,
+  })
+  dialect: string;
+
+  @Column({
     allowNull: false,
   })
   ISOCode2L: string;

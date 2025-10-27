@@ -28,6 +28,7 @@ import {
   CreateTaskStatusDto,
   SortStatusesDto,
 } from '../dto/create-task-status.dto';
+import { UpdateProjectUsersDto } from '../dto/update-project-users.dto';
 
 @ApiBearerAuth()
 @ApiTags('projects')
@@ -94,6 +95,16 @@ export class ProjectController {
       uuid,
       updateProjectDto,
     );
+  }
+
+  @UseGuards(BrandAdmin_PMGuard)
+  @Put(':uuid/users')
+  async updateUsers(
+    @GetUser() user: CurrentUserDto,
+    @Param('uuid') uuid: string,
+    @Body() body: UpdateProjectUsersDto,
+  ) {
+    return await this.projectService.updateProjectUsers(user, uuid, body);
   }
 
   @Delete(':uuid')
