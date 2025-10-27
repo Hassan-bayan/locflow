@@ -1,11 +1,13 @@
 import {
   BelongsTo,
+  BelongsToMany,
   Column,
   DataType,
   ForeignKey,
   Table,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { ClientEntity } from '../../../../../app/modules/client/entities/client.entity';
+import { BaseEntity } from '../../../../../app/shared/classes/base-entity';
 
 @Table({
   tableName: 'lookups',
@@ -35,4 +37,12 @@ export class LookupEntity extends BaseEntity {
     defaultValue: false,
   })
   default: boolean;
+
+  @BelongsToMany(() => ClientEntity, {
+    through: 'client_tools',
+    foreignKey: 'lookupId',
+    otherKey: 'clientId',
+    as: 'clients',
+  })
+  clients: ClientEntity[];
 }

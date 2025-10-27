@@ -1,5 +1,6 @@
 import {
   BelongsTo,
+  BelongsToMany,
   Column,
   DataType,
   ForeignKey,
@@ -16,6 +17,7 @@ import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/cus
 import { UserEntity } from '../../user/entities/user.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
+import { ClientToolEntity } from './client-tool-entity';
 
 @Table({
   tableName: 'clients',
@@ -75,6 +77,14 @@ export class ClientEntity extends BaseEntity {
     allowNull: true,
   })
   state: string;
+
+  @HasMany(() => ClientToolEntity, {
+  foreignKey: 'clientId',
+  as: 'clientTools',
+})
+clientTools: ClientToolEntity[];
+
+
 
   @Column({
     allowNull: true,

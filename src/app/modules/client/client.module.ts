@@ -19,6 +19,7 @@ import { CustomFieldsService } from '../setting/custom-fields/custom-fields.serv
 import { CustomFieldsModule } from '../setting/custom-fields/custom-fields.module';
 import { WWCRepository } from './repositories/wwc.repository';
 import { WWCEntity } from './entities/wwc-entity';
+import { ClientToolEntity } from './entities/client-tool-entity';
 
 @Module({
   imports: [
@@ -27,7 +28,8 @@ import { WWCEntity } from './entities/wwc-entity';
       ClientOfficeEntity,
       AddOnesEntity,
       AttrValuesEntity,
-      WWCEntity
+      WWCEntity,
+      ClientToolEntity
     ]),
     LookupModule,
     UserModule,

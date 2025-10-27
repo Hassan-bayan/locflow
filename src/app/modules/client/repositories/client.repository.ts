@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ClientEntity } from '../entities/client.entity';
-import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { BaseRepository } from '../../../../app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { Attributes, Sequelize, WhereOptions } from 'sequelize';
 import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
@@ -71,6 +71,18 @@ export class ClientRepository extends BaseRepository<ClientEntity> {
             },
           ]
         },
+
+        {
+          association: 'clientTools',
+          attributes: ['id', 'clientId'],
+          include: [
+            {
+              association: 'lookup',
+              attributes: ['id', 'name', 'lookupType'],
+            },
+          ],
+        },
+
 
         {
           association: 'accountManager',
