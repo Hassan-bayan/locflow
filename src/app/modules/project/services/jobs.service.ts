@@ -19,7 +19,7 @@ import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-or
 import { JobStatus } from '../enums/job-status.enum';
 import { JobEntity } from '../entities/job.entity';
 import { Transaction } from 'sequelize';
-import { ProjectUserEntity } from '../../user/entities/project-users.entity';
+// Note: project users are no longer used when creating jobs; assignments come only from payload
 import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { TaskUserEntity } from '../../user/entities/task-users-entity';
 import { TaskEntity } from '../entities/task.entity';
@@ -138,27 +138,26 @@ export class JobService extends BaseService {
         transaction,
       });
 
-      const projectUsers = await ProjectUserEntity.findAll({
-        where: { projectId: createJobDto.projectId },
-      });
-      if (projectUsers && projectUsers.length > 0) {
-        const jobUserRecords: any[] = [];
+      const usersFromPayload = (createJobDto as any).users || [];
+
+      const jobUserRecords: any[] = [];
+      if (usersFromPayload && usersFromPayload.length > 0) {
         createdJobs.forEach((job: any) => {
-          projectUsers.forEach((pu: any) => {
+          usersFromPayload.forEach((u: any) => {
             jobUserRecords.push({
               jobId: job.id,
-              userId: pu.userId,
-              role: pu.role,
+              userId: u.userId,
+              role: u.role,
             });
           });
         });
+      }
 
-        if (jobUserRecords.length > 0) {
-          await JobUserEntity.bulkCreate(jobUserRecords, {
-            transaction,
-            ignoreDuplicates: true,
-          });
-        }
+      if (jobUserRecords.length > 0) {
+        await JobUserEntity.bulkCreate(jobUserRecords, {
+          transaction,
+          ignoreDuplicates: true,
+        });
       }
 
       return createdJobs;

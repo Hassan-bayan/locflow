@@ -115,7 +115,7 @@ export class ProjectService extends BaseService {
       await this.validateProject(currentUser, createProjectDto);
       const { tenantId, userId } = currentUser;
 
-      const { userIds, ...projectData } = createProjectDto;
+      const { users, ...projectData } = createProjectDto as any;
 
       const project = await this.projectRepository.create(
         {
@@ -128,13 +128,17 @@ export class ProjectService extends BaseService {
 
       await this.createProjectFolder(currentUser, project.id, project.name);
 
-      if (userIds && userIds.length > 0) {
-        const projectUsers = userIds.map((id) => ({
+      if (users && users.length > 0) {
+        const projectUsersWithRoles = users.map((u: any) => ({
           projectId: project.id,
-          userId: id,
+          userId: u.userId,
+          role: u.role,
         }));
 
-        await ProjectUserEntity.bulkCreate(projectUsers, { transaction });
+        await ProjectUserEntity.bulkCreate(projectUsersWithRoles, {
+          transaction,
+          ignoreDuplicates: true,
+        });
       }
 
       return project;
@@ -320,8 +324,9 @@ export class ProjectService extends BaseService {
 
       await project.save({ transaction: t });
 
-      if (Array.isArray(updateProjectDto.userIds)) {
-        await project.$set('users', updateProjectDto.userIds, {
+      if (Array.isArray((updateProjectDto as any).users)) {
+        const ids = (updateProjectDto as any).users.map((u: any) => u.userId);
+        await project.$set('users', ids, {
           transaction: t,
         });
       }

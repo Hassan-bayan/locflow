@@ -8,7 +8,6 @@ module.exports = {
     );
     const rowCount = countResult[0][0].count;
     if (rowCount < 1) {
-      
       const projects = await queryInterface.sequelize.query(
         `SELECT id FROM "projects"`,
         { type: queryInterface.sequelize.QueryTypes.SELECT },
@@ -30,6 +29,7 @@ module.exports = {
         serviceId: 1,
         jobInstructions: `Instructions for Job${index + 1}`,
         clientService: `Client Service ${index + 1}`,
+        toolType: 'online',
         createdById: 2,
         createdAt: new Date(),
         updatedAt: new Date(),

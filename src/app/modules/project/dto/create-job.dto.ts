@@ -5,12 +5,25 @@ import {
   IsArray,
   ArrayMinSize,
   IsString,
+  IsEnum,
   IsOptional,
   Validate,
+  ValidateNested,
+  IsInt,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfterStartDate';
 import { ApiProperty } from '@nestjs/swagger';
+import { ToolType } from 'src/app/shared/enums/tool-type.enum';
+
+class UserWithRoleDto {
+  @IsInt()
+  userId: number;
+
+  @IsOptional()
+  @IsString()
+  role?: string;
+}
 
 export class CreateJobDto {
   @ApiProperty()
@@ -35,6 +48,11 @@ export class CreateJobDto {
   @IsOptional()
   @IsString()
   readonly clientService?: string;
+
+  @ApiProperty({ enum: ToolType, required: false })
+  @IsOptional()
+  @IsEnum(ToolType)
+  readonly toolType?: ToolType;
 
   @ApiProperty()
   @IsNotEmpty()
@@ -72,4 +90,11 @@ export class CreateJobDto {
   @IsOptional()
   @IsString()
   readonly jobInstructions?: string;
+
+  @ApiProperty({ type: [UserWithRoleDto], required: false })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => UserWithRoleDto)
+  readonly users?: UserWithRoleDto[];
 }

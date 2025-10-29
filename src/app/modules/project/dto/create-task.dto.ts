@@ -10,9 +10,20 @@ import {
   IsOptional,
   IsString,
   Validate,
+  ValidateNested,
+  IsInt,
 } from 'class-validator';
 import { IsEndDateAfterStartDate } from '../../../../app/shared/validations/endDateAfterStartDate';
 import { TaskType } from '../enums/task-type.enum';
+
+class UserWithRoleDto {
+  @IsInt()
+  userId: number;
+
+  @IsOptional()
+  @IsString()
+  role?: string;
+}
 
 export class CreateTaskDto {
   @ApiProperty()
@@ -86,4 +97,11 @@ export class CreateTaskDto {
   @IsOptional()
   @IsBoolean()
   readonly vendorBillable?: boolean;
+
+  @ApiProperty({ type: [UserWithRoleDto], required: false })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => UserWithRoleDto)
+  readonly users?: UserWithRoleDto[];
 }
