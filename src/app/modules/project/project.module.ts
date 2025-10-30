@@ -35,6 +35,7 @@ import { CurrencyModule } from '../setting/currency/currency.module';
 import { CurrencyEntity } from '../setting/currency/entities/currency.entity';
 import { TaskStatusTemplateEntity } from './entities/task-status.entity';
 import { ProjectTaskStatusEntity } from './entities/project-task-status.entity';
+import { JobLookupEntity } from './entities/job-lookup.entity';
 
 @Module({
   imports: [
@@ -47,7 +48,7 @@ import { ProjectTaskStatusEntity } from './entities/project-task-status.entity';
       LETaskTeamMemberEntity,
       UserEntity,
       ProjectTaskStatusEntity,
-      TaskUserEntity,
+      TaskUserEntity,JobLookupEntity
     ]),
     UserModule,
     LookupModule,

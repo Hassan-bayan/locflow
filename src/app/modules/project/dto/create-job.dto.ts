@@ -90,4 +90,11 @@ export class CreateJobDto {
   @ValidateNested({ each: true })
   @Type(() => UserWithRoleDto)
   readonly users?: UserWithRoleDto[];
+
+  @ApiProperty({ type: [Number], required: false, description: 'IDs of lookups to link to the job' })
+  @IsOptional()
+  @IsArray()
+  @IsNumber({}, { each: true })
+  readonly lookupIds?: number[];
+
 }

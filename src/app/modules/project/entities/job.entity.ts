@@ -19,6 +19,8 @@ import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
 import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
 import { JobStatus } from '../enums/job-status.enum';
+import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
+import { JobLookupEntity } from './job-lookup.entity';
 
 @Table({
   tableName: 'jobs',
@@ -180,4 +182,8 @@ export class JobEntity extends BaseEntity {
 
   @BelongsToMany(() => UserEntity, () => JobUserEntity)
   users: UserEntity[];
+
+  @BelongsToMany(() => LookupEntity, () => JobLookupEntity)
+  lookups: LookupEntity[];
+
 }

@@ -22,10 +22,7 @@ export class JobRepository extends BaseRepository<JobEntity> {
       include: [
         { association: 'service', attributes: ['id', 'name'] },
         { association: 'sourceLanguage', attributes: ['id', 'name', 'symbol'] },
-        {
-          association: 'targetLanguage',
-          attributes: ['id', 'name', 'symbol'],
-        },
+        { association: 'targetLanguage', attributes: ['id', 'name', 'symbol'] },
         { association: 'calculationUnit', attributes: ['id', 'name'] },
         {
           association: 'users',
@@ -56,10 +53,17 @@ export class JobRepository extends BaseRepository<JobEntity> {
             },
           ],
         },
+        {
+          association: 'lookups', // <-- added lookups
+          attributes: ['id', 'name', 'lookupType'],
+          through: { attributes: [] }, // hide junction table attributes
+        },
       ],
     });
 
     const plain = job?.get({ plain: true }) ?? null;
+
+    // Format users to include role properly
     if (plain && Array.isArray(plain.users)) {
       plain.users = plain.users.map((u: any) => {
         const junctionKey = Object.keys(u).find(
@@ -80,6 +84,7 @@ export class JobRepository extends BaseRepository<JobEntity> {
 
     return plain;
   }
+
 
   async findJobsByProjectId(id: number): Promise<JobEntity[]> {
     const jobs = await this.jobModel.findAll({

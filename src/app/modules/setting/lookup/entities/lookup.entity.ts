@@ -8,6 +8,8 @@ import {
 } from 'sequelize-typescript';
 import { ClientEntity } from '../../../../../app/modules/client/entities/client.entity';
 import { BaseEntity } from '../../../../../app/shared/classes/base-entity';
+import { JobEntity } from 'src/app/modules/project/entities/job.entity';
+import { JobLookupEntity } from 'src/app/modules/project/entities/job-lookup.entity';
 
 @Table({
   tableName: 'lookups',
@@ -45,4 +47,8 @@ export class LookupEntity extends BaseEntity {
     as: 'clients',
   })
   clients: ClientEntity[];
+
+  @BelongsToMany(() => JobEntity, () => JobLookupEntity)
+  jobs: JobEntity[];
+
 }

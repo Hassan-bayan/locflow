@@ -23,6 +23,7 @@ import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { TaskUserEntity } from '../../user/entities/task-users-entity';
 import { TaskEntity } from '../entities/task.entity';
 import { UpdateJobUsersDto } from '../dto/update-job-users.dto';
+import { JobLookupEntity } from '../entities/job-lookup.entity';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -94,8 +95,10 @@ export class JobService extends BaseService {
   async createJob(currentUser: CurrentUserDto, createJobDto: CreateJobDto) {
     return await this.sequelize.transaction(async (transaction) => {
       const { tenantId, userId } = currentUser;
-      //   validate job
+
+      // Validate job
       await this.validateJob(currentUser, createJobDto);
+
       const checkProject = await this.projectService.findOneById(
         currentUser,
         createJobDto.projectId,
@@ -120,27 +123,24 @@ export class JobService extends BaseService {
       });
 
       if (checkJob) {
-        throw new BadRequestException('Job already exsists');
+        throw new BadRequestException('Job already exists');
       }
 
-      const jobs = [];
-      createJobDto.targetLanguageIds.forEach((opt) => {
-        jobs.push({
-          ...createJobDto,
-          targetLanguageId: opt,
-          tenantId,
-          createdById: userId,
-        });
-      });
+      const jobs = createJobDto.targetLanguageIds.map((targetLangId) => ({
+        ...createJobDto,
+        targetLanguageId: targetLangId,
+        tenantId,
+        createdById: userId,
+      }));
 
       const createdJobs = await this.jobRepository.bulkCreate(jobs, {
         transaction,
       });
 
-      const usersFromPayload = (createJobDto as any).users || [];
-
+      const usersFromPayload = createJobDto.users || [];
       const jobUserRecords: any[] = [];
-      if (usersFromPayload && usersFromPayload.length > 0) {
+
+      if (usersFromPayload.length > 0) {
         createdJobs.forEach((job: any) => {
           usersFromPayload.forEach((u: any) => {
             jobUserRecords.push({
@@ -150,18 +150,41 @@ export class JobService extends BaseService {
             });
           });
         });
+
+        if (jobUserRecords.length > 0) {
+          await JobUserEntity.bulkCreate(jobUserRecords, {
+            transaction,
+            ignoreDuplicates: true,
+          });
+        }
       }
 
-      if (jobUserRecords.length > 0) {
-        await JobUserEntity.bulkCreate(jobUserRecords, {
-          transaction,
-          ignoreDuplicates: true,
+      // Link lookups to jobs (many-to-many)
+      const lookupIdsFromPayload = createJobDto.lookupIds || [];
+      if (lookupIdsFromPayload.length > 0) {
+        const jobLookupRecords: any[] = [];
+
+        createdJobs.forEach((job: any) => {
+          lookupIdsFromPayload.forEach((lookupId: number) => {
+            jobLookupRecords.push({
+              jobId: job.id,
+              lookupId,
+            });
+          });
         });
+
+        if (jobLookupRecords.length > 0) {
+          await this.sequelize.getRepository(JobLookupEntity).bulkCreate(jobLookupRecords, {
+            transaction,
+            ignoreDuplicates: true,
+          });
+        }
       }
 
       return createdJobs;
     });
   }
+
 
   async createJobFromTool(
     currentUser: CurrentUserDto,
@@ -265,14 +288,33 @@ export class JobService extends BaseService {
         await this.handleStatusTransition(checkJob, updateJobDto.status);
       }
 
-      const { status, ...otherFields } = updateJobDto;
+      const { status, lookupIds, ...otherFields } = updateJobDto;
       Object.assign(checkJob, otherFields, { updatedById: userId });
-
       await checkJob.save({ transaction });
+
+      if (lookupIds && Array.isArray(lookupIds)) {
+        await JobLookupEntity.destroy({
+          where: { jobId: checkJob.id },
+          transaction,
+        });
+
+        const jobLookupRecords = lookupIds.map((lookupId) => ({
+          jobId: checkJob.id,
+          lookupId,
+        }));
+
+        if (jobLookupRecords.length > 0) {
+          await this.sequelize.getRepository(JobLookupEntity).bulkCreate(jobLookupRecords, {
+            transaction,
+            ignoreDuplicates: true,
+          });
+        }
+      }
 
       return checkJob.get({ plain: true });
     });
   }
+
 
   async findJobDetails(currentUser: CurrentUserDto, uuid: string) {
     const { tenantId } = currentUser;
