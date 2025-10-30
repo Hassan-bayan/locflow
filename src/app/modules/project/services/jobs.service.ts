@@ -19,7 +19,6 @@ import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-or
 import { JobStatus } from '../enums/job-status.enum';
 import { JobEntity } from '../entities/job.entity';
 import { Transaction } from 'sequelize';
-// Note: project users are no longer used when creating jobs; assignments come only from payload
 import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { TaskUserEntity } from '../../user/entities/task-users-entity';
 import { TaskEntity } from '../entities/task.entity';

@@ -11,9 +11,6 @@ module.exports = {
     await queryInterface.sequelize.query(
       'DROP TYPE IF EXISTS "enum_jobs_status";',
     );
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS "enum_jobs_toolType";',
-    );
 
     // Create the table
     await queryInterface.createTable('jobs', {
@@ -112,11 +109,6 @@ module.exports = {
         type: Sequelize.STRING,
         allowNull: true,
       },
-      toolType: {
-        type: Sequelize.ENUM,
-        values: ['online', 'offline'],
-        allowNull: true,
-      },
       createdById: {
         type: Sequelize.BIGINT,
         allowNull: true,
@@ -163,9 +155,6 @@ module.exports = {
 
     await queryInterface.sequelize.query(
       'DROP TYPE IF EXISTS "enum_jobs_status";',
-    );
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS "enum_jobs_toolType";',
     );
   },
 };

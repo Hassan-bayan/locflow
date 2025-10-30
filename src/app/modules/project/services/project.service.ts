@@ -27,7 +27,6 @@ import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/cus
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { ClientOfficeService } from '../../client/services/client-office.service';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
-// import { TaskStatusEntity } from '../entities/task-status.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import { JobEntity } from '../entities/job.entity';
 import { TaskEntity } from '../entities/task.entity';

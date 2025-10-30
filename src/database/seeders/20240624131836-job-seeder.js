@@ -29,7 +29,6 @@ module.exports = {
         serviceId: 1,
         jobInstructions: `Instructions for Job${index + 1}`,
         clientService: `Client Service ${index + 1}`,
-        toolType: 'online',
         createdById: 2,
         createdAt: new Date(),
         updatedAt: new Date(),

@@ -19,7 +19,6 @@ import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
 import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
 import { JobStatus } from '../enums/job-status.enum';
-import { ToolType } from '../../../shared/enums/tool-type.enum';
 
 @Table({
   tableName: 'jobs',
@@ -147,12 +146,6 @@ export class JobEntity extends BaseEntity {
     allowNull: true,
   })
   clientService?: string;
-
-  @Column({
-    type: DataType.ENUM(...Object.values(ToolType)),
-    allowNull: true,
-  })
-  toolType?: ToolType;
 
   @ForeignKey(() => UserEntity)
   @Column({
