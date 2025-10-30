@@ -8,6 +8,10 @@ module.exports = {
       'DROP INDEX IF EXISTS "jobs_tenantId_projectId_name";',
     );
 
+    await queryInterface.sequelize.query(
+      'DROP TYPE IF EXISTS "enum_jobs_status";',
+    );
+
     // Create the table
     await queryInterface.createTable('jobs', {
       id: {
@@ -148,5 +152,9 @@ module.exports = {
 
   async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('jobs');
+
+    await queryInterface.sequelize.query(
+      'DROP TYPE IF EXISTS "enum_jobs_status";',
+    );
   },
 };

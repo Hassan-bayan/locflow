@@ -100,7 +100,7 @@ export class TaskService extends BaseService {
 
       const { userId } = currentUser;
 
-      const { files, leTeam, proposalVendors, ...taskData } =
+      const { files, leTeam, proposalVendors, users, ...taskData } =
         createTaskDto as any;
 
       const task = await this.taskRepository.create(
@@ -111,19 +111,18 @@ export class TaskService extends BaseService {
         { transaction: t },
       );
 
-      const jobUsers = await JobUserEntity.findAll({
-        where: { jobId: task.jobId },
-      });
-      if (jobUsers && jobUsers.length > 0) {
-        const taskUserRecords = jobUsers.map((ju: any) => ({
+      if (users && users.length > 0) {
+        const passedTaskUsers = users.map((u: any) => ({
           taskId: task.id,
-          userId: ju.userId,
-          role: ju.role,
+          userId: u.userId,
+          role: u.role,
         }));
-        await this.taskUserModel.bulkCreate(taskUserRecords, {
-          transaction: t,
-          ignoreDuplicates: true,
-        });
+        if (passedTaskUsers.length > 0) {
+          await this.taskUserModel.bulkCreate(passedTaskUsers, {
+            transaction: t,
+            ignoreDuplicates: true,
+          });
+        }
       }
 
       if (uploadedFiles && uploadedFiles.length > 0) {

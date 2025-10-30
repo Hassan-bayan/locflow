@@ -8,7 +8,6 @@ module.exports = {
     );
     const rowCount = countResult[0][0].count;
     if (rowCount < 1) {
-      
       const projects = await queryInterface.sequelize.query(
         `SELECT id FROM "projects"`,
         { type: queryInterface.sequelize.QueryTypes.SELECT },

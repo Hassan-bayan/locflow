@@ -8,10 +8,18 @@ import {
   IsDate,
   Validate,
   IsArray,
-  ArrayNotEmpty,
+  ValidateNested,
 } from 'class-validator';
 import { IsEndDateAfterStartDate } from 'src/app/shared/validations/endDateAfterStartDate';
 
+class UserWithRoleDto {
+  @IsNumber()
+  userId: number;
+
+  @IsOptional()
+  @IsString()
+  role?: string;
+}
 export class CreateProjectDto {
   @ApiProperty()
   @IsNotEmpty()
@@ -71,10 +79,10 @@ export class CreateProjectDto {
   @IsString()
   readonly internalNote?: string;
 
-  @ApiProperty({ type: [Number], required: false })
+  @ApiProperty({ type: [UserWithRoleDto], required: false })
   @IsOptional()
   @IsArray()
-  @ArrayNotEmpty()
-  @IsNumber({}, { each: true })
-  readonly userIds?: number[];
+  @ValidateNested({ each: true })
+  @Type(() => UserWithRoleDto)
+  readonly users?: UserWithRoleDto[];
 }
