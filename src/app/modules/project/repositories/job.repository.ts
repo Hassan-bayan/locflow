@@ -5,6 +5,7 @@ import { JobEntity } from '../entities/job.entity';
 import { Attributes, WhereOptions } from 'sequelize';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { PriceRateEntity } from '../../finance/price-list/entities/price-rate.entity';
+import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 
 @Injectable()
 export class JobRepository extends BaseRepository<JobEntity> {
@@ -69,9 +70,29 @@ export class JobRepository extends BaseRepository<JobEntity> {
         workUnitId: job.calculationUnitId,
       },
       attributes: ['unitPrice'],
+      include: [
+        {
+          model: PriceListEntity,
+          as: 'priceList',
+          attributes: ['id', 'name'],
+          include: [
+            {
+              model: CurrencyEntity,
+              as: 'currency',
+              attributes: ['name', 'symbol'],
+            },
+          ],
+        },
+      ],
     });
 
-    plain.priceRate = priceRate ? priceRate.unitPrice : null;
+    plain.priceRate = priceRate
+      ? {
+        unitPrice: priceRate.unitPrice,
+        currencyName: priceRate.priceList?.currency?.name ?? null,
+        currencySymbol: priceRate.priceList?.currency?.symbol ?? null,
+      }
+      : null;
 
     if (Array.isArray(plain.users)) {
       plain.users = plain.users.map((u: any) => {
