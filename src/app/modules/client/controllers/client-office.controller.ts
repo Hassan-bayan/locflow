@@ -49,12 +49,12 @@ export class ClientOfficeController {
     );
   }
 
-  @Get(':officeId/price-list')
+  @Get(':officeUUID/price-list')
   async getListPriceList(
     @GetUser('tenantId') user: CurrentUserDto,
-    @Param('officeId') officeId: string,
+    @Param('officeUUID') officeUUID: string,
   ) {
-    return await this.clientOfficeService.getListPriceList(user, officeId);
+    return await this.clientOfficeService.getListPriceList(user, officeUUID);
   }
 
   @Get(':uuid')

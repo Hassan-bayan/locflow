@@ -115,8 +115,47 @@ module.exports = {
             createdAt: now,
             updatedAt: now,
           },
+          {
+            name: 'Educational Translation Rates',
+            priceListableType: 'client',
+            priceListableId: 1,
+            tenantId: 1,
+            currencyId: 1,
+            active: true,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            name: 'Industrial Translation Rates',
+            priceListableType: 'client',
+            priceListableId: 2,
+            tenantId: 1,
+            currencyId: 1,
+            active: true,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            name: 'Mechanical Translation Rates',
+            priceListableType: 'client',
+            priceListableId: 3,
+            tenantId: 1,
+            currencyId: 1,
+            active: true,
+            createdAt: now,
+            updatedAt: now,
+          },
+          {
+            name: 'Surgerical Translation Rates',
+            priceListableType: 'client',
+            priceListableId: 4,
+            tenantId: 1,
+            currencyId: 1,
+            active: true,
+            createdAt: now,
+            updatedAt: now,
+          },
         ];
-
         await queryInterface.bulkInsert('price_lists', priceLists, {
           transaction,
         });
