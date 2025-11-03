@@ -4,6 +4,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import { JobEntity } from '../entities/job.entity';
 import { Attributes, WhereOptions } from 'sequelize';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
+import { PriceRateEntity } from '../../finance/price-list/entities/price-rate.entity';
 
 @Injectable()
 export class JobRepository extends BaseRepository<JobEntity> {
@@ -16,7 +17,7 @@ export class JobRepository extends BaseRepository<JobEntity> {
 
   async findJobDetails(
     filters: WhereOptions<Attributes<JobEntity>>,
-  ): Promise<JobEntity> {
+  ): Promise<any> {
     const job = await this.jobModel.findOne({
       where: filters,
       include: [
@@ -28,12 +29,7 @@ export class JobRepository extends BaseRepository<JobEntity> {
           association: 'users',
           attributes: ['id', 'firstName', 'lastName', 'email'],
           through: { attributes: ['role'] },
-          include: [
-            {
-              association: 'role',
-              attributes: ['id', 'name'],
-            },
-          ],
+          include: [{ association: 'role', attributes: ['id', 'name'] }],
         },
         {
           association: 'purchaseOrders',
@@ -54,17 +50,30 @@ export class JobRepository extends BaseRepository<JobEntity> {
           ],
         },
         {
-          association: 'lookups', // <-- added lookups
+          association: 'lookups',
           attributes: ['id', 'name', 'lookupType'],
-          through: { attributes: [] }, // hide junction table attributes
+          through: { attributes: [] },
         },
       ],
     });
 
-    const plain = job?.get({ plain: true }) ?? null;
+    if (!job) return null;
 
-    // Format users to include role properly
-    if (plain && Array.isArray(plain.users)) {
+    const plain = job.get({ plain: true });
+
+    const priceRate = await PriceRateEntity.findOne({
+      where: {
+        sourceLanguageId: job.sourceLanguageId,
+        targetLanguageId: job.targetLanguageId,
+        serviceId: job.serviceId,
+        workUnitId: job.calculationUnitId,
+      },
+      attributes: ['unitPrice'],
+    });
+
+    plain.priceRate = priceRate ? priceRate.unitPrice : null;
+
+    if (Array.isArray(plain.users)) {
       plain.users = plain.users.map((u: any) => {
         const junctionKey = Object.keys(u).find(
           (k) => typeof u[k] === 'object' && !['role'].includes(k),
@@ -78,7 +87,7 @@ export class JobRepository extends BaseRepository<JobEntity> {
           lastName: u.lastName,
           email: u.email,
           role: junctionRole ?? userRoleName ?? null,
-        } as any;
+        };
       });
     }
 
