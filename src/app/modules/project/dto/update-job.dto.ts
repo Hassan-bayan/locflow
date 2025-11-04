@@ -4,7 +4,7 @@ import { IsEnum, IsNumber, IsOptional } from 'class-validator';
 import { JobStatus } from '../enums/job-status.enum';
 
 export class UpdateJobDto extends PartialType(CreateJobDto) {
-  
+
   @IsOptional()
   @IsNumber()
   readonly targetLanguageId?: number;
@@ -19,4 +19,7 @@ export class UpdateJobDto extends PartialType(CreateJobDto) {
   @IsEnum(JobStatus)
   readonly status?: JobStatus;
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  readonly customUnitPrice?: number
 }

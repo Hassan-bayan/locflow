@@ -96,6 +96,10 @@ module.exports = {
         allowNull: false,
         type: Sequelize.FLOAT,
       },
+      customUnitPrice: {
+        type: Sequelize.DECIMAL,
+        allowNull: true,
+      },
       jobInstructions: {
         type: Sequelize.TEXT,
         allowNull: true,

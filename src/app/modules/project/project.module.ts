@@ -28,14 +28,14 @@ import { LETaskTeamMemberEntity } from './entities/le-team-task-.entity';
 import { UserEntity } from '../user/entities/user.entity';
 import { TaskUserEntity } from '../user/entities/task-users-entity';
 import { NotificationGateway } from './services/notification-gateway';
-import { CurrencyService } from '../setting/currency/currency.service';
-import { CurrencyRepository } from '../setting/currency/repositories/currency.repository';
-import { CurrencyExchangeHistoryRepository } from '../setting/currency/repositories/currency-exchange-history.repository';
 import { CurrencyModule } from '../setting/currency/currency.module';
-import { CurrencyEntity } from '../setting/currency/entities/currency.entity';
 import { TaskStatusTemplateEntity } from './entities/task-status.entity';
 import { ProjectTaskStatusEntity } from './entities/project-task-status.entity';
 import { JobLookupEntity } from './entities/job-lookup.entity';
+import { PurchaseOrderService } from '../finance/purchase-order/purchase-order.service';
+import { PurchaseOrder } from '../finance/purchase-order/entities/purchase-order.entity';
+import { PurchaseOrderRepository } from '../finance/purchase-order/repositories/payment-method.repository';
+import { PurchaseOrderJobEntity } from '../finance/purchase-order/entities/purchase-order-job.entity';
 
 @Module({
   imports: [
@@ -48,7 +48,7 @@ import { JobLookupEntity } from './entities/job-lookup.entity';
       LETaskTeamMemberEntity,
       UserEntity,
       ProjectTaskStatusEntity,
-      TaskUserEntity,JobLookupEntity
+      TaskUserEntity,JobLookupEntity, PurchaseOrder, PurchaseOrderJobEntity
     ]),
     UserModule,
     LookupModule,
@@ -71,6 +71,8 @@ import { JobLookupEntity } from './entities/job-lookup.entity';
     TaskService,
     AddOnesService,
     NotificationGateway,
+    PurchaseOrderService,
+    PurchaseOrderRepository
   ],
   exports: [ProjectService, JobService],
 })

@@ -24,6 +24,7 @@ import { TaskUserEntity } from '../../user/entities/task-users-entity';
 import { TaskEntity } from '../entities/task.entity';
 import { UpdateJobUsersDto } from '../dto/update-job-users.dto';
 import { JobLookupEntity } from '../entities/job-lookup.entity';
+import { PurchaseOrderService } from '../../finance/purchase-order/purchase-order.service';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -33,6 +34,7 @@ export class JobService extends BaseService {
     private readonly calcUnitService: CalculationUnitService,
     private readonly langService: LanguageService,
     private readonly serviceService: ServiceService,
+    private readonly poService: PurchaseOrderService,
     private readonly sequelize: Sequelize,
   ) {
     super(jobRepository);
@@ -225,8 +227,15 @@ export class JobService extends BaseService {
     });
 
     if (!po) {
-      throw new BadRequestException('tenancy mismatch');
+      throw new BadRequestException('Tenancy mismatch');
     }
+
+    await this.poService.validatePurchaseOrderTotalPrice(
+      checkJob.tenantId,
+      checkJob.id,
+      po.totalPrice,
+      transaction,
+    );
 
     const exists = await PurchaseOrderJobEntity.findOne({
       where: {

@@ -131,6 +131,12 @@ export class JobEntity extends BaseEntity {
     allowNull: false,
   })
   workQuantity: number;
+  
+  @Column({
+    type: DataType.DECIMAL(10, 2),
+    allowNull: true,
+  })
+  customUnitPrice: number;
 
   @Column({
     type: DataType.TEXT,

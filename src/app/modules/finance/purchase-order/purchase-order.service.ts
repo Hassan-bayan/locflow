@@ -11,7 +11,7 @@ import { CurrencyEntity } from '../../setting/currency/entities/currency.entity'
 import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { ClientEntity } from '../../client/entities/client.entity';
 import { PurchaseOrderQueryDto } from './dto/po-query.dto';
-import { col, fn, literal } from 'sequelize';
+import { col, fn, literal, Transaction } from 'sequelize';
 import { UserEntity } from '../../user/entities/user.entity';
 import { JobStatus } from '../../project/enums/job-status.enum';
 import { PurchaseOrder, PurchaseStatusEnum } from './entities/purchase-order.entity';
@@ -106,55 +106,26 @@ export class PurchaseOrderService extends BaseService {
     user: CurrentUserDto,
     createPurchaseOrderDto: CreatePurchaseOrderDto,
   ) {
-    const { tenantId } = user;
-    const { userId } = user
-
+    const { tenantId, userId } = user;
     const transaction = await this.sequelize.transaction();
 
     try {
-      const checkIfExists = await this.purchaseOrderRepository.findOneBy(
-        { tenantId, code: createPurchaseOrderDto.code },
-      );
+      // 🔹 Check if code already exists
+      const checkIfExists = await this.purchaseOrderRepository.findOneBy({
+        tenantId,
+        code: createPurchaseOrderDto.code,
+      });
 
       if (checkIfExists) {
         throw new BadRequestException(`This code already exists.`);
       }
 
-      // Validate totalPrice against sum of task vendor costs if jobId is provided
-      if (createPurchaseOrderDto.jobId) {
-        const job = await JobEntity.findOne({
-          where: {
-            id: createPurchaseOrderDto.jobId,
-            tenantId
-          },
-          include: [
-            {
-              model: TaskEntity,
-              as: 'tasks',
-              attributes: ['id', 'vendorCost'],
-            }
-          ],
-          transaction,
-        });
-
-        if (!job) {
-          throw new BadRequestException(`Job with ID ${createPurchaseOrderDto.jobId} not found.`);
-        }
-
-        // Calculate sum of vendor costs from all tasks
-        const totalVendorCost = job.tasks.reduce((sum, task) => {
-          return sum + (parseFloat(task.vendorCost?.toString() || '0'));
-        }, 0);
-
-        // Compare with PO totalPrice (allowing for small floating point differences)
-        const priceDifference = Math.abs(totalVendorCost - createPurchaseOrderDto.totalPrice);
-
-        if (priceDifference > 0.01) { // tolerance of 0.01 for floating point comparison
-          throw new BadRequestException(
-            `Purchase Order total price (${createPurchaseOrderDto.totalPrice}) must equal the sum of task vendor costs (${totalVendorCost.toFixed(2)}).`
-          );
-        }
-      }
+      await this.validatePurchaseOrderTotalPrice(
+        tenantId,
+        createPurchaseOrderDto.jobId,
+        createPurchaseOrderDto.totalPrice,
+        transaction,
+      );
 
       const po = await this.purchaseOrderRepository.create(
         { ...createPurchaseOrderDto, tenantId, createdById: userId },
@@ -166,6 +137,7 @@ export class PurchaseOrderService extends BaseService {
           { status: JobStatus.Completed },
           { where: { id: createPurchaseOrderDto.jobId }, transaction },
         );
+
         await this.purchaseOrderJobModel.create(
           { purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
           { transaction },
@@ -173,11 +145,45 @@ export class PurchaseOrderService extends BaseService {
       }
 
       await transaction.commit();
-
       return po;
     } catch (error) {
       await transaction.rollback();
       throw error;
+    }
+  }
+
+  async validatePurchaseOrderTotalPrice(
+    tenantId: number,
+    jobId: number,
+    poTotalPrice: number,
+    transaction?: Transaction,
+  ) {
+    if (!jobId) return;
+
+    const job = await JobEntity.findOne({
+      where: { id: jobId, tenantId },
+      include: [
+        {
+          model: TaskEntity,
+          as: 'tasks',
+          attributes: ['id', 'vendorCost'],
+        },
+      ],
+      transaction,
+    });
+
+    if (!job) {
+      throw new BadRequestException(`Job with ID ${jobId} not found.`);
+    }
+
+    const totalVendorCost = job.tasks.reduce((sum, task) => {
+      return sum + parseFloat(task.vendorCost?.toString() || '0');
+    }, 0);
+
+    if (poTotalPrice <= totalVendorCost) {
+      throw new BadRequestException(
+        `Purchase Order total price (${poTotalPrice}) must be greater than the sum of task vendor costs (${totalVendorCost.toFixed(2)}).`,
+      );
     }
   }
 
