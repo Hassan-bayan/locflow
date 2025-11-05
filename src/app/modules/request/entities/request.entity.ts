@@ -64,10 +64,10 @@ export class RequestEntity extends BaseEntity {
 
   @Column({
     type: DataType.ENUM,
-    values: ['vm', 'le', 'dtp'],
+    values: ['vm', 'le', 'dtp', 'quote_request'],
     allowNull: false,
     field: 'request_type',
-    comment: 'VM Request, Language Expert, Desktop Publishing',
+    comment: 'VM Request, Language Expert, Desktop Publishing, Quote Request',
   })
   requestType: string;
 

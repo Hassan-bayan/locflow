@@ -14,6 +14,7 @@ import { ClientModule } from './modules/client/client.module';
 import { ProjectModule } from './modules/project/project.module';
 import { VendorModule } from './modules/vendor/vendor.module';
 import { QuotationModule } from './modules/quotation/quotation.module';
+import { QuoteModule } from './modules/quote/quote.module';
 import { EnvModule } from './shared/config/env/env.module';
 import { DbModule } from './shared/config/db/db.module';
 import { FileManagerModule } from './modules/file-manager/file-manager.module';
@@ -43,6 +44,7 @@ import { RequestModule } from './modules/request/request.module';
     VendorModule,
     ProjectModule,
     QuotationModule,
+    QuoteModule,
     FileManagerModule,
     FinanceModule,
     RequestModule,

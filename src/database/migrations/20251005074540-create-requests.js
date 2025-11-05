@@ -3,6 +3,9 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
+    await queryInterface.sequelize.query(
+      'DROP TYPE IF EXISTS "enum_requests_request_type";',
+    );
     await queryInterface.createTable('requests', {
       id: {
         allowNull: false,
@@ -25,7 +28,7 @@ module.exports = {
         allowNull: true,
       },
       request_type: {
-        type: Sequelize.ENUM('vm', 'le', 'dtp'),
+        type: Sequelize.ENUM('vm', 'le', 'dtp', 'quote_request'),
         allowNull: false,
         comment: 'VM Request, Language Expert, Desktop Publishing',
       },
