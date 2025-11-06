@@ -16,44 +16,44 @@ export class CreateQuoteDto {
   @IsString()
   readonly name: string;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Client ID should not be empty' })
   @IsNumber()
   readonly clientId: number;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Client office ID should not be empty' })
   @IsNumber()
   readonly clientOfficeId: number;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Account ID should not be empty' })
   @IsNumber()
   readonly accountId: number;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Start date should not be empty' })
   @IsDate()
   @Type(() => Date)
   readonly startDate: Date;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'End date should not be empty' })
   @IsDate()
   @Type(() => Date)
   @Validate(IsEndDateAfterStartDate)
   readonly endDate: Date;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Source language ID should not be empty' })
   @IsNumber()
   readonly sourceLanguageId: number;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Target language IDs should not be empty' })
   @IsArray()
   @ArrayMinSize(1)
   @IsNumber({}, { each: true })
   readonly targetLanguageIds: number[];
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Calculation unit ID should not be empty' })
   @IsNumber()
   readonly calculationUnitId: number;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Work quantity should not be empty' })
   @IsNumber()
   readonly workQuantity: number;
 
@@ -61,7 +61,7 @@ export class CreateQuoteDto {
   @IsString()
   readonly clientService?: string;
 
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Field should not be empty' })
   @IsString()
   readonly field: string;
 

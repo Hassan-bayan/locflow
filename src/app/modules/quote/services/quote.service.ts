@@ -406,7 +406,6 @@ export class QuoteService extends BaseService {
     }
 
     return await this.sequelize.transaction(async () => {
-      // Validate that the quote's client exists
       await this.clientService.findOneById(user, quote.clientId);
 
       let project;
@@ -430,17 +429,6 @@ export class QuoteService extends BaseService {
           );
         }
       } else {
-        if (!convertDto.startDate || !convertDto.endDate) {
-          throw new BadRequestException(
-            'Start date and end date are required when creating a new project',
-          );
-        }
-
-        if (!quote.clientOfficeId) {
-          throw new BadRequestException(
-            'Quote must have a client office to create a project',
-          );
-        }
         const timestamp = new Date().getTime();
         const projectName = `${quote.name} - ${timestamp}`;
 
