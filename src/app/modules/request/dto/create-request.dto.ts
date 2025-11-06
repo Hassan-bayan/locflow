@@ -46,9 +46,9 @@ export class CreateRequestDto {
   @IsOptional()
   description?: string;
 
-  @IsEnum(['vm', 'le', 'dtp'])
+  @IsEnum(['vm', 'le', 'dtp', 'quote_request'])
   @IsNotEmpty()
-  requestType: 'vm' | 'le' | 'dtp';
+  requestType: 'vm' | 'le' | 'dtp' | 'quote_request';
 
   @IsString()
   @IsNotEmpty()

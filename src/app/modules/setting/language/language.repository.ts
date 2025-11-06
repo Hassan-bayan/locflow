@@ -26,13 +26,14 @@ export class LanguageRepository extends BaseRepository<LanguageEntity> {
     return lang;
   }
 
-  async findByIdsIn( filters: Array<number>) {
+  async findByIdsIn(filters: Array<number>, attributes?: string[]) {
     const lang = await this.langModel.findAll({
       where: {
         id: {
           [Op.in]: filters,
         },
       },
+      ...(attributes && { attributes }),
     });
 
     return lang;
