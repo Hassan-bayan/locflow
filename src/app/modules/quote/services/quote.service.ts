@@ -10,7 +10,7 @@ import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
 import { CreateQuoteDto } from '../dtos/create-quote.dto';
 import { Sequelize } from 'sequelize-typescript';
 import { UpdateQuoteDto } from '../dtos/update-quote.dto';
-import { ClientService } from 'src/app/modules/client/services/client.service';
+import { ClientOfficeService } from 'src/app/modules/client/services/client-office.service';
 import { PaginationDto } from 'src/app/shared/dtos/pagination.dto';
 import {
   QuoteFileDirection,
@@ -29,7 +29,7 @@ export class QuoteService extends BaseService {
   constructor(
     private readonly quoteRepository: QuoteRepository,
     private readonly sequelize: Sequelize,
-    private readonly clientService: ClientService,
+    private readonly clientOfficeService: ClientOfficeService,
     private readonly requestService: RequestService,
     private readonly projectService: ProjectService,
     private readonly jobService: JobService,
@@ -47,12 +47,14 @@ export class QuoteService extends BaseService {
     const result = await this.quoteRepository.findAllBy(paginationDto, {
       relations: [
         {
-          association: 'client',
-          attributes: ['id', 'name'],
-        },
-        {
           association: 'clientOffice',
           attributes: ['id', 'name'],
+          include: [
+            {
+              association: 'client',
+              attributes: ['name'],
+            },
+          ],
         },
         {
           association: 'createdBy',
@@ -100,10 +102,9 @@ export class QuoteService extends BaseService {
     return await this.sequelize.transaction(async () => {
       const { userId, tenantId } = currentUser;
 
-      // Validate client
-      await this.clientService.findOneById(
+      await this.clientOfficeService.findOneById(
         currentUser,
-        createQuoteDto.clientId,
+        createQuoteDto.clientOfficeId,
       );
 
       // Validate source language
@@ -132,12 +133,14 @@ export class QuoteService extends BaseService {
       {
         relations: [
           {
-            association: 'client',
-            attributes: ['id', 'name'],
-          },
-          {
             association: 'clientOffice',
             attributes: ['id', 'name'],
+            include: [
+              {
+                association: 'client',
+                attributes: ['name'],
+              },
+            ],
           },
           {
             association: 'createdBy',
@@ -201,10 +204,11 @@ export class QuoteService extends BaseService {
         throw new NotFoundException('Quote not found');
       }
 
-      if (updateQuoteDto.clientId) {
-        await this.clientService.findOneById(
+      // Validate client office if it's being updated
+      if (updateQuoteDto.clientOfficeId) {
+        await this.clientOfficeService.findOneById(
           currentUser,
-          updateQuoteDto.clientId,
+          updateQuoteDto.clientOfficeId,
         );
       }
 
@@ -345,8 +349,7 @@ export class QuoteService extends BaseService {
           ? quote.startDate.toISOString()
           : undefined,
         clientInfo: {
-          clientId: quote.clientId,
-          clientName: quote.client?.name || '',
+          clientName: quote.clientOffice?.client?.name || '',
           clientService: quote.clientService || '',
         },
         people: quote.createdById ? [quote.createdById.toString()] : [],
@@ -406,7 +409,7 @@ export class QuoteService extends BaseService {
     }
 
     return await this.sequelize.transaction(async () => {
-      await this.clientService.findOneById(user, quote.clientId);
+      await this.clientOfficeService.findOneById(user, quote.clientOfficeId);
 
       let project;
 
@@ -429,6 +432,12 @@ export class QuoteService extends BaseService {
           );
         }
       } else {
+        if (!convertDto.startDate || !convertDto.endDate) {
+          throw new BadRequestException(
+            'Start date and end date are required when creating a new project',
+          );
+        }
+
         const timestamp = new Date().getTime();
         const projectName = `${quote.name} - ${timestamp}`;
 

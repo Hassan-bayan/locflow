@@ -44,15 +44,6 @@ module.exports = {
         },
         onDelete: 'SET NULL',
       },
-      clientId: {
-        allowNull: false,
-        type: Sequelize.BIGINT,
-        references: {
-          model: 'clients',
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
-      },
       clientOfficeId: {
         type: Sequelize.BIGINT,
         allowNull: true,

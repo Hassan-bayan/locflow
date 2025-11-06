@@ -7,7 +7,6 @@ import {
   Table,
 } from 'sequelize-typescript';
 import { BaseEntity } from 'src/app/shared/classes/base-entity';
-import { ClientEntity } from '../../client/entities/client.entity';
 import { UserEntity } from '../../user/entities/user.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
@@ -55,29 +54,16 @@ export class QuoteEntity extends BaseEntity {
   })
   createdBy: UserEntity;
 
-  @ForeignKey(() => ClientEntity)
-  @Column({
-    type: DataType.BIGINT,
-    allowNull: false,
-  })
-  clientId: number;
-
-  @BelongsTo(() => ClientEntity, {
-    foreignKey: 'clientId',
-    onDelete: 'CASCADE',
-  })
-  client: ClientEntity;
-
   @ForeignKey(() => ClientOfficeEntity)
   @Column({
     type: DataType.BIGINT,
-    allowNull: true,
+    allowNull: false,
   })
   clientOfficeId: number;
 
   @BelongsTo(() => ClientOfficeEntity, {
     foreignKey: 'clientOfficeId',
-    onDelete: 'SET NULL',
+    onDelete: 'CASCADE',
   })
   clientOffice: ClientOfficeEntity;
 

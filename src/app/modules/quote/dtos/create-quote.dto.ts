@@ -15,11 +15,6 @@ export class CreateQuoteDto {
   @IsNotEmpty()
   @IsString()
   readonly name: string;
-
-  @IsNotEmpty({ message: 'Client ID should not be empty' })
-  @IsNumber()
-  readonly clientId: number;
-
   @IsNotEmpty({ message: 'Client office ID should not be empty' })
   @IsNumber()
   readonly clientOfficeId: number;
