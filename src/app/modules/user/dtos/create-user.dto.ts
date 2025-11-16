@@ -6,11 +6,13 @@ import {
   IsOptional,
   IsEnum,
   IsNumber,
-  Validate
+  Validate,
+  Min,
+  Max
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { AssignRoleDto } from './assign-role.dto';
-import { Gender } from 'src/app/shared/enums/gender.enum';
+import { Gender } from '../../../../app/shared/enums/gender.enum';
 import { TenantIdAllowedForRolesConstraint } from './tenantId-allowed-for-roles.dto';
 
 export class CreateUserDto extends AssignRoleDto {
@@ -66,4 +68,17 @@ export class CreateUserDto extends AssignRoleDto {
   @IsNumber()
   // @Validate(TenantIdAllowedForRolesConstraint)
   tenantId?: number;
+
+  @ApiProperty({
+    type: Number,
+    required: false,
+    description: 'Margin percentage',
+    example: 10,
+  })
+  @IsOptional()
+  @IsNumber()
+  @Min(1)
+  @Max(100)
+  readonly margin?: number;
+
 }

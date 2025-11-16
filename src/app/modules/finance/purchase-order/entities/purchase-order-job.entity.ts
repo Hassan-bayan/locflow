@@ -1,4 +1,4 @@
-import { Table, Column, ForeignKey, Model, BelongsTo } from 'sequelize-typescript';
+import { Table, Column, ForeignKey, Model, BelongsTo, AllowNull, DataType } from 'sequelize-typescript';
 import { PurchaseOrder } from './purchase-order.entity';
 import { JobEntity } from '../../../../../app/modules/project/entities/job.entity';
 
@@ -20,4 +20,9 @@ export class PurchaseOrderJobEntity extends Model<PurchaseOrderJobEntity> {
 
     @BelongsTo(() => JobEntity)
     job: JobEntity;
+
+    @Column({
+        allowNull: false,
+    })
+    jobPrice: number;
 }

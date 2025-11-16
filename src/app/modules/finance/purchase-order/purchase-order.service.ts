@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, forwardRef, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CreatePurchaseOrderDto, UpdatePurchaseOrderDto } from './dto/create-purchase-order.dto';
 import { BaseService } from '../../../../app/shared/classes/base-service';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
@@ -15,7 +15,10 @@ import { col, fn, literal, Transaction } from 'sequelize';
 import { UserEntity } from '../../user/entities/user.entity';
 import { JobStatus } from '../../project/enums/job-status.enum';
 import { PurchaseOrder, PurchaseStatusEnum } from './entities/purchase-order.entity';
-import { TaskEntity } from '../../project/entities/task.entity';
+import { JobService } from '../../project/services/jobs.service';
+import { validatePurchaseOrderTotalPriceWithVendorCost } from './validations/po-price-with-vendor-cost';
+import { validateJobPriceWithJobVendorCost } from './validations/job-price-with-vendor-cost';
+import { validateAndUpdateJobPOStatus } from './validations/update-job-po-status';
 
 @Injectable()
 export class PurchaseOrderService extends BaseService {
@@ -23,9 +26,8 @@ export class PurchaseOrderService extends BaseService {
     private readonly purchaseOrderRepository: PurchaseOrderRepository,
     @InjectModel(PurchaseOrderJobEntity)
     private readonly purchaseOrderJobModel: typeof PurchaseOrderJobEntity,
-    // private readonly sequelize: Sequelize,
     @InjectConnection() private readonly sequelize: Sequelize,
-
+    @Inject(forwardRef(() => JobService)) private readonly jobService: JobService,
   ) {
     super(purchaseOrderRepository);
   }
@@ -110,7 +112,6 @@ export class PurchaseOrderService extends BaseService {
     const transaction = await this.sequelize.transaction();
 
     try {
-      // 🔹 Check if code already exists
       const checkIfExists = await this.purchaseOrderRepository.findOneBy({
         tenantId,
         code: createPurchaseOrderDto.code,
@@ -120,12 +121,16 @@ export class PurchaseOrderService extends BaseService {
         throw new BadRequestException(`This code already exists.`);
       }
 
-      await this.validatePurchaseOrderTotalPrice(
+      const checkJob = await validatePurchaseOrderTotalPriceWithVendorCost(
         tenantId,
         createPurchaseOrderDto.jobId,
         createPurchaseOrderDto.totalPrice,
+        createPurchaseOrderDto.currencyId,
         transaction,
       );
+
+      // ✅ Correct usage with options object
+      await validateJobPriceWithJobVendorCost(checkJob, { createPurchaseOrderDto });
 
       const po = await this.purchaseOrderRepository.create(
         { ...createPurchaseOrderDto, tenantId, createdById: userId },
@@ -139,10 +144,16 @@ export class PurchaseOrderService extends BaseService {
         );
 
         await this.purchaseOrderJobModel.create(
-          { purchaseOrderId: po.id, jobId: createPurchaseOrderDto.jobId },
+          {
+            purchaseOrderId: po.id,
+            jobId: createPurchaseOrderDto.jobId,
+            jobPrice: createPurchaseOrderDto.jobPrice,
+          },
           { transaction },
         );
       }
+
+      await validateAndUpdateJobPOStatus(checkJob.id, transaction);
 
       await transaction.commit();
       return po;
@@ -152,40 +163,7 @@ export class PurchaseOrderService extends BaseService {
     }
   }
 
-  async validatePurchaseOrderTotalPrice(
-    tenantId: number,
-    jobId: number,
-    poTotalPrice: number,
-    transaction?: Transaction,
-  ) {
-    if (!jobId) return;
 
-    const job = await JobEntity.findOne({
-      where: { id: jobId, tenantId },
-      include: [
-        {
-          model: TaskEntity,
-          as: 'tasks',
-          attributes: ['id', 'vendorCost'],
-        },
-      ],
-      transaction,
-    });
-
-    if (!job) {
-      throw new BadRequestException(`Job with ID ${jobId} not found.`);
-    }
-
-    const totalVendorCost = job.tasks.reduce((sum, task) => {
-      return sum + parseFloat(task.vendorCost?.toString() || '0');
-    }, 0);
-
-    if (poTotalPrice <= totalVendorCost) {
-      throw new BadRequestException(
-        `Purchase Order total price (${poTotalPrice}) must be greater than the sum of task vendor costs (${totalVendorCost.toFixed(2)}).`,
-      );
-    }
-  }
 
   async findPOByUuId(user: CurrentUserDto, uuid: string) {
     const { tenantId } = user;

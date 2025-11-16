@@ -84,6 +84,12 @@ module.exports = {
         allowNull: true,
         type: Sequelize.DATE,
       },
+      margin: {
+        type: Sequelize.FLOAT,
+        allowNull: true,
+        defaultValue: null,
+        comment: 'Margin percentage for the user',
+      },
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,

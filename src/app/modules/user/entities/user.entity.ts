@@ -10,12 +10,12 @@ import {
   HasOne,
   AfterCreate,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
-import { Gender } from 'src/app/shared/enums/gender.enum';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
+import { Gender } from '../../../../app/shared/enums/gender.enum';
 import { RoleEntity } from './role.entity';
 import { PermissionEntity } from './permission.entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
-import { hashPasswordUtil } from 'src/app/shared/utils/hash.util';
+import { hashPasswordUtil } from '../../../../app/shared/utils/hash.util';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
 import { ClientEntity } from '../../client/entities/client.entity';
 import { ProjectUserEntity } from './project-users.entity';
@@ -89,6 +89,14 @@ export class UserEntity extends BaseEntity {
   @Column({ allowNull: true, })
   lastLoginTime: Date;
 
+  @Column({
+    allowNull: true,
+    type: DataType.FLOAT,
+    defaultValue: null,
+    comment: 'Margin percentage for the user',
+  })
+  margin?: number;
+
   @ForeignKey(() => RoleEntity)
   @Column({
     allowNull: true,
@@ -137,12 +145,11 @@ export class UserEntity extends BaseEntity {
   projects: ProjectEntity[];
 
   @BelongsToMany(() => TaskEntity, {
-  through: () => LETaskTeamMemberEntity,
-  foreignKey: 'userId',
-  otherKey: 'taskId',
-})
-tasks?: TaskEntity[];
-
+    through: () => LETaskTeamMemberEntity,
+    foreignKey: 'userId',
+    otherKey: 'taskId',
+  })
+  tasks?: TaskEntity[];
 
   @BeforeCreate
   @BeforeUpdate
@@ -163,4 +170,3 @@ tasks?: TaskEntity[];
   //   });
   // }
 }
-

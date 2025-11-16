@@ -1,5 +1,6 @@
 'use strict';
 
+/** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
     await queryInterface.createTable('purchase_order_jobs', {
@@ -22,6 +23,10 @@ module.exports = {
         },
         onUpdate: 'CASCADE',
         onDelete: 'CASCADE',
+      },
+      jobPrice: {
+        type: Sequelize.DECIMAL(10, 2),
+        allowNull: false,
       },
     });
 

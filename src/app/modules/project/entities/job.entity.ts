@@ -21,6 +21,7 @@ import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/pu
 import { JobStatus } from '../enums/job-status.enum';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { JobLookupEntity } from './job-lookup.entity';
+import { JobPOStatus } from '../enums/job-po-status.enum';
 
 @Table({
   tableName: 'jobs',
@@ -131,12 +132,16 @@ export class JobEntity extends BaseEntity {
     allowNull: false,
   })
   workQuantity: number;
-  
+
   @Column({
-    type: DataType.DECIMAL(10, 2),
+    type: DataType.JSON,
     allowNull: true,
+    defaultValue: null,
   })
-  customUnitPrice: number;
+  customTotalPrice: {
+    price: number;
+    currencyId: number;
+  } | null;
 
   @Column({
     type: DataType.TEXT,
@@ -148,6 +153,12 @@ export class JobEntity extends BaseEntity {
     defaultValue: JobStatus.New,
   })
   status: JobStatus;
+
+  @Column({
+    type: DataType.ENUM(...Object.values(JobPOStatus)),
+    defaultValue: JobPOStatus.Pending,
+  })
+  purchaseOrderStatus: JobPOStatus;
 
   @Column({
     type: DataType.STRING,

@@ -23,6 +23,18 @@ class UserWithRoleDto {
   role?: string;
 }
 
+export class CustomPriceDto {
+  @ApiProperty({ required: true })
+  @IsNotEmpty()
+  @IsNumber()
+  readonly price: number;
+
+  @ApiProperty({ required: true })
+  @IsNotEmpty()
+  @IsNumber()
+  readonly currencyId: number;
+}
+
 export class CreateJobDto {
   @ApiProperty()
   @IsNotEmpty()
@@ -97,4 +109,9 @@ export class CreateJobDto {
   @IsNumber({}, { each: true })
   readonly lookupIds?: number[];
 
+  @ApiProperty({ type: CustomPriceDto, required: false })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => CustomPriceDto)
+  readonly customTotalPrice?: CustomPriceDto;
 }

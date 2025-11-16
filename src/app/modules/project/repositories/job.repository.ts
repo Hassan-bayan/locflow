@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { BaseRepository } from '../../../../app/shared/classes/base-repository';
 import { InjectModel } from '@nestjs/sequelize';
 import { JobEntity } from '../entities/job.entity';
 import { Attributes, WhereOptions } from 'sequelize';
@@ -41,7 +41,7 @@ export class JobRepository extends BaseRepository<JobEntity> {
             'attachmentUrl',
             'referenceLink',
           ],
-          through: { attributes: [] },
+          through: { attributes: ['jobPrice'] },
           include: [
             {
               model: CurrencyEntity,

@@ -4,13 +4,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { CreateCurrencyDto } from './dto/create-currency.dto';
-import { Filter } from 'src/app/shared/dtos/pagination.dto';
+import { Filter } from '../../../../app/shared/dtos/pagination.dto';
 import { CurrencyRepository } from './repositories/currency.repository';
 import { CreateCurrencyExchangeHistoryDto } from './dto/create-currency-exchange-history.dto';
 import { CurrencyExchangeHistoryRepository } from './repositories/currency-exchange-history.repository';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { UpdateCurrencyDto } from './dto/update-currency.dto';
-import { BaseService } from 'src/app/shared/classes/base-service';
+import { BaseService } from '../../../../app/shared/classes/base-service';
 
 @Injectable()
 export class CurrencyService extends BaseService {
@@ -46,7 +46,7 @@ export class CurrencyService extends BaseService {
     }
     return await this.currencyRepository.create({
       ...createCurrencyDto,
-      tenantId,
+      // tenantId,
     });
   }
 

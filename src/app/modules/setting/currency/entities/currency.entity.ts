@@ -1,14 +1,11 @@
-import { TenantEntity } from 'src/app/modules/tenant/entities/tenant.entity';
 import { ExchangeRateHistoryEntity } from './currency-exchange-history.entity';
 import {
-  BelongsTo,
   Column,
   DataType,
-  ForeignKey,
   HasMany,
   Table,
 } from 'sequelize-typescript';
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { BaseEntity } from '../../../../../app/shared/classes/base-entity';
 
 @Table({
   tableName: 'currencies',
@@ -25,9 +22,6 @@ import { BaseEntity } from 'src/app/shared/classes/base-entity';
     {
       type: 'UNIQUE',
       fields: ['ISOCode', 'tenantId'],
-    },
-    {
-      fields: ['tenantId'],
     },
   ],
 })
@@ -53,19 +47,6 @@ export class CurrencyEntity extends BaseEntity {
     allowNull: false,
   })
   exchangeRate: number;
-
-  @ForeignKey(() => TenantEntity)
-  @Column({
-    allowNull: false,
-    type: DataType.BIGINT,
-  })
-  tenantId: number;
-
-  @BelongsTo(() => TenantEntity, {
-    foreignKey: 'tenantId',
-    onDelete: 'CASCADE',
-  })
-  tenant: TenantEntity;
 
   @HasMany(() => ExchangeRateHistoryEntity)
   exchangeRateHistory: ExchangeRateHistoryEntity[];

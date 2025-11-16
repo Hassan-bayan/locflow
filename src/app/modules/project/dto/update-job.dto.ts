@@ -14,12 +14,13 @@ export class UpdateJobDto extends PartialType(CreateJobDto) {
   @IsNumber()
   readonly purchaseOrderId?: number;
 
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsNumber()
+  readonly jobPrice?: number;
+
   @ApiProperty({ enum: JobStatus, example: JobStatus.Completed })
   @IsOptional()
   @IsEnum(JobStatus)
   readonly status?: JobStatus;
-
-  @ApiProperty({ required: false })
-  @IsOptional()
-  readonly customUnitPrice?: number
 }

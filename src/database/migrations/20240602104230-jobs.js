@@ -96,9 +96,10 @@ module.exports = {
         allowNull: false,
         type: Sequelize.FLOAT,
       },
-      customUnitPrice: {
-        type: Sequelize.DECIMAL,
+      customTotalPrice: {
+        type: Sequelize.JSON,
         allowNull: true,
+        defaultValue: null,
       },
       jobInstructions: {
         type: Sequelize.TEXT,
@@ -108,6 +109,11 @@ module.exports = {
         type: Sequelize.ENUM,
         values: ['New', 'Completed', 'Closed', 'Cancelled'],
         defaultValue: 'New',
+      },
+      purchaseOrderStatus: {
+        type: Sequelize.ENUM,
+        values: ['Pending', 'Mismatch', 'Confirmed'],
+        defaultValue: 'Pending',
       },
       clientService: {
         type: Sequelize.STRING,

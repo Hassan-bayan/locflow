@@ -6,13 +6,13 @@ import {
 import { JobRepository } from '../repositories/job.repository';
 import { CreateJobDto } from '../dto/create-job.dto';
 import { CalculationUnitService } from '../../setting/calculation-unit/calculation-unit.service';
-import { CurrentUserDto } from 'src/app/shared/dtos/current-user.dto';
+import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
 import { LanguageService } from '../../setting/language/language.service';
 import { Sequelize } from 'sequelize-typescript';
 import { ProjectService } from './project.service';
 import { ServiceService } from '../../setting/service/service.service';
 import { UpdateJobDto } from '../dto/update-job.dto';
-import { BaseService } from 'src/app/shared/classes/base-service';
+import { BaseService } from '../../../../app/shared/classes/base-service';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { PurchaseOrderJobEntity } from '../../finance/purchase-order/entities/purchase-order-job.entity';
 import { PurchaseOrder } from '../../finance/purchase-order/entities/purchase-order.entity';
@@ -25,6 +25,12 @@ import { TaskEntity } from '../entities/task.entity';
 import { UpdateJobUsersDto } from '../dto/update-job-users.dto';
 import { JobLookupEntity } from '../entities/job-lookup.entity';
 import { PurchaseOrderService } from '../../finance/purchase-order/purchase-order.service';
+import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
+import { validatePurchaseOrderTotalPriceWithVendorCost } from '../../finance/purchase-order/validations/po-price-with-vendor-cost';
+import { validateJobPriceWithJobVendorCost } from '../../finance/purchase-order/validations/job-price-with-vendor-cost';
+import { validateAndUpdateJobPOStatus } from '../../finance/purchase-order/validations/update-job-po-status';
+import { VendorEntity } from '../../vendor/entities/vendor.entity';
+import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -217,29 +223,33 @@ export class JobService extends BaseService {
 
   private async handlePurchaseOrderLink(
     checkJob: JobEntity,
-    purchaseOrderId: number,
+    updateJobDto: UpdateJobDto,
     transaction: Transaction,
   ) {
-    if (!purchaseOrderId) return;
+    if (!updateJobDto.purchaseOrderId) return;
 
     const po = await PurchaseOrder.findOne({
-      where: { id: purchaseOrderId, tenantId: checkJob.tenantId },
+      where: { id: updateJobDto.purchaseOrderId, tenantId: checkJob.tenantId },
     });
 
     if (!po) {
       throw new BadRequestException('Tenancy mismatch');
     }
 
-    await this.poService.validatePurchaseOrderTotalPrice(
+    // ✅ Correct usage with options object
+    await validateJobPriceWithJobVendorCost(checkJob, { updateJobDto });
+
+    await validatePurchaseOrderTotalPriceWithVendorCost(
       checkJob.tenantId,
       checkJob.id,
       po.totalPrice,
+      po.currencyId,
       transaction,
     );
 
     const exists = await PurchaseOrderJobEntity.findOne({
       where: {
-        purchaseOrderId,
+        purchaseOrderId: updateJobDto.purchaseOrderId,
         jobId: checkJob.id,
       },
       transaction,
@@ -247,7 +257,11 @@ export class JobService extends BaseService {
 
     if (!exists) {
       await PurchaseOrderJobEntity.create(
-        { purchaseOrderId, jobId: checkJob.id },
+        {
+          purchaseOrderId: updateJobDto.purchaseOrderId,
+          jobId: checkJob.id,
+          jobPrice: updateJobDto.jobPrice,
+        },
         { transaction },
       );
     }
@@ -257,6 +271,7 @@ export class JobService extends BaseService {
       { where: { id: checkJob.id }, transaction },
     );
   }
+
 
   private handleStatusTransition(checkJob: JobEntity, newStatus: JobStatus) {
     if (!newStatus) return;
@@ -278,10 +293,28 @@ export class JobService extends BaseService {
     return await this.sequelize.transaction(async (transaction) => {
       const { tenantId, userId } = currentUser;
 
-      const checkJob = await this.jobRepository.findOneBy(
-        { tenantId, uuid },
-        { tracking: true },
-      );
+      const checkJob = await JobEntity.findOne({
+        where: { uuid, tenantId },
+        include: [{
+          model: TaskEntity, as: 'tasks',
+          include: [
+            {
+              model: VendorEntity,
+              include: [
+                {
+                  model: PriceListEntity,
+                  as: 'priceList',
+                  where: { active: true },
+                  include: [
+                    { model: CurrencyEntity, as: 'currency' }
+                  ]
+                }
+              ]
+            }
+          ]
+        }],
+        transaction,
+      });
 
       if (!checkJob) {
         throw new NotFoundException('Job not found');
@@ -290,17 +323,20 @@ export class JobService extends BaseService {
       await this.validateJob(currentUser, updateJobDto);
 
       if (updateJobDto.purchaseOrderId) {
-        await this.handlePurchaseOrderLink(checkJob, updateJobDto.purchaseOrderId, transaction);
+        await this.handlePurchaseOrderLink(checkJob, updateJobDto, transaction);
       }
 
       if (updateJobDto.status) {
         await this.handleStatusTransition(checkJob, updateJobDto.status);
       }
 
+      
       const { status, lookupIds, ...otherFields } = updateJobDto;
       Object.assign(checkJob, otherFields, { updatedById: userId });
       await checkJob.save({ transaction });
 
+      await validateAndUpdateJobPOStatus(checkJob.id, transaction);
+      
       if (lookupIds && Array.isArray(lookupIds)) {
         await JobLookupEntity.destroy({
           where: { jobId: checkJob.id },

@@ -3,10 +3,6 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    // Drop existing indexes if they exist
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "currencies_name_tenant_id";',
-    );
 
     // Create the table
     await queryInterface.createTable('currencies', {
@@ -39,15 +35,6 @@ module.exports = {
         defaultValue: '1.000',
         allowNull: false,
       },
-      tenantId: {
-        allowNull: false,
-        type: Sequelize.BIGINT,
-        references: {
-          model: 'tenants',
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
-      },
       active: {
         type: Sequelize.BOOLEAN,
         defaultValue: true,
@@ -70,13 +57,6 @@ module.exports = {
       },
     });
 
-    // Add the indexes
-    await queryInterface.sequelize.query(`
-      CREATE UNIQUE INDEX currencies_name_tenant_id
-      ON currencies ("tenantId", name)
-      INCLUDE (symbol, "exchangeRate")
-      WHERE "deletedAt" IS NULL;
-    `);
   },
 
   async down(queryInterface, Sequelize) {

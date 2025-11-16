@@ -1,4 +1,4 @@
-import { Module, OnModuleInit } from '@nestjs/common';
+import { forwardRef, Module, OnModuleInit } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { ProjectEntity } from './entities/project.entity';
 import { ProjectRepository } from './repositories/project.repository';
@@ -36,6 +36,7 @@ import { PurchaseOrderService } from '../finance/purchase-order/purchase-order.s
 import { PurchaseOrder } from '../finance/purchase-order/entities/purchase-order.entity';
 import { PurchaseOrderRepository } from '../finance/purchase-order/repositories/payment-method.repository';
 import { PurchaseOrderJobEntity } from '../finance/purchase-order/entities/purchase-order-job.entity';
+import { PurchaseOrderModule } from '../finance/purchase-order/purchase-order.module';
 
 @Module({
   imports: [
@@ -48,7 +49,7 @@ import { PurchaseOrderJobEntity } from '../finance/purchase-order/entities/purch
       LETaskTeamMemberEntity,
       UserEntity,
       ProjectTaskStatusEntity,
-      TaskUserEntity,JobLookupEntity, PurchaseOrder, PurchaseOrderJobEntity
+      TaskUserEntity, JobLookupEntity, PurchaseOrder, PurchaseOrderJobEntity
     ]),
     UserModule,
     LookupModule,
@@ -60,6 +61,7 @@ import { PurchaseOrderJobEntity } from '../finance/purchase-order/entities/purch
     FileManagerModule,
     CustomFieldsModule,
     CurrencyModule,
+    forwardRef(() => PurchaseOrderModule),
   ],
   controllers: [ProjectController, JobController, TaskController],
   providers: [
