@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { BaseRepository } from 'src/app/shared/classes/base-repository';
+import { BaseRepository } from '../../../../app/shared/classes/base-repository';
 import { ProjectEntity } from '../entities/project.entity';
 import { InjectModel } from '@nestjs/sequelize';
-import { Attributes, WhereOptions } from 'sequelize';
+import { Attributes, Sequelize, WhereOptions } from 'sequelize';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
 import { CustomFieldEntity } from '../../../../app/shared/entities/customFields.entity';
 import { Op, Order } from 'sequelize';
@@ -198,4 +198,51 @@ export class ProjectRepository extends BaseRepository<ProjectEntity> {
     return project?.get({ plain: true }) ?? null;
   }
 
+  async getUserProjectsStats(
+    userId: number,
+    tenantId?: number,
+    startDate?: string,
+    endDate?: string,
+  ): Promise<{ grouped: UserProjectStatsGrouped[]; delayedCount: number }> {
+
+    const whereCondition: any = {
+      deletedAt: null,
+      createdById: userId,
+    };
+
+    if (tenantId) whereCondition.tenantId = tenantId;
+    if (startDate && endDate) whereCondition.deadline = { [Op.between]: [startDate, endDate] };
+    else if (startDate) whereCondition.deadline = { [Op.gte]: startDate };
+    else if (endDate) whereCondition.deadline = { [Op.lte]: endDate };
+
+    const grouped = await this.projectModel.findAll({
+      attributes: [
+        'status',
+        [Sequelize.fn('COUNT', Sequelize.col('status')), 'count'],
+      ],
+      where: whereCondition,
+      group: ['status'],
+      raw: true,
+    });
+
+    const groupedTyped: UserProjectStatsGrouped[] = (grouped as any).map((g: any) => ({
+      status: g.status,
+      count: Number(g.count),
+    }));
+
+    const delayedCount = await this.projectModel.count({
+      where: {
+        ...whereCondition,
+        isDelayed: true,
+      },
+    });
+
+    return { grouped: groupedTyped, delayedCount };
+  }
+
+}
+
+interface UserProjectStatsGrouped {
+  status: string;
+  count: number;
 }

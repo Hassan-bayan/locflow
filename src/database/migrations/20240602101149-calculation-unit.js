@@ -3,10 +3,6 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    // Drop existing indexes if they exist
-    await queryInterface.sequelize.query(
-      'DROP INDEX IF EXISTS "calculation_units_name_tenant_id";',
-    );
 
     // Create the table
     await queryInterface.createTable('calculation_units', {
@@ -36,15 +32,6 @@ module.exports = {
         values: ['percentage', 'fixed'],
         defaultValue: 'percentage',
       },
-      tenantId: {
-        allowNull: false,
-        type: Sequelize.BIGINT,
-        references: {
-          model: 'tenants',
-          key: 'id',
-        },
-        onDelete: 'CASCADE',
-      },
       active: {
         type: Sequelize.BOOLEAN,
         defaultValue: true,
@@ -67,14 +54,6 @@ module.exports = {
       },
     });
 
-    // Add the indexes
-
-    await queryInterface.sequelize.query(`
-      CREATE UNIQUE INDEX calculation_units_name_tenant_id
-      ON calculation_units ("tenantId", name)
-      INCLUDE ("exchangeRatio", type)
-      WHERE "deletedAt" IS NULL;
-    `);
   },
 
   async down(queryInterface, Sequelize) {

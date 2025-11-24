@@ -1,7 +1,6 @@
 export enum ProjectStatusEnum {
-  PENDING = 'Pending',
-  APPROVED = 'Approved',
-  IN_PROGRESS = 'In Progress',
-  COMPLETED = 'Completed',
-  PAID = 'Paid',
+  NEW = "NEW",
+  IN_PROGRESS = "IN_PROGRESS",
+  COMPLETED = "COMPLETED",
+  INVOICED = "INVOICED",
 }

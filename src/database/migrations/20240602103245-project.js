@@ -39,7 +39,7 @@ module.exports = {
         allowNull: false,
         type: Sequelize.BIGINT,
         references: {
-          model: 'tenants', // name of the TenantEntity table
+          model: 'tenants',
           key: 'id',
         },
         onDelete: 'CASCADE',
@@ -48,7 +48,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'lookups', // name of the LookupEntity table
+          model: 'lookups',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -57,7 +57,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'lookups', // name of the LookupEntity table
+          model: 'lookups',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -66,7 +66,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -75,7 +75,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -84,7 +84,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -93,7 +93,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -105,6 +105,10 @@ module.exports = {
       deadline: {
         type: Sequelize.DATE,
         allowNull: true,
+      },
+      isDelayed: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: false,
       },
       description: {
         type: Sequelize.TEXT,
@@ -119,16 +123,15 @@ module.exports = {
         allowNull: true,
       },
       status: {
-        type: Sequelize.ENUM,
-        values: ['Pending', 'Approved', 'In Progress', 'Completed', 'Paid'],
+        type: Sequelize.ENUM('NEW', 'IN_PROGRESS', 'COMPLETED', 'INVOICED'),
         allowNull: false,
-        defaultValue: 'Pending',
+        defaultValue: 'NEW',
       },
       createdById: {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',
@@ -137,7 +140,7 @@ module.exports = {
         type: Sequelize.BIGINT,
         allowNull: true,
         references: {
-          model: 'users', // name of the UserEntity table
+          model: 'users',
           key: 'id',
         },
         onDelete: 'SET NULL',

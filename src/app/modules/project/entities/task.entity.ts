@@ -1,4 +1,5 @@
 import {
+  AfterUpdate,
   BelongsTo,
   BelongsToMany,
   Column,
@@ -17,6 +18,7 @@ import { TaskFileEntity } from './task-files.entity';
 import { LETaskTeamMemberEntity } from './le-team-task-.entity';
 import { TaskStatusTemplateEntity } from './task-status.entity';
 import { TaskUserEntity } from '../../user/entities/task-users-entity';
+import { JobStatus } from '../enums/job-status.enum';
 
 @Table({
   tableName: 'tasks',
@@ -173,4 +175,51 @@ export class TaskEntity extends BaseEntity {
 
   @BelongsToMany(() => UserEntity, () => TaskUserEntity)
   taskUsers?: UserEntity[];
+
+  @AfterUpdate
+  static async changeToInProgress(task: TaskEntity, options) {
+    try {
+      if (task.statusId === 2) {
+        const job = await JobEntity.findByPk(task.jobId);
+        if (job && job.status === JobStatus.New) {
+          job.status = JobStatus.In_Progress;
+          await job.save({ transaction: options.transaction });
+        }
+      }
+    } catch (error) {
+      console.error('Error updating job status after task update:', error);
+    }
+  }
+
+  @AfterUpdate
+  static async changeToCompleted(task: TaskEntity, options) {
+    try {
+      if (task.statusId === 3) { // 3 = task completed
+        const tasks = await TaskEntity.findAll({
+          where: { jobId: task.jobId },
+          transaction: options.transaction,
+        });
+
+        const allCompleted = tasks.every(t => t.statusId == 3);
+
+        if (allCompleted) {
+          const job = await JobEntity.findByPk(task.jobId, {
+            transaction: options.transaction,
+          });
+
+          if (job && job.status === JobStatus.In_Progress) {
+            job.status = JobStatus.Completed;
+            job.completedAt = new Date();
+
+            await job.save({
+              transaction: options.transaction,
+              // hooks: false
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error updating job status after task update:', error);
+    }
+  }
 }

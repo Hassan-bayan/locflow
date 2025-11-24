@@ -29,12 +29,13 @@ import {
   SortStatusesDto,
 } from '../dto/create-task-status.dto';
 import { UpdateProjectUsersDto } from '../dto/update-project-users.dto';
+import { UserProjectsStatsDto } from '../dto/user-projects-status.dto';
 
 @ApiBearerAuth()
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectController {
-  constructor(private readonly projectService: ProjectService) {}
+  constructor(private readonly projectService: ProjectService) { }
 
   @UseGuards(BrandAdmin_PMGuard)
   @Post()
@@ -43,6 +44,15 @@ export class ProjectController {
     @Body() createProjectDto: CreateProjectDto,
   ) {
     return await this.projectService.createProject(user, createProjectDto);
+  }
+
+
+  @Get('dashboard-user-projects-stats')
+  async getUserProjectsStats(
+    @GetUser() currentUser: CurrentUserDto,
+    @Query() query: UserProjectsStatsDto,
+  ) {
+    return await this.projectService.getUserProjectsStats(currentUser, query);
   }
 
   // @Post('createNested')

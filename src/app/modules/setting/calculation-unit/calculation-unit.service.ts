@@ -30,7 +30,7 @@ export class CalculationUnitService extends BaseService {
     }
     return await this.calculationUnitRepository.create({
       ...createCalculationUnitDto,
-      tenantId,
+      // tenantId,
     });
   }
 

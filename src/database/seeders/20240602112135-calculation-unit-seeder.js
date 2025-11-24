@@ -13,7 +13,6 @@ module.exports = {
         [
           {
             name: 'Word',
-            tenantId: 1,
             exchangeRatio: '1.5',
             type: 'percentage',
             createdAt: new Date(),
@@ -23,7 +22,6 @@ module.exports = {
             name: 'Page',
             type: 'percentage',
             exchangeRatio: '1.2',
-            tenantId: 1,
             createdAt: new Date(),
             updatedAt: new Date(),
           },

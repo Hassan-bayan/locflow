@@ -7,6 +7,7 @@ import {
   Delete,
   Get,
   UseGuards,
+  Query,
 } from '@nestjs/common';
 import { GetUser } from '../../../../app/shared/decorators/user.decorator';
 import { CurrentUserDto } from '../../../../app/shared/dtos/current-user.dto';
@@ -18,6 +19,8 @@ import { Public } from '../../../../app/shared/decorators/public.decorator';
 import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
+import { UserJobsFilterDto } from '../dto/user-jobs-filter.dto';
+import { UserProjectsStatsDto } from '../dto/user-projects-status.dto';
 
 
 @ApiBearerAuth()
@@ -25,6 +28,16 @@ import { BrandAdmin_PMGuard } from '../../auth/guards/brand-admin-pm.guard';
 @Controller('jobs')
 export class JobController {
   constructor(private readonly jobService: JobService) { }
+
+
+  // dashboard endpoints
+  @Get('dashboard-user-jobs')
+  async getUserJobs(
+    @GetUser() currentUser: CurrentUserDto,
+    @Query() query: UserJobsFilterDto,
+  ) {
+    return await this.jobService.getUserJobs(currentUser, query);
+  }
 
   @UseGuards(BrandAdmin_PMGuard)
   @Post()

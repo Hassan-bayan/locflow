@@ -107,9 +107,9 @@ export async function validateAndUpdateJobPOStatus(
   const brandManagerMargin = job.project?.createdBy?.margin ?? 25;
 
   let newStatus: JobPOStatus = job.purchaseOrderStatus;
-  const tolerance = 0.1; // USD tolerance
+  const tolerance = 0.1;
 
-  if (profitMarginPercentage >= brandManagerMargin || Math.abs(profitUSD) <= tolerance) {
+  if (profitMarginPercentage >= (brandManagerMargin / 100) || Math.abs(profitUSD) <= tolerance) {
     newStatus = JobPOStatus.Confirmed;
   }
 

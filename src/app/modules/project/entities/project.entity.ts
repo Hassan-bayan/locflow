@@ -1,4 +1,4 @@
-import { BaseEntity } from 'src/app/shared/classes/base-entity';
+import { BaseEntity } from '../../../../app/shared/classes/base-entity';
 import { TenantEntity } from '../../tenant/entities/tenant.entity';
 import {
   BelongsTo,
@@ -12,7 +12,6 @@ import {
 } from 'sequelize-typescript';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { UserEntity } from '../../user/entities/user.entity';
-import { ClientEntity } from '../../client/entities/client.entity';
 import { ProjectStatusEnum } from '../enums/project-status.enum';
 import { JobEntity } from './job.entity';
 import { FolderEntity } from '../../file-manager/entities/folder.entity';
@@ -180,9 +179,14 @@ export class ProjectEntity extends BaseEntity {
   @Column({
     type: DataType.ENUM(...Object.values(ProjectStatusEnum)),
     allowNull: false,
-    defaultValue: ProjectStatusEnum.PENDING,
+    defaultValue: ProjectStatusEnum.NEW,
   })
   status: ProjectStatusEnum;
+
+  @Column({
+    defaultValue: false,
+  })
+  isDelayed: boolean;
 
   @ForeignKey(() => UserEntity)
   @Column({

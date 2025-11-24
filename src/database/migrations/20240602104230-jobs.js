@@ -30,14 +30,6 @@ module.exports = {
         allowNull: false,
         type: Sequelize.STRING,
       },
-      startDate: {
-        type: Sequelize.DATE,
-        allowNull: true,
-      },
-      endDate: {
-        type: Sequelize.DATE,
-        allowNull: true,
-      },
       tenantId: {
         allowNull: false,
         type: Sequelize.BIGINT,
@@ -107,7 +99,7 @@ module.exports = {
       },
       status: {
         type: Sequelize.ENUM,
-        values: ['New', 'Completed', 'Closed', 'Cancelled'],
+        values: ['New', 'In-Progress', 'Completed', 'Invoiced'],
         defaultValue: 'New',
       },
       purchaseOrderStatus: {
@@ -117,6 +109,18 @@ module.exports = {
       },
       clientService: {
         type: Sequelize.STRING,
+        allowNull: true,
+      },
+      startDate: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+      endDate: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+      completedAt: {
+        type: Sequelize.DATE,
         allowNull: true,
       },
       createdById: {

@@ -37,9 +37,11 @@ import { PurchaseOrder } from '../finance/purchase-order/entities/purchase-order
 import { PurchaseOrderRepository } from '../finance/purchase-order/repositories/payment-method.repository';
 import { PurchaseOrderJobEntity } from '../finance/purchase-order/entities/purchase-order-job.entity';
 import { PurchaseOrderModule } from '../finance/purchase-order/purchase-order.module';
+import { ScheduleModule } from '@nestjs/schedule';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     SequelizeModule.forFeature([
       ProjectEntity,
       JobEntity,

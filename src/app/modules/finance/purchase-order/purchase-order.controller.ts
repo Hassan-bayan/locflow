@@ -7,6 +7,7 @@ import { GetUser } from '../../../../app/shared/decorators/user.decorator';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Request } from 'express';
 import { PurchaseOrderQueryDto } from './dto/po-query.dto';
+import { DashboardFilter } from './dto/filter-dashboard.dto';
 
 
 
@@ -51,6 +52,13 @@ export class PurchaseOrderController {
     });
   }
 
+  @Get('dashboard')
+  dashboard(
+    @GetUser() user: CurrentUserDto,
+    @Query() query: DashboardFilter,
+  ) {
+    return this.purchaseOrderService.dashboard(user, query);
+  }
 
   @Get()
   findAll(

@@ -87,6 +87,31 @@ export class TaskController {
 
   @Put(':uuid')
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        jobId: {
+          type: 'number',
+          description: 'Job ID',
+          nullable: true,
+        },
+        statusId: {
+          type: 'number',
+          description: 'Status ID',
+          nullable: true,
+        },
+        files: {
+          type: 'array',
+          items: {
+            type: 'string',
+            format: 'binary',
+          },
+          description: 'Optional file attachments',
+        },
+      },
+    },
+  })
   @UseInterceptors(AnyFilesInterceptor({ dest: './uploads' }))
   async update(
     @GetUser() user: CurrentUserDto,
@@ -95,11 +120,10 @@ export class TaskController {
     @UploadedFiles() files: Express.Multer.File[],
     @Req() req: Request,
   ) {
-
     const baseUrl = `${req.protocol}://${req.get('host')}`;
-    const uploadedFiles = files.map((file, index) => ({
+    const uploadedFiles = files?.map((file) => ({
       attachmentUrl: `${baseUrl}/uploads/${file.filename}`,
-    }));
+    })) || [];
 
     return await this.taskService.update(
       user,

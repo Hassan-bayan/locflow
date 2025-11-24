@@ -1,6 +1,6 @@
 export enum JobStatus {
   New = "New",
+  In_Progress="In-Progress",
   Completed = "Completed",
-  Closed = "Closed",
-  Cancelled = "Cancelled",
+  Invoiced = "Invoiced",
 }

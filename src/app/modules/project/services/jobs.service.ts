@@ -31,6 +31,8 @@ import { validateJobPriceWithJobVendorCost } from '../../finance/purchase-order/
 import { validateAndUpdateJobPOStatus } from '../../finance/purchase-order/validations/update-job-po-status';
 import { VendorEntity } from '../../vendor/entities/vendor.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
+import { UserJobsFilterDto } from '../dto/user-jobs-filter.dto';
+import { UserProjectsStatsDto } from '../dto/user-projects-status.dto';
 
 @Injectable()
 export class JobService extends BaseService {
@@ -276,8 +278,8 @@ export class JobService extends BaseService {
   private handleStatusTransition(checkJob: JobEntity, newStatus: JobStatus) {
     if (!newStatus) return;
 
-    if (checkJob.status === JobStatus.Completed && newStatus === JobStatus.Closed) {
-      checkJob.status = JobStatus.Closed;
+    if (checkJob.status === JobStatus.Completed && newStatus === JobStatus.Invoiced) {
+      checkJob.status = JobStatus.Invoiced;
     } else if (newStatus !== checkJob.status) {
       throw new BadRequestException(
         `Invalid status transition from ${checkJob.status} to ${newStatus}`,
@@ -330,13 +332,13 @@ export class JobService extends BaseService {
         await this.handleStatusTransition(checkJob, updateJobDto.status);
       }
 
-      
+
       const { status, lookupIds, ...otherFields } = updateJobDto;
       Object.assign(checkJob, otherFields, { updatedById: userId });
       await checkJob.save({ transaction });
 
       await validateAndUpdateJobPOStatus(checkJob.id, transaction);
-      
+
       if (lookupIds && Array.isArray(lookupIds)) {
         await JobLookupEntity.destroy({
           where: { jobId: checkJob.id },
@@ -489,4 +491,40 @@ export class JobService extends BaseService {
       return this.jobRepository.findJobDetails({ uuid, tenantId });
     });
   }
+
+  async getUserJobs(currentUser: CurrentUserDto, filterDto: UserJobsFilterDto) {
+    const { tenantId } = currentUser;
+    const { userId, ...paginationDto } = filterDto;
+
+    // Add tenantId filter if it exists
+    if (tenantId) {
+      paginationDto.filters = [
+        ...(paginationDto.filters || []),
+        { field: 'tenantId', value: tenantId, operator: 'equals' },
+      ];
+    }
+
+    const { data, totalCount, totalPage } =
+      await this.jobRepository.getUserJobs(userId, paginationDto);
+
+    const transformedData = data.map((job: any) => ({
+      jobId: job.id,
+      jobUuid: job.uuid,
+      jobName: job.name,
+      projectName: job.project?.name || null,
+      endDate: job.endDate,
+      tasks: (job.tasks || []).map((task: any) => ({
+        taskName: task.name,
+        status: task.status?.name || null,
+      })),
+    }));
+
+    return {
+      data: transformedData,
+      totalCount,
+      totalPages: totalPage,
+      currentPage: paginationDto.page,
+    };
+  }
+
 }

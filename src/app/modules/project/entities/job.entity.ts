@@ -1,4 +1,5 @@
 import {
+  AfterUpdate,
   BelongsTo,
   BelongsToMany,
   Column,
@@ -22,6 +23,7 @@ import { JobStatus } from '../enums/job-status.enum';
 import { LookupEntity } from '../../setting/lookup/entities/lookup.entity';
 import { JobLookupEntity } from './job-lookup.entity';
 import { JobPOStatus } from '../enums/job-po-status.enum';
+import { ProjectStatusEnum } from '../enums/project-status.enum';
 
 @Table({
   tableName: 'jobs',
@@ -50,6 +52,11 @@ export class JobEntity extends BaseEntity {
     type: DataType.DATE,
   })
   endDate?: Date;
+
+  @Column({
+    type: DataType.DATE,
+  })
+  completedAt?: Date;
 
   @ForeignKey(() => TenantEntity)
   @Column({
@@ -203,4 +210,113 @@ export class JobEntity extends BaseEntity {
   @BelongsToMany(() => LookupEntity, () => JobLookupEntity)
   lookups: LookupEntity[];
 
+  @AfterUpdate
+  static async changeToInvoiced(job: JobEntity, options) {
+    try {
+      const changed = job.changed('purchaseOrderStatus');
+
+      if (changed &&
+        job.purchaseOrderStatus == JobPOStatus.Confirmed &&
+        job.status !== JobStatus.Invoiced) {
+
+        job.status = JobStatus.Invoiced;
+        await job.save({
+          transaction: options.transaction,
+          hooks: false // Prevent infinite loop
+        });
+      }
+    } catch (error) {
+      console.error('Error updating job status after PO update:', error);
+    }
+  }
+
+  @AfterUpdate
+  static async changeProjectToInProgress(job: JobEntity, options) {
+    try {
+      const statusChanged = job.previous('status') !== job.status;
+
+      if (statusChanged && job.status === JobStatus.In_Progress) {
+        const project = await ProjectEntity.findByPk(job.projectId, {
+          transaction: options.transaction,
+        });
+
+        if (project && project.status === ProjectStatusEnum.NEW) {
+          project.status = ProjectStatusEnum.IN_PROGRESS;
+          await project.save({
+            transaction: options.transaction,
+            hooks: false,
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error updating project status after job update:', error);
+    }
+  }
+
+
+  @AfterUpdate
+  static async changeProjectToCompleted(job: JobEntity, options) {
+    try {
+      const statusChanged = job.previous('status') !== job.status;
+
+      if (statusChanged && job.status === JobStatus.Completed) {
+
+        const jobs = await JobEntity.findAll({
+          where: { projectId: job.projectId },
+          transaction: options.transaction,
+        });
+
+        const allCompleted = jobs.every(j => j.status === JobStatus.Completed);
+
+        if (allCompleted) {
+          const project = await ProjectEntity.findByPk(job.projectId, {
+            transaction: options.transaction,
+          });
+
+          if (project && project.status !== ProjectStatusEnum.COMPLETED) {
+            project.status = ProjectStatusEnum.COMPLETED;
+            await project.save({
+              transaction: options.transaction,
+              // hooks: false,
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error updating project status after job completion:', error);
+    }
+  }
+
+
+  @AfterUpdate
+  static async changeProjectToInvoiced(job: JobEntity, options) {
+    try {
+      const changed = job.changed('status');
+
+      if (changed && job.status === JobStatus.Invoiced) {
+        const jobs = await JobEntity.findAll({
+          where: { projectId: job.projectId },
+          transaction: options.transaction,
+        });
+
+        const allInvoiced = jobs.every(j => j.status === JobStatus.Invoiced);
+
+        if (allInvoiced) {
+          const project = await ProjectEntity.findByPk(job.projectId, {
+            transaction: options.transaction,
+          });
+
+          if (project && project.status !== ProjectStatusEnum.INVOICED) {
+            project.status = ProjectStatusEnum.INVOICED;
+            await project.save({
+              transaction: options.transaction,
+              hooks: false,
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error updating project status after job completion:', error);
+    }
+  }
 }

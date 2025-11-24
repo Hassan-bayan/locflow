@@ -1,13 +1,8 @@
 import {
   Table,
   Column,
-  Model,
   DataType,
-  PrimaryKey,
-  AutoIncrement,
   AllowNull,
-  Default,
-  Unique,
   ForeignKey,
   BelongsTo,
   BelongsToMany,

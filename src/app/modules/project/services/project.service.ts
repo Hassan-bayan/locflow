@@ -20,11 +20,9 @@ import { CreateProjectToolDto } from '../dto/create-project-tool.dto';
 import { CreateNestedProjectDto } from '../dto/create-nested-project.dto ';
 import { JobRepository } from '../repositories/job.repository';
 import { TaskRepository } from '../repositories/task.repository';
-import { EntityName } from '../../../../app/shared/enums/entity-name.enum';
 import { AddOnesService } from '../../../../app/shared/utils/addOnesService';
 import { CustomFieldsService } from '../../setting/custom-fields/custom-fields.service';
 import { CustomFieldValueEntity } from '../../setting/custom-fields/entities/custom-field-value.entity';
-import { ClientOfficeEntity } from '../../client/entities/client-office.entity';
 import { ClientOfficeService } from '../../client/services/client-office.service';
 import { ProjectUserEntity } from '../../user/entities/project-users.entity';
 import { InjectModel } from '@nestjs/sequelize';
@@ -34,11 +32,13 @@ import { JobUserEntity } from '../../user/entities/job-users-entity';
 import { TaskUserEntity } from '../../user/entities/task-users-entity';
 import { CreateTaskStatusDto } from '../dto/create-task-status.dto';
 import { ProjectEntity } from '../entities/project.entity';
-import { Op } from 'sequelize';
 import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
 import { ProjectTaskStatusEntity } from '../entities/project-task-status.entity';
 import { ProjectJobsFilterDto } from '../dto/filter-project.dto';
 import { UpdateProjectUsersDto } from '../dto/update-project-users.dto';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { UserProjectsStatsDto } from '../dto/user-projects-status.dto';
+import { ProjectStatusEnum } from '../enums/project-status.enum';
 
 @Injectable()
 export class ProjectService extends BaseService {
@@ -260,13 +260,13 @@ export class ProjectService extends BaseService {
           required: true,
           include: clientId
             ? [
-                {
-                  association: 'client',
-                  attributes: [],
-                  where: { id: clientId },
-                  required: true,
-                },
-              ]
+              {
+                association: 'client',
+                attributes: [],
+                where: { id: clientId },
+                required: true,
+              },
+            ]
             : [],
         },
         {
@@ -735,5 +735,49 @@ export class ProjectService extends BaseService {
 
       return this.findProjectByUuid(currentUser, uuid);
     });
+  }
+
+  @Cron(CronExpression.EVERY_DAY_AT_1AM)
+  async markDelayedProjects() {
+    try {
+      const now = new Date();
+
+      await ProjectEntity.sequelize.query(
+        `
+      UPDATE "projects" AS p
+      SET "isDelayed" = TRUE
+      WHERE p."isDelayed" = FALSE
+      AND p."deadline" < :now
+      AND EXISTS (
+          SELECT 1 FROM "jobs" j
+          WHERE j."projectId" = p."id"
+          AND j."status" <> 'Completed'
+      )
+      `,
+        { replacements: { now } }
+      );
+    } catch (error) {
+      console.error('Error running delayed project cron:', error);
+    }
+  }
+
+  async getUserProjectsStats(currentUser: CurrentUserDto, filterDto: UserProjectsStatsDto) {
+    const { tenantId } = currentUser;
+    const { userId, startDate, endDate } = filterDto;
+
+    const result = await this.projectRepository.getUserProjectsStats(
+      userId,
+      tenantId,
+      startDate,
+      endDate,
+    );
+
+    return {
+      data: result.grouped.map(g => ({
+        status: g.status,
+        count: Number(g.count),
+      })),
+      delayed: result.delayedCount,
+    };
   }
 }

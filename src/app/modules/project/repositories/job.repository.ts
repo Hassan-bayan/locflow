@@ -6,12 +6,20 @@ import { Attributes, WhereOptions } from 'sequelize';
 import { CurrencyEntity } from '../../setting/currency/entities/currency.entity';
 import { PriceRateEntity } from '../../finance/price-list/entities/price-rate.entity';
 import { PriceListEntity } from '../../finance/price-list/entities/price-list.entity';
+import { PaginationDto } from '../../../../app/shared/dtos/pagination.dto';
+import { ExtendPaginationDto } from '../../../../app/shared/dtos/extend-pagination.dto';
+import { TaskStatusTemplateEntity } from '../entities/task-status.entity';
+import { ProjectStatusEnum } from '../enums/project-status.enum';
+import { ProjectEntity } from '../entities/project.entity';
+import { Op } from 'sequelize';
 
 @Injectable()
 export class JobRepository extends BaseRepository<JobEntity> {
   constructor(
     @InjectModel(JobEntity)
     private readonly jobModel: typeof JobEntity,
+    @InjectModel(ProjectEntity)
+    private readonly projectModel: typeof ProjectEntity
   ) {
     super(jobModel);
   }
@@ -135,5 +143,52 @@ export class JobRepository extends BaseRepository<JobEntity> {
       // ],
     });
     return jobs;
+  }
+
+  async getUserJobs(
+    userId: number,
+    paginationDto: PaginationDto,
+    extendPaginationDto: ExtendPaginationDto = {
+      relations: [],
+      select: [],
+      exclude: [],
+      softDelete: false,
+      groupBy: [],
+    },
+  ) {
+    const relations = [
+      {
+        association: 'users',
+        where: { id: userId },
+        required: true,
+        attributes: [],
+        through: { attributes: [] },
+      },
+      {
+        association: 'tasks',
+        attributes: ['id', 'uuid', 'name', 'startDate', 'endDate', 'statusId'],
+        required: false,
+        include: [
+          {
+            model: TaskStatusTemplateEntity,
+            as: 'status',
+            attributes: ['id', 'name'],
+          },
+        ],
+      },
+      {
+        association: 'project',
+        attributes: ['id', 'name', 'uuid'],
+      },
+      ...(extendPaginationDto.relations || []),
+    ];
+
+    const updatedExtendPaginationDto: ExtendPaginationDto = {
+      ...extendPaginationDto,
+      relations,
+      select: ['id', 'uuid', 'name', 'startDate', 'endDate'],
+    };
+
+    return await this.findAllBy(paginationDto, updatedExtendPaginationDto);
   }
 }
